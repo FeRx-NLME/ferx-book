@@ -5,7 +5,7 @@ This book is under two licenses: one for its text, one for its code.
 | Part | License | Full text |
 |---|---|---|
 | Text and the figures the chapters generate (prose in `index.qmd` and `chapters/*.qmd`, `PLAN.md`, `CLAUDE.md`) | Creative Commons Attribution 4.0 International (CC BY 4.0) | `LICENSE-CC-BY-4.0.txt`, <https://creativecommons.org/licenses/by/4.0/legalcode> |
-| Code: the R code chunks in the chapters, `chapters/_common.R`, `tools/`, `.github/` and the Quarto configuration | MIT | below |
+| Code: the R code chunks in the chapters, `chapters/_common.R`, `tools/`, `.github/` and the Quarto configuration; the logos, styles and brand files in `assets/` and `_brand.yml` | MIT | below |
 
 Copyright (c) 2026 the FeRx core developer team.
 
@@ -15,8 +15,10 @@ changed it.
 
 These licenses cover the book only. The ferx R package and ferx-core that the book's
 code runs have their own licenses, which differ by part; see
-<https://ferx-nlme.org/ferx-core/license.html>. The ferx logos and brand files in
-`assets/` and `_brand.yml` are not licensed by either license above.
+<https://ferx-nlme.org/ferx-core/license.html>.
+
+The logos are MIT-licensed as files, as they are in ferx-core. Neither license grants
+any right to use the ferx name or logo as a trademark.
 
 ---
 
