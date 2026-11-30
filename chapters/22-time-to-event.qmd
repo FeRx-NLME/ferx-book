@@ -745,7 +745,8 @@ The model file fits it with FOCEI, and ferx warns that a Laplace-based method ca
 ```{r}
 #| label: check-rtte
 #| include: false
-# The prose: both fits converge, and every typical parameter is within two SE of its simulation value.
+# The prose: the event counts (zeros, mean about 3), the reset fit's frailty warning and its frailty
+# variance within two SE of 0.09; both fits converge, every typical parameter within two SE of truth.
 stopifnot(sum(events_per_subject == 0) > 0, abs(mean(events_per_subject) - 3) < 0.5,
           any(grepl("frailty", reset_warnings$message)),
           abs(fit_rtte_reset$estimates["ETA_SCALE", "estimate"] - 0.09) < 2 * fit_rtte_reset$estimates["ETA_SCALE", "se"],
@@ -780,7 +781,7 @@ stopifnot(inherits(vpc_rtte, "ferx_vpc_rtte"), inherits(vpc_reset, "ferx_vpc_rtt
 ```{r}
 #| label: rtte-npde
 rtte_npde <- withCallingHandlers(ferx_calc_npde(fit_rtte, seed = 1), warning = function(w) {
-  message(sub(":.*", "", conditionMessage(w)))
+  message(regmatches(conditionMessage(w), regexpr("W_[A-Z_]+", conditionMessage(w))))
   invokeRestart("muffleWarning")
 })
 c(records = nrow(rtte_npde$sdtab), scored = sum(is.finite(rtte_npde$sdtab$NPDE)))
