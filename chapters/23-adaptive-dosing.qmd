@@ -114,7 +114,7 @@ head(res$metrics) |> mutate(across(starts_with("SIGNAL"), \(x) round(x, 2)))
 In ferx-r {{< var ferx_r_release >}} the window column is `PCT_TIME_IN_WINDOW`, and it and the `SIGNAL_*` metrics are computed from the assay reading. The pinned build still returns `PCT_TIME_IN_WINDOW`, now with the same values as `PCT_READINGS_IN_WINDOW`, for one more release only. `doses` and `decisions` have no `LATENT` column in {{< var ferx_r_release >}}.
 :::
 
-Summaries across all runs show how the policy performs in the population. The trough at each decision time:
+Summaries across all runs show how the policy performs in the population. The measured trough the controller read at each decision time (assay error included; `LATENT` holds the true value):
 
 ```{r}
 #| label: fig-trough-by-decision
@@ -342,7 +342,7 @@ never_runs <- res_known$doses |> filter(ID %in% per_patient$ID[never]) |> group_
   left_join(never_readings, by = c("SIM", "ID"))
 stopifnot(all(res_known$metrics$ETA_SUPPLIED), any(never),
           min(per_patient$ETA_CL[never]) > max(per_patient$ETA_CL[!never]),
-          all(never_runs$capped_from_4 | never_runs$reading_in_window),
+          all(never_runs$capped_from_4 | never_runs$reading_in_window), any(!never_runs$capped_from_4),
           all(never_runs$below_cap_before_4), mean(never_runs$capped_from_4) > 0.9,
           max(res_known$decisions$LATENT[res_known$decisions$ID %in% per_patient$ID[never]]) < 10,
           sum(per_patient$sd_cum_dose > 0) > 10,
@@ -418,7 +418,7 @@ The `fit`, `etas` and `unmatched` arguments of `ferx_simulate_adaptive()` and th
 ## Pitfalls
 
 - **The dose ledger excludes base doses.** `doses`, `CUM_DOSE` and `N_DOSES` count controller doses only. Add the dose rows of your dataset to get the full regimen.
-- **Signals are read before the dose; trajectories at the same time include a bolus.** The controller reads the level *before* the dose given at that decision time. A `trajectories` row at the same time already includes a bolus given then. In the loading-dose run the first signal is `r round(res_load$doses$SIGNAL[1], 2)` mg/L, while the trajectory at 24 h is `r round(res_load$trajectories$IPRED[res_load$trajectories$TIME == 24], 2)` mg/L. The difference is the `r round(res_load$doses$AMT[1], 1)` mg bolus divided by the volume of 80 L. Use `decisions$SIGNAL` for trough-based attainment.
+- **Signals are read before the dose; trajectories at the same time include a bolus.** The controller reads the level *before* the dose given at that decision time. A `trajectories` row at the same time already includes a bolus given then. In the loading-dose run the first signal is `r round(res_load$doses$SIGNAL[1], 2)` mg/L, while the trajectory at 24 h is `r round(res_load$trajectories$IPRED[res_load$trajectories$TIME == 24], 2)` mg/L. The difference is the `r round(res_load$doses$AMT[1], 1)` mg bolus divided by the volume of 80 L. `decisions$SIGNAL` is the reading the controller saw, assay error included; use `decisions$LATENT` for the patient's true trough, as the outcome metrics do.
 - **`PCT_READINGS_IN_WINDOW` is a fraction of decisions.** Despite the `PCT`, it is a proportion between 0 and 1 of the signal-bearing decisions, scored on the noise-free concentration, not a percentage of time.
 - **`target_window` does not steer dosing.** Only the `when` rules change doses. The window only feeds the attainment metric.
 - **Scope.** The controller runs on ODE models, titrates on one signal per block, and rejects stochastic (`[diffusion]`) models. A steady-state, lag-timed or modelled-rate (`RATE`) base dose under a time-varying covariate or IOV is rejected with an error; base doses with system resets (`EVID = 3`/`4`) run on every path. `?ferx_simulate_adaptive` and the ferx-core page list the rest.

@@ -51,7 +51,7 @@ Anything marked "predicted" is not measured yet.
 76/76 run (smoke). Three OFVs moved compared with the smoke at the old pin:
 `per_route_lag_absorption` −733.35 → −514.28 (warnings 1 → 2), and `warfarin_saem` and
 `warfarin_iov_saem`. The SAEM moves come from SAEM now reporting its own objective
-(SAEMOBJ, #757). The lag example's move is explained: the model is multimodal on its own (mis-specified)
+(SAEMOBJ, #757). The lag example's move is characterised, not explained (the engine change that moved the default fit's path is not identified): the model is multimodal on its own (mis-specified)
 data, and from the model file's start the default fit now stops at another converged
 optimum. `settings = list(n_starts = 8L)` at `1881dec` finds three converged optima,
 −514.28 (starts 0 and 7), −733.34 (starts 1, 3–6) and −985.94 (start 2, `TVKA1` on its
