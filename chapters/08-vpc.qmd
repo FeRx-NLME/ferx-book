@@ -73,7 +73,7 @@ stopifnot(inherits(ferx_vpc(fit, n_sim = 20, seed = 1), "ggplot"),
 
 ### Prediction-corrected VPC
 
-When subjects receive different doses or have different covariates, the design spreads the observations and can hide or fake a misfit. A **prediction-corrected** VPC (pcVPC) divides out each observation's population prediction (`PRED`) before binning. `pred_corr = TRUE` asks for it; ferx gives every simulated row the `PRED` of the observation it matches:
+When subjects receive different doses or have different covariates, the design spreads the observations and can hide or fake a misfit. A **prediction-corrected** VPC (pcVPC) takes that spread out: after binning, vpc scales each observed and simulated value by the median population prediction (`PRED`) of its bin over its own `PRED`. `pred_corr = TRUE` asks for it; ferx gives every simulated row the `PRED` of the observation it matches:
 
 ```{r}
 #| label: fig-pcvpc
@@ -83,7 +83,7 @@ ferx_vpc(fit, n_sim = 500, seed = 1, pred_corr = TRUE, log_y = TRUE)
 
 ### Censored observations
 
-On a fit with M3-censored rows (@sec-censoring), `ferx_vpc()` blanks each `CENS = 1` observation, which carries the limit rather than a measurement, and takes `lloq` from those rows; vpc draws the limit and counts the censored fraction. `warfarin_bloq` has such rows:
+On a fit with M3-censored rows (@sec-censoring), `ferx_vpc()` blanks each `CENS = 1` observation, which carries the limit rather than a measurement, and takes `lloq` from those rows. vpc draws the limit and counts the censored observations below it when it computes the observed percentiles, so a percentile that falls below the limit is not drawn (ggplot2 then reports removed rows). `warfarin_bloq` has such rows:
 
 ```{r}
 #| label: fig-vpc-bloq
@@ -99,10 +99,14 @@ ferx_vpc(fit_bloq, n_sim = 500, seed = 1)
 #| label: check-vpc-bloq
 #| include: false
 bloq_rows <- read.csv(bloq$data, na.strings = ".")
-stopifnot(any(bloq_rows$CENS == 1), bloq_data$lloq == unique(bloq_rows$DV[bloq_rows$CENS == 1]))
+# ... and the censored observations are blanked, and a pcVPC with a limit is refused.
+bloq_pc <- tryCatch(ferx_vpc(fit_bloq, n_sim = 5, seed = 1, pred_corr = TRUE), error = function(e) e)
+stopifnot(any(bloq_rows$CENS == 1), bloq_data$lloq == unique(bloq_rows$DV[bloq_rows$CENS == 1]),
+          sum(is.na(bloq_data$obs$dv)) == sum(bloq_rows$CENS == 1 & bloq_rows$EVID == 0),
+          inherits(bloq_pc, "error"))
 ```
 
-vpc takes one limit, so a fit censored on both sides is refused, and so is a pcVPC with a limit (vpc 1.2.4 fails on it).
+A pcVPC with a limit is refused, since vpc 1.2.4 fails on it, and `?ferx_vpc` says a fit censored on both sides is refused too: vpc takes one limit.
 
 ## Options that matter
 
@@ -150,7 +154,7 @@ identical(ferx_simulate(base$model, base$data, n_sim = 5, seed = 1, fit = fit),
           ferx_simulate(base$model, base$data, n_sim = 5, seed = 1, fit = fit))
 ```
 
-`ferx_simulate()` takes `model`, `data`, `n_sim`, `seed` and `fit` as above; `match` (propensity-score matching of the random effects to the observed design), `selection` and `horizon` are covered in @sec-simulation and @sec-time-to-event.
+`ferx_simulate()` takes `model`, `data` (`NULL` reads the model's `[data]` block), `n_sim`, `seed` and `fit` as above; `match` (propensity-score matching of the random effects to the observed design), `selection` and `horizon` are covered in @sec-simulation and @sec-time-to-event.
 
 ### A VPC by hand
 
@@ -186,7 +190,7 @@ vpc <- vpc_summary(obs, sim, breaks)
 
 ```{r}
 #| label: fig-vpc-hand
-#| fig-cap: "The same check built by hand: observed 10th, 50th and 90th percentiles (lines) with 90% intervals of the simulated percentiles (bands). Observations as points."
+#| fig-cap: "A similar check built by hand: observed 10th, 50th and 90th percentiles (lines) with 90% intervals of the simulated percentiles (bands). Observations as points."
 vpc_plot <- function(vpc, obs) {
   ggplot(vpc, aes(time)) +
     geom_ribbon(aes(ymin = lo, ymax = hi, group = prob,
