@@ -5,7 +5,7 @@ This book is under two licenses: one for its text, one for its code.
 | Part | License | Full text |
 |---|---|---|
 | Text: the prose of `index.qmd` and `chapters/*.qmd`, and the figures, tables and printed output the chapters render; `PLAN.md`, `PLAN-v1-archive.md`, `CLAUDE.md` | Creative Commons Attribution 4.0 International (CC BY 4.0) | `LICENSE-CC-BY-4.0.txt`, <https://creativecommons.org/licenses/by/4.0/legalcode> |
-| Code: the code chunks and inline code of `index.qmd` and `chapters/*.qmd`, `chapters/_common.R`, `tools/`, `.github/`, the Quarto configuration (`_quarto.yml`, `_variables.yml`); the logos, styles and brand files in `assets/` and `_brand.yml`; and everything else in the repository not named in the row above | MIT | below |
+| Code: the code chunks and inline code of `index.qmd` and `chapters/*.qmd`, `chapters/_common.R`, `tools/`, `.github/`, the Quarto configuration (`_quarto.yml`, `_variables.yml`); the logos, styles and brand files in `assets/` and `_brand.yml`; and everything else in the repository not named in the row above, except the license texts themselves, which keep their own terms | MIT | below |
 
 Copyright (c) 2026 the FeRx core developer team.
 
