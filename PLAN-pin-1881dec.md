@@ -18,7 +18,7 @@ Anything marked "predicted" is not measured yet.
 ### Pin
 - ferx-r `1881dec` (2026-11-30) is ferx-r `main`. It includes #810, which bundles six
   examples. It locks ferx-core/ferx-tools/ferx-search at `c92fa891` (ferx-core 0.5.0).
-- ferx-core `main` is further ahead (`3e3c1be7`). No ferx-r build uses that yet, so the
+- ferx-core `main` is further ahead (`3e3c1be7` at writing, 2026-11-30). No ferx-r build uses that yet, so the
   book cannot.
 - There is no new ferx-r release: `v0.4.0` is the latest, so `ferx_r_release` stays
   `0.4.0`, and every new row needs a "Needs ferx-r newer than 0.4.0" callout.
@@ -110,7 +110,7 @@ The strict audit cannot pass until the new rows are covered. So: an integration 
 `audit.R --strict` are green. This is the pattern `book/v2-workflow` used; owner to
 confirm.
 
-1. **Pin PR** (branch `chore/pin-1881dec`, done locally, not committed): `_variables.yml`,
+1. **Pin PR** (#75, branch `chore/pin-1881dec`): `_variables.yml`,
    `FERX_R_SHA`, `vpc` in the CI install list, regenerated `features.csv`/`-pin.yml`,
    `homes.csv`, `settings-docs.csv`, `example-status.csv`, `26-reference.qmd`, and
    `block_pages` entries for `count_model`/`eta_shape` in `tools/make-reference.R`.
