@@ -449,7 +449,7 @@ stopifnot(identical(fit_profiled$covariance_method, "r"), profiled_s$covariance_
           # "a covariance step fails in Profiling a large level block ... while converged stays TRUE" (first fit's status paragraph)
           isTRUE(profiled_s$converged), identical(profiled_s$status, "converged_with_issues"),
           identical(profiled_s$status_reasons, "covariance_failed"),
-          any(grepl("rank-deficient", ferx_get_warnings(profiled_s, as_df = TRUE)$message)),
+          any(grepl("S is singular", ferx_get_warnings(profiled_s, as_df = TRUE)$message, fixed = TRUE)),
           profiled_rsr$covariance_status == "computed",
           any(rsr_warnings$category == "covariance_step" & grepl("W_COV_RSR_ONE_SUBJECT_LEVELS", rsr_warnings$message, fixed = TRUE)),
           all(profiled_rsr$theta_levels$se < fit_profiled$theta_levels$se))
@@ -633,13 +633,12 @@ profiled_pair_gap <- function(est, prof) {
   gap
 }
 resp_gap <- profiled_pair_gap(fit_resp, fit_resp_profiled)
-# The prose: the profiled fit is slower on this small block (only the direction is checked: the
-# ratio itself moves with machine load).
-stopifnot(length(fit_resp$wall_time_secs) == 1, length(fit_resp_profiled$wall_time_secs) == 1,
-          fit_resp_profiled$wall_time_secs > fit_resp$wall_time_secs)
+# The prose quotes the wall-time ratio inline and claims no direction: at this size it moves with
+# machine load (profiled was slower at 16614e2, faster at 1881dec on the same machine).
+stopifnot(length(fit_resp$wall_time_secs) == 1, length(fit_resp_profiled$wall_time_secs) == 1)
 ```
 
-Both fits converge, and the profiled one reaches the same objective to the printed digits: the two are `r sprintf("%.0e", resp_gap)` OFV units apart, and every estimate, levels included, moves by less than 1% of its standard error. `fit$profiled_blocks` names the block, the `profiled` column of `theta_levels` marks all `r nrow(fit_resp_profiled$theta_levels)` levels, and `n_parameters` is the same, so the profiled fit's BIC and likelihood-ratio tests are those of the estimated one. As in the continuous model, profiling does not pay off on a block this small: on `r format(nrow(resp_data), big.mark = ",")` rows it took `r sprintf("%.1f", fit_resp_profiled$wall_time_secs / fit_resp$wall_time_secs)` times as long when this page was rendered.
+Both fits converge, and the profiled one reaches the same objective to the printed digits: the two are `r sprintf("%.0e", resp_gap)` OFV units apart, and every estimate, levels included, moves by less than 1% of its standard error. `fit$profiled_blocks` names the block, the `profiled` column of `theta_levels` marks all `r nrow(fit_resp_profiled$theta_levels)` levels, and `n_parameters` is the same, so the profiled fit's BIC and likelihood-ratio tests are those of the estimated one. On `r format(nrow(resp_data), big.mark = ",")` rows the profiled fit took `r sprintf("%.1f", fit_resp_profiled$wall_time_secs / fit_resp$wall_time_secs)` times as long as the estimated one when this page was rendered. At this size the ratio moves with the machine and its load, so it is no reason to profile, or not to.
 
 `[binary_model]` takes a logit or a probit link. Written as `probit =` instead of `logit =`, the predictor gives the probability through the standard-normal CDF, P(DV = 1) = Φ(predictor); `link = probit` may be added, but the key implies it (see [the probit link](https://ferx-nlme.org/ferx-core/model-file/categorical.html#the-probit-link) in ferx-core). A profiled block is read the same way under either link. The same responder data under a probit link, with the block estimated and profiled:
 
@@ -1221,7 +1220,7 @@ stopifnot(fit_rsr$covariance_status == "computed", fit_s$covariance_status == "f
           isTRUE(fit_s$converged), identical(fit_s$status, "converged_with_issues"),
           identical(fit_s$status_reasons, "covariance_failed"), identical(fit_rsr$status, "converged"),
           fit$n_subjects < fit$n_parameters,
-          any(grepl("rank-deficient", ferx_get_warnings(fit_s, as_df = TRUE)$message)))
+          any(grepl("S has rank at most", ferx_get_warnings(fit_s, as_df = TRUE)$message, fixed = TRUE)))
 ```
 
 ## Pitfalls

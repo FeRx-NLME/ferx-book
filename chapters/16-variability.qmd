@@ -234,22 +234,42 @@ c(all_three = fit_w$ofv, ka_fixed = fit_no_iiv_ka$ofv)
 
 Fixing the `KA` variance saves one parameter and costs `r round(fit_no_iiv_ka$ofv - fit_w$ofv, 1)` OFV on these data, so that random effect is clearly worth keeping. The variability it carried does not vanish, it moves: the `CL` variance goes from `r round(fit_w$estimates["ETA_CL", "estimate"], 3)` to `r round(fit_no_iiv_ka$estimates["ETA_CL", "estimate"], 2)`, and the residual error grows `r round(fit_no_iiv_ka$estimates["PROP_ERR", "estimate"] / fit_w$estimates["PROP_ERR", "estimate"])`-fold, from `r signif(fit_w$estimates["PROP_ERR", "estimate"], 3)` to `r signif(fit_no_iiv_ka$estimates["PROP_ERR", "estimate"], 3)`. Absorption variability the model can no longer express has to come out somewhere.
 
-A fixed parameter still has a row in `fit$estimates`. It carries the value the engine stores for a declared zero, has no standard error (`se` is `NA`), and no longer counts towards `n_parameters`:
+A variance fixed at zero is taken out of the model, as if `ETA_KA` had never been declared. It has no row in `fit$estimates` and no column in the EBEs, and the fit says so with a `W_ZERO_FIX_ETA_DROPPED` warning:
+
+```{r}
+#| label: zero-fix-dropped
+fit_no_iiv_ka$eta_names
+"ETA_KA" %in% rownames(fit_no_iiv_ka$estimates)
+zero_fix <- ferx_get_warnings(fit_no_iiv_ka, as_df = TRUE)
+zero_fix$message[startsWith(zero_fix$message, "W_ZERO_FIX_ETA_DROPPED")]
+```
+
+A parameter fixed at any other value stays in the model and keeps its row in `fit$estimates`. It has no standard error (`se` is `NA`) and no longer counts towards `n_parameters`. Holding the `KA` variance at its initial 0.40 shows this:
 
 ```{r}
 #| label: fixed-row
-fit_no_iiv_ka$estimates[c("ETA_CL", "ETA_KA"), c("estimate", "fixed", "se", "rse_pct")]
+ka_held <- file.path(variability_dir, "warfarin_ka_variance_held.ferx")
+writeLines(sub("  omega ETA_KA ~ 0.40", "  omega ETA_KA ~ 0.40 FIX",
+               readLines(w$model), fixed = TRUE), ka_held)
+fit_ka_held <- ferx_fit(ka_held, w$data, verbose = FALSE)
+fit_ka_held$estimates[c("ETA_CL", "ETA_KA"), c("estimate", "fixed", "se", "rse_pct")]
+fit_ka_held$n_parameters
 ```
 
 ```{r}
 #| label: check-fixed-row
 #| include: false
-stopifnot(isTRUE(fit_no_iiv_ka$estimates["ETA_KA", "fixed"]), is.na(fit_no_iiv_ka$estimates["ETA_KA", "se"]))
+stopifnot(!"ETA_KA" %in% rownames(fit_no_iiv_ka$estimates),
+          !"ETA_KA" %in% fit_no_iiv_ka$eta_names,
+          any(startsWith(zero_fix$message, "W_ZERO_FIX_ETA_DROPPED")),
+          isTRUE(fit_ka_held$estimates["ETA_KA", "fixed"]),
+          is.na(fit_ka_held$estimates["ETA_KA", "se"]),
+          fit_ka_held$n_parameters == fit_w$n_parameters - 1)
 ```
 
 ::: {.callout-note}
 ## Changed after ferx-r {{< var ferx_r_release >}}
-In ferx-r {{< var ferx_r_release >}} a fixed parameter's `se` is 0 rather than `NA`, `fit$estimates` has no `fixed` column, and ferx-r warns that the correlation matrix of the estimates has non-positive diagonal elements. With the pinned build, find fixed parameters with the `fixed` column rather than by testing `se == 0`.
+In ferx-r {{< var ferx_r_release >}} an `omega ... ~ 0 FIX` random effect stays in the model at a tiny variance and keeps its row in `fit$estimates`; there is no `W_ZERO_FIX_ETA_DROPPED` warning. A fixed parameter's `se` is 0 rather than `NA`, `fit$estimates` has no `fixed` column, and ferx-r warns that the correlation matrix of the estimates has non-positive diagonal elements. With the pinned build, find fixed parameters with the `fixed` column rather than by testing `se == 0`.
 :::
 
 Leaving the same zero **free** is refused rather than fitted: the optimizer would start on its lower rail and could not move off it (@sec-dosing shows the message).

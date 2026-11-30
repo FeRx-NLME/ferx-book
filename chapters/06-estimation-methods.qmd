@@ -615,7 +615,7 @@ The model file sets `n_mh_steps = 3`, so `auto` does not apply to it, and `previ
 
 SAEM moves most thetas through their random effects: a typical value such as `TVCL` follows the mean of its eta, and a covariate exponent is updated together with the typical value it scales. A theta that no such update reaches is left to a numerical M-step instead, which ferx-core describes as noisier and able to settle away from the optimum ([thetas the closed-form update cannot reach](https://ferx-nlme.org/ferx-core/estimation/saem.html#saem-mstep-no-closed-form)). Two settings act on that step: `mstep_solver = "score_sa"` replaces its derivative-free solver, and `mstep_draws` averages that solver's objective over several E-step draws instead of one.
 
-The covariate model of @sec-model-selection has an exponent that two updates want: `THETA_WT` scales both `CL` and `V1`. ferx updates the two typical values and their shared exponent in one joint M-step, and the fit's note says so. A SAEM fit's own OFV is a FOCE approximation, so the fits are compared on the importance-sampled −2 log-likelihood at their final estimates (*Importance sampling*, below), across the schedule and M-step settings:
+The covariate model of @sec-model-selection has an exponent that two updates want: `THETA_WT` scales both `CL` and `V1`. ferx updates the two typical values and their shared exponent in one joint M-step, and the fit's note says so. A SAEM fit's own OFV is SAEM's objective, which is not a likelihood and cannot be compared with a FOCEI OFV, so the fits are compared on the importance-sampled −2 log-likelihood at their final estimates (*Importance sampling*, below), across the schedule and M-step settings:
 
 ```{r}
 #| label: saem-mstep
@@ -643,15 +643,17 @@ t(sapply(mstep_fits, function(f) c(is_minus2ll = f$importance_sampling$minus2_lo
 ```{r}
 #| label: check-saem-mstep
 #| include: false
-# The prose: the note names the joint step, and every SAEM variant lands within two
-# Monte Carlo errors of FOCEI on the importance-sampled objective.
+# The prose: the note names the joint step; every SAEM variant ends above FOCEI and within one
+# unit of it on the importance-sampled objective; the default schedule is the farthest, and each
+# variant that does more M-step or schedule work ends closer than it.
 is_gaps <- sapply(mstep_fits[-1], function(f) f$importance_sampling$minus2_log_likelihood -
                     mstep_fits$focei$importance_sampling$minus2_log_likelihood)
 mc <- sapply(mstep_fits[-1], function(f) f$importance_sampling$mc_standard_error)
-stopifnot(length(joint_note) == 1, all(abs(is_gaps) < 2 * mc))
+stopifnot(length(joint_note) == 1, all(is_gaps > 0), all(is_gaps < 1),
+          which.max(is_gaps) == 1, all(is_gaps[-1] < is_gaps[["saem"]]))
 ```
 
-Every SAEM variant ends within `r round(max(abs(is_gaps)), 2)` units of FOCEI on the importance-sampled objective, inside twice its Monte Carlo error, with the weight exponent between `r round(min(sapply(mstep_fits, function(f) f$theta[["THETA_WT"]])), 2)` and `r round(max(sapply(mstep_fits, function(f) f$theta[["THETA_WT"]])), 2)`. On this model the M-step settings change little; they matter for a theta that is in no update at all.
+Every SAEM variant ends within `r round(max(is_gaps), 2)` units of FOCEI on the importance-sampled objective, with the weight exponent between `r round(min(sapply(mstep_fits, function(f) f$theta[["THETA_WT"]])), 2)` and `r round(max(sapply(mstep_fits, function(f) f$theta[["THETA_WT"]])), 2)`. The default run is the farthest, `r round(is_gaps[["saem"]], 2)` units above FOCEI, or `r round(is_gaps[["saem"]] / mc[["saem"]], 1)` times its Monte Carlo error; the longer schedule, the `score_sa` solver and four draws each end closer. Less than one unit of −2 log-likelihood changes no conclusion on this model; the M-step settings matter more for a theta that is in no update at all.
 
 ::: {.callout-note}
 ## Changed after ferx-r {{< var ferx_r_release >}}
@@ -950,24 +952,25 @@ See the ferx-core [warnings page](https://ferx-nlme.org/ferx-core/warnings.html)
   tiny_warnings <- ferx_get_warnings(fit_tiny, as_df = TRUE)
   cat(head(strwrap(tiny_warnings$message[tiny_warnings$category == "init_not_representable"], 90), 3),
       sep = "\n")
-  data.frame(converged = fit_tiny$converged, ofv = fit_tiny$ofv,
-             stalled_at_init = fit_tiny$stalled_at_init)
-  unique(tiny_warnings$category[tiny_warnings$severity == "critical"])
+  fit_file_start <- ferx_fit(warf$model, warf$data, verbose = FALSE)
+  data.frame(TVKA_start = c(1e-12, 1.0),
+             converged = c(fit_tiny$converged, fit_file_start$converged),
+             ofv = c(fit_tiny$ofv, fit_file_start$ofv),
+             TVKA = c(fit_tiny$theta[["TVKA"]], fit_file_start$theta[["TVKA"]]))
   ```
 
   ```{r}
   #| label: check-init-not-representable
   #| include: false
-  # The item says this start raises the warning, that the fit never leaves it, that the
-  # objective there is at the divergence sentinel, and that the fit is reported unconverged
-  # with critical warnings.
-  stopifnot("init_not_representable" %in% tiny_warnings$category, !fit_tiny$converged,
-            "stalled_at_init" %in% tiny_warnings$category,
-            any(grepl("W_NONFINITE_OBJECTIVE", tiny_warnings$message, fixed = TRUE)),
-            fit_tiny$ofv > 1e20, any(tiny_warnings$severity == "critical"))
+  # The item says this start raises the warning, and that this fit recovers: it converges, with
+  # no critical warning, to the optimum the file's own start reaches.
+  stopifnot("init_not_representable" %in% tiny_warnings$category, isTRUE(fit_tiny$converged),
+            !any(tiny_warnings$severity == "critical"), isTRUE(fit_file_start$converged),
+            abs(fit_tiny$ofv - fit_file_start$ofv) < 1e-3,
+            isTRUE(all.equal(fit_tiny$theta, fit_file_start$theta, tolerance = 1e-4)))
   ```
 
-  Here the fit does not recover. With `TVKA` at `r format(fit_tiny$theta[["TVKA"]])` the objective is at the divergence sentinel (`W_NONFINITE_OBJECTIVE`), the optimizer never leaves the start, and the fit is reported unconverged with critical warnings. Whether a fit recovers from a moved start depends on the model and the data, and a substituted start can just as well send the optimizer to another basin while still reporting convergence. Declare the start at a value the parameter can take rather than relying on the repair.
+  Here the fit recovers: from the moved start it converges to the optimum the file's own start reaches, with no critical warning. Whether a fit recovers from a moved start depends on the model and the data, and a substituted start can just as well send the optimizer to another basin while still reporting convergence. Declare the start at a value the parameter can take rather than relying on the repair.
 - `parameter_at_runaway_guard` (warning or critical): a parameter is pinned at a hidden optimizer guard. `collapse` (warning) means remove or simplify it; `runaway` (critical) means reject the fit.
 - `importance_sampling` (warning): the effective sample size dropped to zero, or the proposal collapsed. Increase the samples or improve the proposal.
 - `vi_bad_basin` (critical): the final bound-quality check of a VI fit failed, and the fit is marked unconverged. Try new starting values, or start from another method.
