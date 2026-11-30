@@ -4,21 +4,26 @@ This book is under two licenses: one for its text, one for its code.
 
 | Part | License | Full text |
 |---|---|---|
-| Text and the figures the chapters generate (prose in `index.qmd` and `chapters/*.qmd`, `PLAN.md`, `CLAUDE.md`) | Creative Commons Attribution 4.0 International (CC BY 4.0) | `LICENSE-CC-BY-4.0.txt`, <https://creativecommons.org/licenses/by/4.0/legalcode> |
-| Code: the R code chunks in the chapters, `chapters/_common.R`, `tools/`, `.github/` and the Quarto configuration; the logos, styles and brand files in `assets/` and `_brand.yml` | MIT | below |
+| Text: the prose of `index.qmd` and `chapters/*.qmd`, and the figures, tables and printed output the chapters render; `PLAN.md`, `PLAN-v1-archive.md`, `CLAUDE.md` | Creative Commons Attribution 4.0 International (CC BY 4.0) | `LICENSE-CC-BY-4.0.txt`, <https://creativecommons.org/licenses/by/4.0/legalcode> |
+| Code: the code chunks and inline code of `index.qmd` and `chapters/*.qmd`, `chapters/_common.R`, `tools/`, `.github/`, the Quarto configuration (`_quarto.yml`, `_variables.yml`); the logos, styles and brand files in `assets/` and `_brand.yml`; and everything else in the repository not named in the row above | MIT | below |
 
 Copyright (c) 2026 the FeRx core developer team.
 
-Reusing the text requires attribution: name "the FeRx core developer team", link the
-book (<https://ferx-nlme.org/ferx-book/>), link the license, and say whether you
-changed it.
+Reusing the text requires attribution as set out in Section 3(a) of the CC BY 4.0
+license: among other things, name "the FeRx core developer team", keep the copyright
+notice and the notice of the license and its disclaimer of warranties, link the book
+(<https://ferx-nlme.org/ferx-book/>) and the license, and say whether you changed it.
+Copying the code requires keeping the MIT copyright and permission notice below with
+it.
 
 These licenses cover the book only. The ferx R package and ferx-core that the book's
-code runs have their own licenses, which differ by part; see
+code runs carry their own licenses: see ferx-r's `LICENSE` and `DESCRIPTION`, the
+`COPYRIGHTS` file that newer ferx-r builds install, and
 <https://ferx-nlme.org/ferx-core/license.html>.
 
-The logos are MIT-licensed as files, as they are in ferx-core. Neither license grants
-any right to use the ferx name or logo as a trademark.
+The logos are released under this repository's MIT license, as ferx-core's copies are
+under its blanket MIT license. Neither license grants any right to use the ferx name or
+logo as a trademark.
 
 ---
 
