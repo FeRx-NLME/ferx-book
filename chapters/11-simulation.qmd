@@ -174,12 +174,16 @@ stopifnot(nrow(sim_params) == nrow(distinct(sim, DRAW, SIM, ID)),
 | `ferx_predict()` | `model` | Model file |
 | | `data` | Dataset or design; `NULL` uses the model's `[data]` block |
 | | `fit` | Use the fitted thetas; `NULL` uses the model file's initial values |
+| | `selection` | `"all"` (default) reads every record; `"fit"` applies the fit's data selection (below) |
 | `ferx_simulate()` | `match` | Propensity-score matching of simulated random effects to the observed design (below) |
+| | `selection` | As for `ferx_predict()` |
 | `ferx_simulate_with_uncertainty()` | `model`, `data`, `fit` | Model, design and a fit carrying a covariance matrix (or SIR resamples) |
 | | `n_uncertainty_draws` | Parameter sets drawn from the uncertainty distribution (default 100) |
 | | `n_sim_per_draw` | Random-effect replicates per parameter set (default 1) |
 | | `method` | `"asymptotic"` (multivariate normal from the covariance matrix) or `"sir"` (the fit's kept SIR resamples) |
 | | `seed` | Random seed |
+| | `selection` | As for `ferx_predict()` |
+| | `horizon` | Administrative censoring time of every draw, needed by a repeated-event or joint PK-TTE model (@sec-time-to-event) |
 
 `ferx_simulate()`'s other arguments are described in @sec-vpc.
 
@@ -279,6 +283,40 @@ Matching needs every subject to have observations, so it works on the observed d
 try(ferx_simulate(cov$model, single_file, n_sim = 2, seed = 1, fit = fit, match = TRUE))
 ```
 
+### Simulating the data as the fit read them
+
+A fit may not use every record of its data file: a `[data_selection]` block, or `ignore`, `accept` and `ignore_ids` in the `ferx_fit()` call, removes some (@sec-data). By default a simulation or prediction reads every record of the file again (`selection = "all"`). `selection = "fit"` applies the fit's own selection first, doses included, so the observation rows are those of `fit$sdtab`, in its order. `warfarin_data_selection` ignores observations below 1 mg/L:
+
+```{r}
+#| label: selection-fit
+ds <- ferx_example("warfarin_data_selection")
+fit_ds <- ferx_fit(ds$model, ds$data, verbose = FALSE)
+fit_ds$exclusions$fired_ignore
+sim_all <- ferx_simulate(ds$model, ds$data, n_sim = 2, seed = 1, fit = fit_ds)
+sim_fit <- ferx_simulate(ds$model, ds$data, n_sim = 2, seed = 1, fit = fit_ds, selection = "fit")
+pred_fit <- ferx_predict(ds$model, ds$data, fit = fit_ds, selection = "fit")
+c(sdtab = nrow(fit_ds$sdtab), all_per_replicate = nrow(sim_all) / 2,
+  fit_per_replicate = nrow(sim_fit) / 2, predict_fit = nrow(pred_fit))
+```
+
+```{r}
+#| label: check-selection-fit
+#| include: false
+# The prose: "all" reads every observation record; "fit" gives fit$sdtab's rows in its order, for
+# ferx_simulate() and ferx_predict() alike.
+replicate1 <- sim_fit[sim_fit$SIM == 1, ]
+stopifnot(nrow(sim_all) / 2 > nrow(fit_ds$sdtab), nrow(replicate1) == nrow(fit_ds$sdtab),
+          identical(as.character(replicate1$ID), as.character(fit_ds$sdtab$ID)),
+          all(replicate1$TIME == fit_ds$sdtab$TIME), nrow(pred_fit) == nrow(fit_ds$sdtab))
+```
+
+On the fit's own data file, `?ferx_simulate` says, the rows are checked against the fit's population fingerprint. With one seed, `"all"` and `"fit"` are two different simulations, not one simulation and a filter of it. `ferx_simulate_with_uncertainty()` takes `selection` too.
+
+::: {.callout-important}
+## Needs ferx-r newer than {{< var ferx_r_release >}}
+The `selection` argument of `ferx_simulate()`, `ferx_predict()` and `ferx_simulate_with_uncertainty()`, and the `horizon` argument of `ferx_simulate_with_uncertainty()`, are not in ferx-r {{< var ferx_r_release >}}.
+:::
+
 ### The `[simulation]` block
 
 ferx-core model files can carry a `[simulation]` block that describes a virtual trial (number of subjects, dose, sampling times). It is used by the ferx command line for simulation-estimation studies. The ferx-r simulation functions do not read it: they always need a dataset.
@@ -297,6 +335,7 @@ Build the equivalent design dataset in R instead, as above. See the ferx-core [s
 ## Pitfalls
 
 - **Pass `fit`.** Without it, predictions and simulations use the model file's initial values (@sec-vpc).
+- **The rows come grouped by subject.** As `?ferx_simulate` documents, within each replicate it returns a subject's continuous rows first, then its time-to-event, binary and count rows, so on a multi-endpoint model the frame is not in the row order of the data. Join it back one `SIM` at a time on `ID`, `CMT`, `TIME` and the order within repeated times, never by position.
 - **Empty `DV` is simulated.** In a design this is what you want. In an observed dataset, such rows are simulated although a fit skips them, so they have no observed counterpart. Set `MDV = 1` to exclude rows from both.
 - **Covariates must be in the design.** Every covariate the model uses needs a column in the design dataset.
 - **Parameter uncertainty is a separate step.** Intervals from `ferx_simulate()` reflect variability only. Use `ferx_simulate_with_uncertainty()` when the uncertainty of the estimates matters for the question.
