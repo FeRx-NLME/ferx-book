@@ -615,7 +615,7 @@ The model file sets `n_mh_steps = 3`, so `auto` does not apply to it, and `previ
 
 SAEM moves most thetas through their random effects: a typical value such as `TVCL` follows the mean of its eta, and a covariate exponent is updated together with the typical value it scales. A theta that no such update reaches is left to a numerical M-step instead, which ferx-core describes as noisier and able to settle away from the optimum ([thetas the closed-form update cannot reach](https://ferx-nlme.org/ferx-core/estimation/saem.html#saem-mstep-no-closed-form)). Two settings act on that step: `mstep_solver = "score_sa"` replaces its derivative-free solver, and `mstep_draws` averages that solver's objective over several E-step draws instead of one.
 
-The covariate model of @sec-model-selection has an exponent that two updates want: `THETA_WT` scales both `CL` and `V1`. ferx updates the two typical values and their shared exponent in one joint M-step, and the fit's note says so. A SAEM fit's own OFV is SAEM's objective, which is not a likelihood and cannot be compared with a FOCEI OFV, so the fits are compared on the importance-sampled −2 log-likelihood at their final estimates (*Importance sampling*, below), across the schedule and M-step settings. Each fit is a `c(method, "imp")` chain with `imp_eval_only = TRUE`, so its reported `ofv` is that importance-sampled value too:
+The covariate model of @sec-model-selection has an exponent that two updates want: `THETA_WT` scales both `CL` and `V1`. ferx updates the two typical values and their shared exponent in one joint M-step, and the fit's note says so. A SAEM fit's own OFV is SAEM's objective, which is not a likelihood and cannot be compared with a FOCEI OFV, so the fits are compared on the importance-sampled −2 log-likelihood at their final estimates (*Importance sampling*, below), across the schedule and M-step settings. Each fit is a `c(method, "imp")` chain with `imp_eval_only = TRUE`; for the SAEM fits the reported `ofv` is that importance-sampled value too:
 
 ```{r}
 #| label: saem-mstep
@@ -978,7 +978,7 @@ See the ferx-core [warnings page](https://ferx-nlme.org/ferx-core/warnings.html)
 
   ::: {.callout-note}
   ## Changed after ferx-r {{< var ferx_r_release >}}
-  In ferx-r {{< var ferx_r_release >}} this start does not recover: the fit stays where it started, with an objective of the order of 10^11^, and is reported unconverged with critical warnings (`stalled_at_init`, `convergence`).
+  In ferx-r {{< var ferx_r_release >}} this start does not recover: the fit stays where it started, with an objective of the order of 10^11^, and is reported unconverged, with critical `convergence` and `condition_number` warnings and a `stalled_at_init` warning.
   :::
 - `parameter_at_runaway_guard` (warning or critical): a parameter is pinned at a hidden optimizer guard. `collapse` (warning) means remove or simplify it; `runaway` (critical) means reject the fit.
 - `importance_sampling` (warning): the effective sample size dropped to zero, or the proposal collapsed. Increase the samples or improve the proposal.
