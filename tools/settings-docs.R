@@ -38,11 +38,18 @@ banned <- "\\b(NONMEM|Monolix|nlmixr2?|PsN|Pumas|Pharmpy|pyDarwin|Phoenix)\\b"
 clean_desc <- function(x) {
   # A parenthetical that is only a link, "([details](...))" or "(see [The reported OFV](...))",
   # points into the ferx-core page and would read as dangling text once the link is dropped (#84).
-  x <- gsub("\\s*\\((see )?\\[[^]]+\\]\\([^)]*\\)\\)", "", x)
+  # A link-only parenthetical whose text is a code span names something (a warning code), so it stays.
+  x <- gsub("\\s*\\((see )?\\[[^]`]+\\]\\([^)]*\\)\\)", "", x)
+  # The same pointers in other shapes (#84, review of #86): a sentence "See [x](y).", a clause
+  # "— see [x](y)", and a "[details](y)" / "[why](y)" link beside other text in a parenthetical.
+  x <- gsub("(^|(?<=[.!?]))\\s*See \\[[^]]+\\]\\([^)]*\\)\\.?", "", x, perl = TRUE)
+  x <- gsub("\\s*[—-]+\\s*see \\[[^]]+\\]\\([^)]*\\)", "", x)
+  x <- gsub("\\[(details|why|here)\\]\\([^)]*\\),?\\s*", "", x)
   x <- gsub("\\[([^]]+)\\]\\([^)]*\\)", "\\1", x)          # markdown links -> text
   x <- gsub("\\s*\\(#[0-9]+\\)", "", x)                    # issue refs
+  x <- gsub("\\s+\\(\\s*\\)", "", x)                          # a parenthetical emptied above (not a call's "()")
   x <- gsub("<br\\s*/?>", " ", x)
-  x <- gsub("[;,]\\s*see (below|above)(?=\\))", "", x, perl = TRUE)  # points into the ferx-core page
+  x <- gsub("[;,]\\s*see (below|above)(?=[).])", "", x, perl = TRUE)  # points into the ferx-core page
   x <- gsub("\\s*\\(see (below|above)\\)", "", x)
   x <- gsub("\\s+", " ", x)
   # Remove parentheticals that name other software before splitting.
@@ -110,6 +117,24 @@ walk(rd)
 
 features <- read.csv("tools/features.csv", stringsAsFactors = FALSE)
 keys <- features$name[features$kind == "setting"]
+# Values a row's table does not list, from the pinned parser's own refusal message
+# ("unknown value `x` — expected rw/imh"): the authoritative list, read only where the docs give none.
+parser_src <- git_show_at(core_dir, pin$ferx_core_sha, "src/parser/model_parser.rs")
+arm_start <- grep('^\\s{8}"[a-z0-9_]+"( \\| "[a-z0-9_]+")* => \\{', parser_src)
+parser_values <- list()
+for (j in seq_along(arm_start)) {
+  i <- arm_start[j]
+  end <- if (j < length(arm_start)) arm_start[j + 1] - 1 else min(length(parser_src), i + 60)
+  m <- regmatches(paste(parser_src[i:end], collapse = "\n"),
+                  regexpr("expected [a-z0-9_]+(/[a-z0-9_]+)+", paste(parser_src[i:end], collapse = "\n")))
+  if (!length(m)) next
+  vals <- paste0("`", strsplit(sub("^expected ", "", m), "/")[[1]], "`", collapse = ", ")
+  for (k in gsub('"', "", regmatches(parser_src[i], gregexpr('"[a-z0-9_]+"', parser_src[i]))[[1]])) parser_values[[k]] <- vals
+}
+for (k in names(rows)) {
+  if (!nzchar(rows[[k]]$values) && !is.null(parser_values[[k]])) rows[[k]]$values <- parser_values[[k]]
+}
+
 out <- do.call(rbind, lapply(keys, function(k) {
   if (!is.null(rows[[k]]) && nzchar(rows[[k]]$description)) return(rows[[k]])
   if (!is.null(rows[[k]]) && !is.null(rd_items[[k]])) {
