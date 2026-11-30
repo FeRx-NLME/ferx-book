@@ -466,7 +466,7 @@ tol_gap <- abs(tolerance_runs$default$ofv - tolerance_runs$tight$ofv)
 stopifnot(tol_gap > 1e-4, tol_gap < 1, !isTRUE(tolerance_runs$default$ode_linear_exact))
 ```
 
-Whether an OFV is settled at the tolerance it was computed with is checked for you. After a FOCE, FOCEI, Gauss-Newton or Laplace fit of an ODE model, ferx re-scores the objective once at tenfold tighter tolerances and warns with `W_ODE_OFV_NOT_SETTLED` (category `ode_solver`) when it moves by more than 0.1. At `ode_reltol = 1e-4` the check passes silently on `mm_oral`; at `1e-2` it does not:
+Whether an OFV is settled at the tolerance it was computed with is checked for you. After a FOCE, FOCEI, Gauss-Newton or Laplace fit of an ODE model (not a `[mixture]` model), ferx re-finds the EBEs and re-scores the objective at tenfold tighter tolerances and warns with `W_ODE_OFV_NOT_SETTLED` (category `ode_solver`) when it moves by more than 0.1. At `ode_reltol = 1e-4` the check passes silently on `mm_oral`; at `1e-2` it does not:
 
 ```{r}
 #| label: ode-ofv-check
@@ -495,7 +495,7 @@ stopifnot(!any(grepl("W_ODE_OFV", settle$moderate)), "W_ODE_OFV_NOT_SETTLED" %in
           checked_fit$ofv == unchecked_fit$ofv, identical(checked_fit$theta, unchecked_fit$theta))
 ```
 
-The message gives both objectives. Tighten the tolerances before comparing models by such an OFV. `ode_ofv_check = FALSE` skips the re-scoring, which costs one extra evaluation, and the fit then says so with `W_ODE_OFV_SETTLEMENT_UNCHECKED`; estimates and OFV are the same either way.
+The message gives both objectives. Tighten the tolerances before comparing models by such an OFV. `ode_ofv_check = FALSE` skips the check, which costs two inner-loop passes over the subjects (as much as an evaluation, or more on a stiff model), and the fit then says so with `W_ODE_OFV_SETTLEMENT_UNCHECKED`; estimates and OFV are the same either way.
 
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
