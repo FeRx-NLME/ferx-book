@@ -15,11 +15,11 @@ source(if (file.exists("_common.R")) "_common.R" else "chapters/_common.R")
 
 ## Where you are
 
-Two model extensions in ferx are explicitly experimental: stochastic differential equations, which add random noise to the model states between observations, and neural networks for the covariate model, known as deep compartment models. Both fit from R with the bundled examples. This chapter runs them, compares them with their conventional counterparts, and shows what the fits report. It closes with parameter priors, which carry the same label without being a model extension.
+Two model extensions in ferx are explicitly experimental: stochastic differential equations, which add random noise to the model states between observations, and neural networks for the covariate model, known as deep compartment models. Both fit from R with the bundled examples. This chapter runs them, compares them with their conventional counterparts, and shows what the fits report. It then shapes a random effect's distribution (Box-Cox and heavy-tailed transforms), and closes with parameter priors, which carry the same label without being a model extension.
 
 ::: {.callout-warning}
 ## Maturity: experimental
-ferx-core labels `[diffusion]` (SDE) and `[covariate_nn]` (neural networks) **experimental**: validated on a small set of examples, with syntax that may still change. Every fit that uses them carries an `experimental` warning. The [feature maturity](https://ferx-nlme.org/ferx-core/maturity.html) table's third experimental entry is the Vern7 ODE stepper (@sec-structural-models). Parameter priors, at the end of this chapter, are labelled experimental on their [own page](https://ferx-nlme.org/ferx-core/estimation/priors.html) but are absent from that table, and a priored fit raises no `experimental` warning.
+ferx-core labels `[diffusion]` (SDE) and `[covariate_nn]` (neural networks) **experimental**: validated on a small set of examples, with syntax that may still change. Every fit that uses them carries an `experimental` warning. The [feature maturity](https://ferx-nlme.org/ferx-core/maturity.html) table also labels random-effect shape transforms experimental (below, with no `experimental` warning at fit time), and the Vern7 ODE stepper (@sec-structural-models). Parameter priors, at the end of this chapter, are labelled experimental on their [own page](https://ferx-nlme.org/ferx-core/estimation/priors.html) but are absent from that table, and a priored fit raises no `experimental` warning.
 :::
 
 ## The data
@@ -400,6 +400,55 @@ A fitted network can be written out as an ordinary model. `ferx_model_from_dcm(m
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
 `ferx_model_from_dcm()` is not in ferx-r {{< var ferx_r_release >}}.
+:::
+
+### Skewed or heavy-tailed random effects
+
+`CL = TVCL * exp(ETA_CL)` makes `CL` log-normal. When the EBEs of `ETA_CL` look skewed or heavy-tailed, a shape transform bends the distribution of `CL` while `ETA_CL` itself stays normal: `boxcox(ETA_CL, LAMBDA)` skews it, `tdist(ETA_CL, NU)` gives it heavy tails, and `johndraper(ETA_CL, LAMBDA)` changes both tails alike, each with one estimated shape parameter ([random-effect shapes](https://ferx-nlme.org/ferx-core/model-file/eta-shape.html)). Each is 0 at `ETA_CL = 0`, so the typical prediction does not change.
+
+A shape can be written where the eta is read, or declared apart in an `[eta_shape]` block, which leaves `[individual_parameters]` as it is. With empty parentheses, the block declares the shape theta for you (`LAMBDA_ETA_CL`, starting at 0.01 within −3 and 3 for Box-Cox). On copies of `warfarin`, the two spellings give the same fit:
+
+```{r}
+#| label: eta-shape
+warf <- ferx_example("warfarin")
+warf_lines <- readLines(warf$model)
+inline_shape <- file.path(experimental_dir, "warfarin_boxcox_inline.ferx")
+inline_lines <- sub("CL = TVCL * exp(ETA_CL)", "CL = TVCL * exp(boxcox(ETA_CL, LAMBDA))", warf_lines, fixed = TRUE)
+inline_lines <- append(inline_lines, "  theta LAMBDA(0.01, -3, 3)", after = grep("theta TVKA", inline_lines))
+stopifnot(any(grepl("boxcox(ETA_CL, LAMBDA)", inline_lines, fixed = TRUE)))
+writeLines(inline_lines, inline_shape)
+block_shape <- file.path(experimental_dir, "warfarin_boxcox_block.ferx")
+writeLines(c(warf_lines, "", "[eta_shape]", "  ETA_CL ~ boxcox()"), block_shape)
+
+fit_lognormal <- ferx_fit(warf$model, warf$data, verbose = FALSE)
+fit_inline <- ferx_fit(inline_shape, warf$data, verbose = FALSE)
+fit_block <- ferx_fit(block_shape, warf$data, verbose = FALSE)
+c(log_normal = fit_lognormal$ofv, inline = fit_inline$ofv, block = fit_block$ofv)
+fit_block$estimates[c("LAMBDA_ETA_CL", "ETA_CL"), c("estimate", "se", "rse_pct")]
+grep("ETA_CL ", capture.output(print(fit_block)), value = TRUE)
+```
+
+```{r}
+#| label: check-eta-shape
+#| include: false
+# The prose: the two spellings give the same fit (OFV and estimates); the shape lowers the OFV by
+# less than 1 for one parameter more and its shape theta has an RSE above 100%; the omega row
+# prints [custom]; no experimental warning.
+stopifnot(isTRUE(fit_inline$converged), isTRUE(fit_block$converged),
+          abs(fit_inline$ofv - fit_block$ofv) < 1e-6,
+          isTRUE(all.equal(unname(fit_inline$theta), unname(fit_block$theta), tolerance = 1e-6)),
+          fit_lognormal$ofv - fit_block$ofv > 0, fit_lognormal$ofv - fit_block$ofv < 1,
+          fit_block$n_parameters == fit_lognormal$n_parameters + 1,
+          fit_block$estimates["LAMBDA_ETA_CL", "rse_pct"] > 100,
+          any(grepl("ETA_CL +\\[custom\\]", capture.output(print(fit_block)))),
+          !"experimental" %in% ferx_get_warnings(fit_block, as_df = TRUE)$category)
+```
+
+On these 10 subjects the shape is not worth its parameter: the OFV falls by `r round(fit_lognormal$ofv - fit_block$ofv, 2)` for one parameter more, and `LAMBDA_ETA_CL` has a relative standard error of `r round(fit_block$estimates["LAMBDA_ETA_CL", "rse_pct"])`%. A shape needs enough subjects to show the distribution's form. A shaped eta's omega row prints as `[custom]` with no CV%, since `exp(h(ETA_CL))` is not log-normal; a shape-aware spread is planned in ferx-core. The block refuses an IOV kappa, an undeclared eta and an eta another block reads directly, among others; see the ferx-core page.
+
+::: {.callout-important}
+## Needs ferx-r newer than {{< var ferx_r_release >}}
+The shape functions `boxcox()`, `tdist()` and `johndraper()` and the `eta_shape` block are not in ferx-r {{< var ferx_r_release >}}.
 :::
 
 ### Parameter priors

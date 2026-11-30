@@ -415,6 +415,119 @@ stopifnot(all(read.csv(ex$data, na.strings = ".")$DV == 0),
 The `fit`, `etas` and `unmatched` arguments of `ferx_simulate_adaptive()` and the `ETA_SUPPLIED` column of its `metrics` are not in ferx-r {{< var ferx_r_release >}}, and neither are the dosing-interval ladder (`intervals`, `start_interval`, `lengthen`, `shorten`), the `"not_due"` decision outcome and the `INTERVAL` and `N_NOT_DUE` columns it adds, or the `AUC_TARGET_ATTAINMENT` column of `metrics`.
 :::
 
+### Population summaries
+
+Every run also returns three summary tables. `summary_rows` has the mean and median of each metric over the runs (and of the noise-free signal at each decision), with a Monte Carlo standard error (`MC_SE`) for each mean. `summary_bands` holds the quantiles of those summaries across parameter draws, and `prediction_intervals` the quantiles of a metric pooled over every run, at `summary_probs` (default 5%, 50% and 95%). `summary_thresholds` adds the fraction of runs at or above a value. At the fitted estimates, for the fraction of decisions in the window and the cumulative dose:
+
+```{r}
+#| label: adaptive-summaries
+res_summary <- ferx_simulate_adaptive(ex$model, ex$data, n_sim = 100, seed = 1, fit = tdm_fit,
+                                      summary_thresholds = list(PCT_READINGS_IN_WINDOW = 0.5))
+key_metrics <- c("PCT_READINGS_IN_WINDOW", "CUM_DOSE")
+res_summary$summary_rows |>
+  filter(METRIC %in% key_metrics) |>
+  select(METRIC, STATISTIC, THRESHOLD, VALUE, MC_SE, N_RUNS)
+res_summary$prediction_intervals |>
+  filter(METRIC %in% key_metrics) |>
+  select(METRIC, LO, MED, HI)
+```
+
+```{r}
+#| label: check-adaptive-summaries
+#| include: false
+sr <- res_summary$summary_rows
+stopifnot(all(c("mean", "median", "fraction_at_least") %in% sr$STATISTIC),
+          all(is.na(sr$MC_SE[sr$STATISTIC == "median"])),
+          all(sr$N_RUNS[sr$METRIC %in% key_metrics] == 100 * n_distinct(res_summary$metrics$ID)),
+          all(res_summary$summary_bands$STATUS == "not_drawn"))
+```
+
+With one parameter set, `summary_bands` has nothing to span: its `STATUS` is `"not_drawn"`.
+
+### Parameter uncertainty
+
+The runs above treat the fitted estimates as exact. `uncertainty = list(method = "asymptotic", n_draws = )`, together with `fit`, draws parameter sets from the fit's covariance matrix and simulates every patient and replicate under each (`method = "sir"` takes the fit's kept SIR samples instead). Every row is tagged with its `DRAW`, `parameters` holds each draw's values, and `summary_bands` now spans the draws:
+
+```{r}
+#| label: adaptive-uncertainty
+res_uncertain <- ferx_simulate_adaptive(ex$model, ex$data, n_sim = 20, seed = 1, fit = tdm_fit,
+                                        uncertainty = list(method = "asymptotic", n_draws = 20))
+head(res_uncertain$parameters, 3)
+res_uncertain$summary_bands |>
+  filter(METRIC %in% key_metrics, STATISTIC == "mean") |>
+  select(METRIC, STATUS, LO, MED, HI)
+```
+
+```{r}
+#| label: check-adaptive-uncertainty
+#| include: false
+ub <- filter(res_uncertain$summary_bands, METRIC %in% key_metrics, STATISTIC == "mean")
+stopifnot(n_distinct(res_uncertain$metrics$DRAW) == 20, nrow(res_uncertain$parameters) == 20,
+          all(ub$STATUS == "quantiles"), all(ub$LO <= ub$MED & ub$MED <= ub$HI), all(ub$HI > ub$LO))
+```
+
+The band of the mean window fraction, `r sprintf("%.2f", ub$LO[ub$METRIC == "PCT_READINGS_IN_WINDOW"])` to `r sprintf("%.2f", ub$HI[ub$METRIC == "PCT_READINGS_IN_WINDOW"])`, is how far the fit to 20 patients' TDM data leaves the protocol's expected performance open.
+
+### Replicates and where the variability comes from
+
+`n_reps` reruns each virtual patient with the same random effects and new assay noise (and new kappas under IOV); the `REP` column numbers them. With `decompose = TRUE`, `variance_components` splits the variance of each metric into a parameter-uncertainty layer (`"parameter"`, drawn only with `uncertainty`), between-subject variability (`"bsv"`) and within-subject variability (`"within"`: IOV and assay noise), per subject and for the population, each with a Monte Carlo standard error. It needs `n_reps` and `n_sim` of at least 2:
+
+```{r}
+#| label: adaptive-decompose
+res_reps <- ferx_simulate_adaptive(ex$model, ex$data, n_sim = 20, seed = 1, fit = tdm_fit,
+                                   n_reps = 3, decompose = TRUE)
+sort(unique(res_reps$doses$REP))
+res_reps$variance_components |>
+  filter(SCOPE == "population", METRIC %in% key_metrics) |>
+  select(METRIC, LAYER, STATUS, VALUE, MC_SE)
+```
+
+```{r}
+#| label: check-adaptive-decompose
+#| include: false
+# The prose: the parameter layer is not drawn here, and between-subject variability carries most
+# (over 80%) of each metric's population variance.
+pop <- filter(res_reps$variance_components, SCOPE == "population", METRIC %in% key_metrics)
+bsv_share <- sapply(key_metrics, function(m) {
+  with(pop[pop$METRIC == m, ], VALUE[LAYER == "bsv"] / VALUE[LAYER == "total"])
+})
+stopifnot(identical(sort(unique(res_reps$doses$REP)), 1:3),
+          all(pop$STATUS[pop$LAYER == "parameter"] == "not_drawn"), all(bsv_share > 0.8))
+```
+
+Here between-subject variability carries `r round(100 * min(bsv_share))`% or more of each metric's variance: a patient's own random effects decide how the protocol goes for them far more than the noise in the assay does.
+
+### The controller's effect
+
+To see what the rules themselves achieve, `reference = "fixed"` runs the same patients twice on one seed: under the `[adaptive_dosing]` rules, and under the block with its rules cleared, which gives the start dose at every due point. Every table gains an `ARM` column, and the summary and decomposition tables add `"difference"` rows, the paired effect of adaptive minus reference. `arm_labels` says what each arm is:
+
+```{r}
+#| label: adaptive-contrast
+res_contrast <- ferx_simulate_adaptive(ex$model, ex$data, n_sim = 20, seed = 1, fit = tdm_fit,
+                                       reference = "fixed",
+                                       arm_labels = c(adaptive = "titrated", reference = "start dose throughout"))
+res_contrast$arm_labels
+res_contrast$summary_rows |>
+  filter(METRIC %in% key_metrics, STATISTIC == "mean") |>
+  select(ARM, METRIC, VALUE, MC_SE)
+```
+
+```{r}
+#| label: check-adaptive-contrast
+#| include: false
+diff_rows <- filter(res_contrast$summary_rows, ARM == "difference", METRIC %in% key_metrics, STATISTIC == "mean")
+stopifnot(setequal(unique(res_contrast$metrics$ARM), c("adaptive", "reference")),
+          all(diff_rows$VALUE - 2 * diff_rows$MC_SE > 0),
+          identical(unname(res_contrast$arm_labels[["adaptive"]]), "titrated"))
+```
+
+Titration raises the mean fraction of decisions in the window by `r sprintf("%.2f", diff_rows$VALUE[diff_rows$METRIC == "PCT_READINGS_IN_WINDOW"])` and costs `r round(diff_rows$VALUE[diff_rows$METRIC == "CUM_DOSE"])` mg more drug per patient, both well beyond twice their paired Monte Carlo error. Because both arms share every random number, the difference is the controller's effect, not noise. A start-dose-throughout reference is no fair comparison for a protocol with a loading dose; say so in `arm_labels`.
+
+::: {.callout-important}
+## Needs ferx-r newer than {{< var ferx_r_release >}}
+The `uncertainty`, `n_reps`, `decompose`, `summary_probs`, `summary_thresholds`, `reference` and `arm_labels` arguments of `ferx_simulate_adaptive()`, and the `summary_rows`, `summary_bands`, `prediction_intervals`, `variance_components` and `parameters` tables, are not in ferx-r {{< var ferx_r_release >}}.
+:::
+
 ## Pitfalls
 
 - **The dose ledger excludes base doses.** `doses`, `CUM_DOSE` and `N_DOSES` count controller doses only. Add the dose rows of your dataset to get the full regimen.
