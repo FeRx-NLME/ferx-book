@@ -361,7 +361,7 @@ book_settings_table(c("inner_optimizer", "inner_maxiter", "inner_tol", "inner_re
                       "min_obs_for_convergence_check"))
 ```
 
-`inner_kick = TRUE` kicks every inner solve towards a second mode that a clipped prediction can put behind a kink, which costs run time: ferx-r measured 2 to 20 times slower fits on four fast ODE examples without a kink. It is off by default. An ODE model whose prediction has a kink (an `if`, `min`, `max`, `clamp`, `abs`, `floor`, `ceil` or `round` that reads a random effect or a state) runs the stall escape part of it without being asked. The fit records the setting in `fit$scoring_settings$inner_kick`.
+`inner_kick = TRUE` kicks every inner solve towards a second mode that a clipped prediction can put behind a kink, which costs run time: ferx-core measured 2 to 20 times slower fits on four fast ODE examples without a kink. It is off by default. An ODE model whose prediction has a kink (an `if`, `min`, `max`, `clamp`, `abs`, `floor`, `ceil` or `round` that reads a random effect or a state) runs the stall escape part of it without being asked. The fit records the setting in `fit$scoring_settings$inner_kick`.
 
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
@@ -573,7 +573,7 @@ stopifnot(nrow(fit_multi$starts) == 8, identical(fit_multi$starts$start, 0:7), s
 
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
-`fit$starts` and the one-line multi-start verdict are not in ferx-r {{< var ferx_r_release >}}.
+`fit$starts` and the one-line multi-start verdict are not in ferx-r {{< var ferx_r_release >}}; there the `multi_start` note appears only when a start other than the first wins.
 :::
 
 
@@ -670,7 +670,7 @@ grep("SAEM objective", capture.output(print(saem_readouts$saem)), value = TRUE)
 # and has no AIC; the three likelihood readouts agree within 0.1 here; foce_ofv equals the focei readout.
 lik <- sapply(saem_readouts[c("imp", "agq", "focei")], function(f) f$ofv)
 stopifnot(all(sapply(saem_readouts, function(f) isTRUE(all.equal(f$theta, saem_readouts$saem$theta)))),
-          !saem_readouts$saem$saem_objective$is_likelihood, is.na(saem_readouts$saem$aic),
+          !saem_readouts$saem$saem_objective$is_likelihood, is.na(saem_readouts$saem$aic), is.na(saem_readouts$saem$bic),
           isTRUE(saem_readouts$imp$saem_objective$is_likelihood), isTRUE(saem_readouts$agq$saem_objective$is_likelihood),
           is.null(saem_readouts$focei$saem_objective), !is.na(saem_readouts$focei$aic),
           diff(range(lik)) < 0.1,
@@ -678,6 +678,33 @@ stopifnot(all(sapply(saem_readouts, function(f) isTRUE(all.equal(f$theta, saem_r
 ```
 
 The readout is computed after SAEM has finished, so the estimates are the same in all four fits. On this model the three likelihood readouts agree within `r signif(diff(range(lik)), 2)`. Model searches (@sec-model-selection) compare OFVs, so they stop on a candidate that reports the SAEM objective; set `saem_ofv = imp` in its `[fit_options]` to search a SAEM model.
+
+```{r}
+#| label: check-saem-search-stop
+#| include: false
+# The paragraph above: a model search stops on a SAEM-objective candidate, naming saem_ofv = imp.
+search_stop <- tryCatch(ferx_ruvsearch(ws$model, ws$data), error = function(e) conditionMessage(e))
+stopifnot(is.character(search_stop), grepl("saem_ofv = imp", search_stop, fixed = TRUE))
+```
+
+::: {.callout-warning}
+## At this build: a false "ignored" warning for `imp_seed`
+Every fit above warns that `imp_seed` "is not used by method `SAEM` and will be ignored", the `saem_ofv = "imp"` readout included. That readout does use it: its OFV changes with the seed.
+
+```{r}
+#| label: saem-imp-seed
+imp_seed_2 <- ferx_fit(ws$model, ws$data, settings = list(saem_ofv = "imp", imp_seed = 2), verbose = FALSE)
+c(imp_seed_1 = saem_readouts$imp$ofv, imp_seed_2 = imp_seed_2$ofv)
+any(grepl("`imp_seed` is not used by method `SAEM`", saem_readouts$imp$warnings, fixed = TRUE))
+```
+:::
+
+```{r}
+#| label: check-saem-imp-seed
+#| include: false
+stopifnot(saem_readouts$imp$ofv != imp_seed_2$ofv,
+          any(grepl("`imp_seed` is not used by method `SAEM`", saem_readouts$imp$warnings, fixed = TRUE)))
+```
 
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
