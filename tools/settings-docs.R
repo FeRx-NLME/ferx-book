@@ -36,6 +36,9 @@ split_row <- function(line) {
 
 banned <- "\\b(NONMEM|Monolix|nlmixr2?|PsN|Pumas|Pharmpy|pyDarwin|Phoenix)\\b"
 clean_desc <- function(x) {
+  # A parenthetical that is only a link, "([details](...))" or "(see [The reported OFV](...))",
+  # points into the ferx-core page and would read as dangling text once the link is dropped (#84).
+  x <- gsub("\\s*\\((see )?\\[[^]]+\\]\\([^)]*\\)\\)", "", x)
   x <- gsub("\\[([^]]+)\\]\\([^)]*\\)", "\\1", x)          # markdown links -> text
   x <- gsub("\\s*\\(#[0-9]+\\)", "", x)                    # issue refs
   x <- gsub("<br\\s*/?>", " ", x)
@@ -56,6 +59,18 @@ clean_desc <- function(x) {
   out
 }
 
+# Allowed values of a three-column row (key | default | description), which has no values cell
+# (#84): a leading list "`a`, `b` or `c`: ...", else the sentences that open with "`a`: ..."
+# when there are at least two of them.
+extract_values <- function(desc) {
+  lead <- regmatches(desc, regexpr("^(`[a-z0-9_]+`(, | or ))+`[a-z0-9_]+`:", desc))
+  vals <- if (length(lead)) regmatches(lead, gregexpr("`[a-z0-9_]+`", lead))[[1]] else {
+    m <- regmatches(desc, gregexpr("(^|[.;] )`[a-z0-9_]+`:", desc))[[1]]
+    if (length(m) >= 2) sub("^[.;]? ?", "", sub(":$", "", m)) else character()
+  }
+  paste(unique(vals), collapse = ", ")
+}
+
 rows <- list()
 for (line in grep("^\\| `[a-z][a-z0-9_]*` \\|", doc, value = TRUE)) {
   cells <- split_row(line)
@@ -64,10 +79,16 @@ for (line in grep("^\\| `[a-z][a-z0-9_]*` \\|", doc, value = TRUE)) {
     rows[[key]] <- data.frame(key = key, values = cells[2], default = cells[3],
                               description = clean_desc(paste(cells[4:length(cells)], collapse = " ")),
                               source = "ferx-core fit-options", stringsAsFactors = FALSE)
-  } else if (length(cells) == 3 && is.null(rows[[key]])) {
-    rows[[key]] <- data.frame(key = key, values = "", default = cells[2],
-                              description = clean_desc(cells[3]),
-                              source = "ferx-core fit-options", stringsAsFactors = FALSE)
+  } else if (length(cells) == 3) {
+    vals <- extract_values(cells[3])
+    # First row wins, unless a later row of the same key supplies the values the first lacks.
+    if (is.null(rows[[key]])) {
+      rows[[key]] <- data.frame(key = key, values = vals, default = cells[2],
+                                description = clean_desc(cells[3]),
+                                source = "ferx-core fit-options", stringsAsFactors = FALSE)
+    } else if (!nzchar(rows[[key]]$values) && nzchar(vals)) {
+      rows[[key]]$values <- vals
+    }
   }
 }
 
