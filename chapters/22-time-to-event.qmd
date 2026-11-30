@@ -142,8 +142,8 @@ In ferx-r {{< var ferx_r_release >}}, `sdtab` has no rows for a TTE-only model a
 | | `grid` | The times the band is evaluated at: `"auto"`, `"all_steps"` or a numeric vector |
 | | `selection` | As for `ferx_predict_survival()`: `"fit"` checks the fit's subjects only |
 | | `max_order` | For a repeated-events endpoint, the highest event order drawn (below) |
-| `ferx_vpc_kmmc()` | as `ferx_vpc_tte()`, plus `covariate`, `level`, `min_at_risk` | The covariate whose mean (or, with `level`, whose share at one value) among the subjects at risk is checked; the band is drawn where at least `min_at_risk` subjects (default 10) are at risk |
-| `ferx_vpc_cif()` | as `ferx_vpc_tte()`, without `cmt` | Every TTE endpoint is a cause |
+| `ferx_vpc_kmmc()` | as `ferx_vpc_tte()` (without `max_order`), plus `covariate`, `level`, `min_at_risk` | The covariate whose mean (or, with `level`, whose share at one value) among the subjects at risk is checked; the band is drawn where at least `min_at_risk` subjects (default 10) are at risk |
+| `ferx_vpc_cif()` | as `ferx_vpc_tte()`, without `cmt` and `max_order` | Every TTE endpoint is a cause |
 
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
@@ -233,7 +233,7 @@ stopifnot(nrow(npde_weibull$sdtab) == nrow(fit_weibull$sdtab), all(is.finite(npd
           abs(mean(npde_weibull$sdtab$NPDE)) < 0.5)
 ```
 
-Repeated events, competing risks, delayed entry and interval censoring are not scored: their rows stay `NA` with a `W_NPDE_TTE_SKIPPED` warning (below, for repeated events).
+Repeated events, competing risks, delayed entry and interval censoring are not scored: their rows stay `NA` with a `W_NPDE_TTE_SKIPPED` warning (shown below for repeated events).
 
 ::: {.callout-note}
 ## Changed after ferx-r {{< var ferx_r_release >}}
@@ -410,10 +410,14 @@ plot(vpc_early)
 # grid times have the observed share outside it.
 stopifnot(inherits(vpc_early, "ferx_vpc_kmmc"), tail(vpc_early$band$obs, 1) == 0,
           all(vpc_early$band$lo[is.finite(vpc_early$band$lo)] > 0),
-          mean(kmmc_outside[!is.na(vpc_early$band$lo)]) > 0.5)
+          mean(kmmc_outside[!is.na(vpc_early$band$lo)]) > 0.5,
+          # "leaves the band from ... on": no grid time inside the band after the first one outside
+          !any(!kmmc_outside & !is.na(vpc_early$band$lo) & vpc_early$band$time >= min(vpc_early$band$time[kmmc_outside])),
+          # "keep it near one half": every band median between 0.4 and 0.6
+          all(abs(vpc_early$band$med[!is.na(vpc_early$band$med)] - 0.5) <= 0.1))
 ```
 
-The observed share of `EARLY` subjects falls to 0, since every one of them has its event before the median time, while the replicates, simulated without the covariate, keep it near one half. The observed line leaves the band from `r min(vpc_early$band$time[kmmc_outside])` hours on: the hazard needs the covariate, here by construction, since `EARLY` was made from the event times. A covariate that changes within a subject is read at its first record, with a `W_VPC_KMMC_TIME_VARYING_COVARIATE` warning.
+The observed share of `EARLY` subjects falls to 0, since every one of them has its event before the median time, while the replicates, simulated without the covariate, keep it near one half. The observed line leaves the band from `r min(vpc_early$band$time[kmmc_outside])` hours on: the hazard needs the covariate, here by construction, since `EARLY` was made from the event times. `?ferx_vpc_kmmc` says a covariate that changes within a subject is read at its first record, with a `W_VPC_KMMC_TIME_VARYING_COVARIATE` warning.
 
 #### Competing risks: choose the endpoint
 
@@ -710,14 +714,16 @@ The shape estimate changes, because the time from 0 to 4 hours no longer counts 
 
 ### Repeated events {#sec-tte-repeated}
 
-`type = rtte` models events that can happen more than once per subject. `rtte_exponential` has 100 subjects followed to 20 hours, each with several events on `CMT` 2 and a censored record at the end; it was simulated with `TVLAMBDA` = 0.15 and a frailty variance of 0.09. Its clock runs forward: the hazard does not restart at an event. The model file fits it with SAEM, which ferx-core recommends for a frailty variance with few events per subject:
+`type = rtte` models events that can happen more than once per subject. `rtte_exponential` has 100 subjects followed to 20 hours, with their events on `CMT` 2 and a censored record at the end; it was simulated with `TVLAMBDA` = 0.15 and a frailty variance of 0.09. Its clock runs forward: the hazard does not restart at an event. The model file fits it with SAEM, which ferx-core recommends for a frailty variance when events per subject are few; this dataset has about three per subject:
 
 ```{r}
 #| label: rtte
 rtte <- ferx_example("rtte_exponential")
 invisible(ferx_model_get_section(rtte$model, "event_model"))
 rtte_data <- read.csv(rtte$data, na.strings = ".")
-summary(as.vector(table(rtte_data$ID[rtte_data$DV == 1])))
+events_per_subject <- tapply(rtte_data$DV == 1, rtte_data$ID, sum)
+summary(events_per_subject)
+sum(events_per_subject == 0)
 fit_rtte <- ferx_fit(rtte$model, rtte$data, verbose = FALSE)
 fit_rtte$estimates[, c("estimate", "se", "rse_pct")]
 ```
@@ -730,25 +736,32 @@ rtte_reset <- ferx_example("rtte_weibull_reset")
 invisible(ferx_model_get_section(rtte_reset$model, "event_model"))
 fit_rtte_reset <- ferx_fit(rtte_reset$model, rtte_reset$data, verbose = FALSE)
 fit_rtte_reset$estimates[, c("estimate", "se", "rse_pct")]
+reset_warnings <- ferx_get_warnings(fit_rtte_reset, as_df = TRUE)
+substr(grep("frailty", reset_warnings$message, value = TRUE), 1, 120)
 ```
+
+The model file fits it with FOCEI, and ferx warns that a Laplace-based method can underestimate the frailty variance of a repeated-events model when events are rare; on this dataset the frailty variance estimate is within two standard errors of its simulation value.
 
 ```{r}
 #| label: check-rtte
 #| include: false
 # The prose: both fits converge, and every typical parameter is within two SE of its simulation value.
-stopifnot(isTRUE(fit_rtte$converged), isTRUE(fit_rtte_reset$converged),
+stopifnot(sum(events_per_subject == 0) > 0, abs(mean(events_per_subject) - 3) < 0.5,
+          any(grepl("frailty", reset_warnings$message)),
+          abs(fit_rtte_reset$estimates["ETA_SCALE", "estimate"] - 0.09) < 2 * fit_rtte_reset$estimates["ETA_SCALE", "se"],
+          isTRUE(fit_rtte$converged), isTRUE(fit_rtte_reset$converged),
           abs(fit_rtte$theta[["TVLAMBDA"]] - 0.15) < 2 * fit_rtte$se_theta[["TVLAMBDA"]],
           abs(fit_rtte_reset$theta[["TVSCALE"]] - 5) < 2 * fit_rtte_reset$se_theta[["TVSCALE"]],
           abs(fit_rtte_reset$theta[["TVSHAPE"]] - 1.5) < 2 * fit_rtte_reset$se_theta[["TVSHAPE"]])
 ```
 
-Both fits converge, with every typical parameter within two standard errors of its simulation value. On a repeated-events endpoint `ferx_vpc_tte()` returns a `ferx_vpc_rtte` object with three families of curves, each beside its replicate band: the mean cumulative function (`mcf`, the mean number of events per subject by time), the Kaplan–Meier curve of the time to the k-th event (`absolute`), and that of the time from the (k−1)-th event to the k-th (`gap`). `orders` says how many subjects each order holds; `max_order` caps it, and by default it is the highest order that at least 10 observed subjects reached:
+Both fits converge, with every typical parameter within two standard errors of its simulation value. On a repeated-events endpoint `ferx_vpc_tte()` returns a `ferx_vpc_rtte` object with three families of curves, each beside its replicate band: the mean cumulative function (`mcf`, the mean number of events per subject by time), the Kaplan–Meier curve of the time to the k-th event (`absolute`), and that of the time from the (k−1)-th event to the k-th (`gap`). `orders` gives, for each clock and order, the number of subjects in that curve: every subject for the `absolute` curves, only those with a (k−1)-th event for the `gap` curves. `max_order` caps the orders, and by default it is the highest order that at least 10 observed subjects reached:
 
 ```{r}
 #| label: vpc-rtte
 vpc_rtte <- ferx_vpc_tte(rtte$model, rtte$data, n_sim = 200, seed = 1, fit = fit_rtte)
 vpc_rtte
-head(vpc_rtte$orders, 3)
+subset(vpc_rtte$orders, clock == "gap")
 plot(vpc_rtte, which = "mcf")
 vpc_reset <- ferx_vpc_tte(rtte_reset$model, rtte_reset$data, n_sim = 200, seed = 1, fit = fit_rtte_reset,
                           max_order = 4)
@@ -762,7 +775,25 @@ stopifnot(inherits(vpc_rtte, "ferx_vpc_rtte"), inherits(vpc_reset, "ferx_vpc_rtt
           max(vpc_reset$orders$order) == 4, all(c("mcf", "absolute", "gap") %in% names(vpc_rtte)))
 ```
 
-A subject whose last record is an event, rather than a censoring at the end of its follow-up, raises `W_VPC_RTTE_ENDS_ON_EVENT`. `ferx_calc_npde()` does not score repeated events yet: their rows stay `NA` with a `W_NPDE_TTE_SKIPPED` warning. See the ferx-core [repeated events](https://ferx-nlme.org/ferx-core/model-file/event-model.html#rtte) section for the model.
+`?ferx_vpc_tte` says a subject whose last record is an event, rather than a censoring at the end of its follow-up, raises `W_VPC_RTTE_ENDS_ON_EVENT`. `ferx_calc_npde()` does not score repeated events yet: their rows stay `NA` with a `W_NPDE_TTE_SKIPPED` warning:
+
+```{r}
+#| label: rtte-npde
+rtte_npde <- withCallingHandlers(ferx_calc_npde(fit_rtte, seed = 1), warning = function(w) {
+  message(sub(":.*", "", conditionMessage(w)))
+  invokeRestart("muffleWarning")
+})
+c(records = nrow(rtte_npde$sdtab), scored = sum(is.finite(rtte_npde$sdtab$NPDE)))
+```
+
+```{r}
+#| label: check-rtte-npde
+#| include: false
+rtte_npde_warn <- tryCatch(ferx_calc_npde(fit_rtte, seed = 1), warning = function(w) conditionMessage(w))
+stopifnot(sum(is.finite(rtte_npde$sdtab$NPDE)) == 0, grepl("W_NPDE_TTE_SKIPPED", rtte_npde_warn, fixed = TRUE))
+```
+
+See the ferx-core [repeated events](https://ferx-nlme.org/ferx-core/model-file/event-model.html#rtte) section for the model.
 
 ## Pitfalls
 

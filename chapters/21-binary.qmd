@@ -279,7 +279,7 @@ stopifnot(isTRUE(fit_pois$converged), identical(fit_pois$covariance_status, "com
           fit_pois$theta[["GAM"]] < 0, exp(fit_pois$theta[["GAM"]]) < 1)
 ```
 
-Every estimate is within two standard errors of the value the data were simulated with, and treated records have `r round(100 * (1 - exp(fit_pois$theta[["GAM"]])))`% fewer events. The model file fits with `method = laplace`. `ferx_simulate()` draws integer counts from the fitted means:
+The variance of the counts is above their mean, as the random intercept adds between-subject variability to the Poisson's. Every estimate is within two standard errors of the value the data were simulated with, and treated records have `r round(100 * (1 - exp(fit_pois$theta[["GAM"]])))`% fewer events. The model file fits with `method = laplace`. `ferx_simulate()` draws integer counts from the fitted means:
 
 ```{r}
 #| label: count-simulate
@@ -307,10 +307,12 @@ c(poisson = fit_pois_on_nb$ofv, negative_binomial = fit_nb$ofv)
 # parameter fewer; BETA is poorly determined (RSE above 50%).
 stopifnot(isTRUE(fit_nb$converged), fit_pois_on_nb$ofv - fit_nb$ofv > 50,
           fit_nb$n_parameters == fit_pois_on_nb$n_parameters + 1,
-          fit_nb$estimates["BETA", "rse_pct"] > 50)
+          fit_nb$estimates["BETA", "rse_pct"] > 50, isTRUE(fit_pois_on_nb$converged),
+          abs(fit_nb$theta[["BETA"]] - 0.8) / fit_nb$se_theta[["BETA"]] > 1.5,
+          abs(fit_nb$theta[["BETA"]] - 0.8) / fit_nb$se_theta[["BETA"]] < 2.5)
 ```
 
-The OFVs differ by `r round(fit_pois_on_nb$ofv - fit_nb$ofv)` units. One dataset of 60 subjects determines the weight effect `BETA` poorly under the negative binomial, with a relative standard error of `r round(fit_nb$estimates["BETA", "rse_pct"])`%: that the estimate sits far from the simulated 0.8 says no more than that. See the ferx-core [count endpoints](https://ferx-nlme.org/ferx-core/model-file/count.html) page for the block.
+The OFVs differ by `r round(fit_pois_on_nb$ofv - fit_nb$ofv)` units. One dataset of 60 subjects determines the weight effect `BETA` poorly under the negative binomial, with a relative standard error of `r round(fit_nb$estimates["BETA", "rse_pct"])`%: that the estimate sits about two standard errors from the simulated 0.8 says no more than that. See the ferx-core [count endpoints](https://ferx-nlme.org/ferx-core/model-file/count.html) page for the block.
 
 ## Markov models of state transitions
 
@@ -339,7 +341,7 @@ stopifnot(isTRUE(fit_ctmm$converged), identical(fit_ctmm$covariance_status, "com
           all(abs(fit_ctmm$theta[c("LQ01", "LQ10")] - log(c(0.5, 0.3))) < 2 * fit_ctmm$se_theta[c("LQ01", "LQ10")]))
 ```
 
-Both log intensities are within two standard errors of the simulation values. The reciprocal of an intensity is the mean time spent in a state before leaving it, and `q01 / (q01 + q10)` is the long-run share of time asleep.
+Both log intensities are within two standard errors of the simulation values. With two states, each has a single exit, so the reciprocal of its intensity is the mean time spent in it before leaving, and `q01 / (q01 + q10)` is the long-run share of time asleep.
 
 `dtmm_2state` has the same two states, recorded at fixed steps: each record's state depends on the state at the subject's previous record, whatever the time between them. A `DOSE` column (0, 1 or 2) shifts the log-odds of falling asleep, and each transition has a random effect. The data were simulated with `A_AS` = −1.0, `B_DOSE` = 0.6 and `A_SA` = −0.7:
 
@@ -364,11 +366,11 @@ stopifnot(isTRUE(fit_dtmm$converged),
           all(fit_dtmm$shrinkage_eta > 0.5))
 ```
 
-The dose effect is positive and well determined: each dose step raises the probability of falling asleep at the next record. The two random-effect variances are not: both shrinkages are above 50%, so 16 records per subject say little about each subject's own transition rates. See the ferx-core [Markov models](https://ferx-nlme.org/ferx-core/model-file/markov-model.html) page for both types, including drug-driven intensities.
+The dose effect is positive and well determined: each dose step raises the probability of falling asleep at the next record. The two random-effect variances are not: both shrinkages are above 50%, so 12 to 16 observed states per subject say little about each subject's own transition probabilities. See the ferx-core [Markov models](https://ferx-nlme.org/ferx-core/model-file/markov-model.html) page for both types, including drug-driven intensities.
 
 ::: {.callout-warning}
 ## At this build: no simulation, no `sdtab` rows, and a stray warning
-Neither Markov type can be simulated or predicted yet ([ferx-core #820](https://github.com/FeRx-NLME/ferx-core/issues/820)): `ferx_simulate()` and `ferx_predict()` stop with `E_CTMM_UNSUPPORTED`, and `fit$sdtab` has no rows for a Markov endpoint, so there is no simulation-based check of these models from R. The discrete-time fit also warns `W_DEGENERATE_CL_V` about a clearance or volume it does not have ([ferx-core #3230](https://github.com/FeRx-NLME/ferx-core/issues/3230)); the warning can be ignored on a model without PK:
+Neither Markov type can be simulated or predicted yet: `ferx_simulate()` and `ferx_predict()` stop with `E_CTMM_UNSUPPORTED` (continuous time: [ferx-core #820](https://github.com/FeRx-NLME/ferx-core/issues/820)), and `fit$sdtab` has no rows for a Markov endpoint (discrete time: [ferx-core #3230](https://github.com/FeRx-NLME/ferx-core/issues/3230)), so there is no simulation-based check of these models from R. The discrete-time fit also warns `W_DEGENERATE_CL_V` about a clearance or volume it does not have ([ferx-core #3230](https://github.com/FeRx-NLME/ferx-core/issues/3230)); the warning can be ignored on a model without PK:
 
 ```{r}
 #| label: markov-at-this-build
