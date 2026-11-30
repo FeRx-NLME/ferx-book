@@ -868,7 +868,7 @@ fit_vi <- ferx_fit(vi_model, base$data, verbose = FALSE)
 c(method = fit_vi$method, ofv = fit_vi$ofv)
 ```
 
-The OFV is `NaN` by design: the ELBO is a lower bound, not −2 log-likelihood, and cannot be compared with other methods. The fit says so in a `general` warning. `vi_final_ofv = "laplace"` evaluates a Laplace OFV at the VI estimate. The `vi_*` settings can be passed with `settings` like any other:
+The OFV is `NaN` by design: the ELBO is a lower bound, not −2 log-likelihood, and cannot be compared with other methods. The fit says so in a `general` warning, `print()` explains it in a `VARIATIONAL INFERENCE` block, and `aic`, `bic` and `ferx_bic()` are `NA`. `vi_final_ofv = "laplace"` evaluates a Laplace OFV at the VI estimate. The `vi_*` settings can be passed with `settings` like any other:
 
 ```{r}
 #| label: vi-laplace
@@ -878,7 +878,34 @@ fit_vi_laplace <- suppressWarnings(ferx_fit(vi_model, base$data, settings = list
 rbind(vi = c(ofv = fit_vi_laplace$ofv, fit_vi_laplace$theta), focei = c(ofv = fit$ofv, fit$theta))
 ```
 
-The estimates are close to FOCEI. The ELBO itself and VI's per-subject posterior summaries are not part of the R fit object at this build.
+The estimates are close to FOCEI. The VI result itself is in `fit$vi`: −2·ELBO with its data and KL terms, whether the bound converged, its trace over the iterations, and each subject's posterior mean (`eta_means`) and covariance (`eta_covs`):
+
+```{r}
+#| label: vi-result
+unlist(fit_vi$vi[c("neg_two_elbo", "data_term", "kl_term", "elbo_tightness_ratio")])
+str(fit_vi$vi[c("converged", "family", "n_iterations")])
+head(fit_vi$vi$eta_means, 3)
+fit_vi$vi$eta_covs[[1]]
+c(aic = fit_vi$aic, bic = fit_vi$bic)
+```
+
+```{r}
+#| label: check-vi-result
+#| include: false
+# The prose: OFV NaN, AIC and BIC NA; fit$vi carries the bound, its terms and the per-subject
+# posterior summaries, one covariance per subject sized by the etas.
+stopifnot(is.nan(fit_vi$ofv), is.na(fit_vi$aic), is.na(fit_vi$bic),
+          is.na(suppressWarnings(ferx_bic(fit_vi))),
+          is.finite(fit_vi$vi$neg_two_elbo), is.logical(fit_vi$vi$converged),
+          nrow(fit_vi$vi$eta_means) == fit_vi$n_subjects, length(fit_vi$vi$eta_covs) == fit_vi$n_subjects,
+          all(dim(fit_vi$vi$eta_covs[[1]]) == length(fit_vi$eta_names)),
+          any(grepl("VARIATIONAL INFERENCE", capture.output(print(fit_vi)), fixed = TRUE)))
+```
+
+::: {.callout-note}
+## Changed after ferx-r {{< var ferx_r_release >}}
+ferx-r {{< var ferx_r_release >}} has no `fit$vi`, prints no VI block, and reports `NaN` rather than `NA` for a VI fit's `aic` and `bic`.
+:::
 
 ```{r}
 #| label: tbl-settings-vi
