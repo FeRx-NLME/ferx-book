@@ -218,6 +218,9 @@ covered <- function(kind, name, parent, detail, home) {
     dsl_block   = has(paste0("\\[", esc(name), "( [A-Za-z_]+)?\\]")),
     data_column = has(paste0("\\b", esc(name), "\\b")),
     warning_code = has(paste0("`", esc(name), "`")),
+    # fit slots: `fit$name`, `$name` or `name` in backticks, not the bare word, so a slot named like an
+    # English word ("starts", "status") is not covered by prose that uses the word (#83)
+    fit_slot    = has(paste0("(\\$", esc(name), "\\b|`", esc(name), "`)")),
     has(paste0("\\b", esc(name), "\\b"))
   )
 }
