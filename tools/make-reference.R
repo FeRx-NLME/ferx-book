@@ -291,7 +291,8 @@ block_pages <- c(
   markov_model = "model-file/markov-model", adaptive_dosing = "model-file/adaptive-dosing",
   data = "model-file/data", data_selection = "model-file/data-selection",
   simulation = "model-file/simulation", initial_conditions = "model-file/initial-conditions",
-  mixture = "estimation/mixture", priors = "estimation/priors")
+  mixture = "estimation/mixture", priors = "estimation/priors",
+  count_model = "model-file/count", eta_shape = "model-file/eta-shape")
 core_files <- system2("git", c("-C", core_dir, "ls-tree", "-r", "--name-only", pin$ferx_core_sha, "docs"),
                       stdout = TRUE, stderr = TRUE)
 if (!is.null(attr(core_files, "status"))) {

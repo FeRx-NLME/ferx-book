@@ -107,9 +107,14 @@ res$trajectories |> filter(SIM == 1, ID == "1")
 head(res$metrics) |> mutate(across(starts_with("SIGNAL"), \(x) round(x, 2)))
 ```
 
-`PCT_TIME_IN_WINDOW` is the *fraction* (between 0 and 1) of that patient's decisions at which the signal was inside `target_window`. `CUM_DOSE` and `N_DOSES` count the controller's doses.
+`PCT_READINGS_IN_WINDOW` is the *fraction* (between 0 and 1) of that patient's decisions at which the concentration was inside `target_window`. It and the `SIGNAL_MIN`, `SIGNAL_MAX` and `SIGNAL_MEAN` columns are scored on the noise-free value (`LATENT` in `doses` and `decisions`), not on the assay reading the controller titrated on: assay error is not part of the patient's outcome. `CUM_DOSE` and `N_DOSES` count the controller's doses.
 
-Summaries across all runs show how the policy performs in the population. The trough at each decision time:
+::: {.callout-note}
+## Changed after ferx-r {{< var ferx_r_release >}}
+In ferx-r {{< var ferx_r_release >}} the window column is `PCT_TIME_IN_WINDOW`, and it and the `SIGNAL_*` metrics are computed from the assay reading. The pinned build still returns `PCT_TIME_IN_WINDOW`, now with the same values as `PCT_READINGS_IN_WINDOW`, for one more release only. `doses` and `decisions` have no `LATENT` column in {{< var ferx_r_release >}}.
+:::
+
+Summaries across all runs show how the policy performs in the population. The measured trough the controller read at each decision time (assay error included; `LATENT` holds the true value):
 
 ```{r}
 #| label: fig-trough-by-decision
@@ -137,7 +142,7 @@ res$doses |>
   labs(x = "Time (h)", y = "Dose (mg)")
 ```
 
-Over all runs, the mean fraction of decisions in the target window is `r round(mean(res$metrics$PCT_TIME_IN_WINDOW), 3)`, and the mean cumulative dose is `r round(mean(res$metrics$CUM_DOSE))` mg.
+Over all runs, the mean fraction of decisions in the target window is `r round(mean(res$metrics$PCT_READINGS_IN_WINDOW), 3)`, and the mean cumulative dose is `r round(mean(res$metrics$CUM_DOSE))` mg.
 
 ## Options that matter
 
@@ -192,7 +197,7 @@ strategies <- bind_rows(
 ) |>
   group_by(strategy) |>
   summarise(
-    `mean fraction in window` = mean(PCT_TIME_IN_WINDOW),
+    `mean fraction in window` = mean(PCT_READINGS_IN_WINDOW),
     `mean cumulative dose (mg)` = mean(CUM_DOSE),
     `mean increases` = mean(N_INCREASES),
     `mean decreases` = mean(N_DECREASES)
@@ -231,7 +236,7 @@ read.csv(ex_load$data, na.strings = ".")
 #| label: vanco-simulate
 res_load <- ferx_simulate_adaptive(ex_load$model, ex_load$data, n_sim = 1, seed = 1)
 res_load$doses |> select(TIME, AMT, SIGNAL, RULE)
-res_load$metrics |> select(CUM_DOSE, N_DOSES, N_INCREASES, PCT_TIME_IN_WINDOW)
+res_load$metrics |> select(CUM_DOSE, N_DOSES, N_INCREASES, PCT_READINGS_IN_WINDOW)
 ```
 
 The dose ledger and `CUM_DOSE` (`r round(res_load$metrics$CUM_DOSE, 1)` mg) contain only the controller's maintenance doses. The 1500 mg loading dose from the dataset is not counted, so the total given is `r round(res_load$metrics$CUM_DOSE + 1500, 1)` mg.
@@ -276,7 +281,7 @@ Each trough is recorded before the dose given at the same time, as the protocol 
 res_at_fit <- ferx_simulate_adaptive(ex$model, ex$data, n_sim = n_sim, seed = 1, fit = tdm_fit)
 at_fit <- bind_rows(`model file` = res$metrics, `fitted estimates` = res_at_fit$metrics, .id = "parameters") |>
   group_by(parameters = factor(parameters, c("model file", "fitted estimates"))) |>
-  summarise(`mean fraction in window` = mean(PCT_TIME_IN_WINDOW),
+  summarise(`mean fraction in window` = mean(PCT_READINGS_IN_WINDOW),
             `mean cumulative dose (mg)` = mean(CUM_DOSE),
             `mean increases` = mean(N_INCREASES))
 at_fit
@@ -286,7 +291,7 @@ at_fit
 #| label: check-tdm-at-fit
 #| include: false
 # The prose: the fit converges with TVCL above 4 and within 3 SE of the 6 the data were made
-# with; at the fit the protocol escalates more, gives more drug and keeps less time in the window.
+# with; at the fit the protocol escalates more, gives more drug and puts fewer noise-free troughs in the window.
 stopifnot(isTRUE(tdm_fit$converged), tdm_fit$theta[["TVCL"]] > 4 + 2 * tdm_fit$se_theta[["TVCL"]],
           abs(tdm_fit$theta[["TVCL"]] - 6) < 3 * tdm_fit$se_theta[["TVCL"]],
           at_fit$`mean increases`[2] > at_fit$`mean increases`[1],
@@ -294,7 +299,7 @@ stopifnot(isTRUE(tdm_fit$converged), tdm_fit$theta[["TVCL"]] > 4 + 2 * tdm_fit$s
           at_fit$`mean fraction in window`[2] < at_fit$`mean fraction in window`[1])
 ```
 
-At the fitted clearance the protocol starts too low for these patients, so it escalates more often and gives more drug in total, and fewer of its trough readings fall in the 10 to 20 mg/L window: `r sprintf("%.2f", at_fit$"mean fraction in window"[2])` against `r sprintf("%.2f", at_fit$"mean fraction in window"[1])`. That is the case for a higher starting dose, which the loading-dose example above shows how to write. The random effects are still drawn from the fitted omega, so each run is a new virtual patient from the fitted population.
+At the fitted clearance the protocol starts too low for these patients, so it escalates more often and gives more drug in total, and fewer of its noise-free troughs fall in the 10 to 20 mg/L window: `r sprintf("%.2f", at_fit$"mean fraction in window"[2])` against `r sprintf("%.2f", at_fit$"mean fraction in window"[1])`. That is the case for a higher starting dose, which the loading-dose example above shows how to write. The random effects are still drawn from the fitted omega, so each run is a new virtual patient from the fitted population.
 
 ### Simulating the fitted patients themselves
 
@@ -310,7 +315,7 @@ res_known <- ferx_simulate_adaptive(ex$model, known_file, n_sim = 20, seed = 1,
                                     fit = tdm_fit, etas = tdm_fit$ebe_etas)
 per_patient <- res_known$metrics |>
   group_by(ID) |>
-  summarise(in_window = mean(PCT_TIME_IN_WINDOW), cum_dose = mean(CUM_DOSE), sd_cum_dose = sd(CUM_DOSE)) |>
+  summarise(in_window = mean(PCT_READINGS_IN_WINDOW), cum_dose = mean(CUM_DOSE), sd_cum_dose = sd(CUM_DOSE)) |>
   left_join(tdm_fit$ebe_etas, by = "ID") |>
   relocate(ETA_CL, .after = ID) |>
   arrange(ETA_CL)
@@ -321,23 +326,31 @@ per_patient |> mutate(across(where(is.numeric), \(x) round(x, 2))) |> print(n = 
 #| label: check-tdm-known
 #| include: false
 # The prose: every run used its row of etas; the patients the protocol never brings into
-# the window are the highest-clearance ones, run at the dose cap from the fourth dose and
-# read every trough below 10; replicates differ; every fitted patient has the same number
-# of troughs (the first caution).
+# the window are the highest-clearance ones, run at the dose cap from the fourth dose in all but
+# the runs where an assay reading landed in the window, with every noise-free trough below 10;
+# replicates differ; every fitted patient has the same number of troughs (the first caution).
 never <- per_patient$in_window == 0
 n_troughs <- unique(as.vector(table(tdm_records$ID[tdm_records$EVID == 0])))
+# Per run of a never-in-window patient: at the cap from the fourth dose on, below it before, and
+# whether any assay reading landed in the window (which holds a dose instead of raising it).
+never_readings <- res_known$decisions |> filter(ID %in% per_patient$ID[never]) |>
+  group_by(SIM, ID) |> summarise(reading_in_window = any(SIGNAL >= 10 & SIGNAL <= 20), .groups = "drop")
+never_runs <- res_known$doses |> filter(ID %in% per_patient$ID[never]) |> group_by(SIM, ID) |>
+  mutate(dose_no = rank(TIME)) |>
+  summarise(capped_from_4 = all(AMT[dose_no >= 4] == 2000), below_cap_before_4 = all(AMT[dose_no < 4] < 2000),
+            .groups = "drop") |>
+  left_join(never_readings, by = c("SIM", "ID"))
 stopifnot(all(res_known$metrics$ETA_SUPPLIED), any(never),
           min(per_patient$ETA_CL[never]) > max(per_patient$ETA_CL[!never]),
-          with(res_known$doses |> filter(ID %in% per_patient$ID[never]) |> group_by(SIM, ID) |>
-                 mutate(dose_no = rank(TIME)) |> ungroup(),
-               all(AMT[dose_no >= 4] == 2000) && all(AMT[dose_no < 4] < 2000)),
-          max(res_known$decisions$SIGNAL[res_known$decisions$ID %in% per_patient$ID[never]]) < 10,
+          all(never_runs$capped_from_4 | never_runs$reading_in_window), any(!never_runs$capped_from_4),
+          all(never_runs$below_cap_before_4), mean(never_runs$capped_from_4) > 0.9,
+          max(res_known$decisions$LATENT[res_known$decisions$ID %in% per_patient$ID[never]]) < 10,
           sum(per_patient$sd_cum_dose > 0) > 10,
           all(per_patient$cum_dose[per_patient$sd_cum_dose == 0] == max(per_patient$cum_dose)),
           length(n_troughs) == 1)
 ```
 
-The population summary of the previous section hides who the protocol fails. Here the answer has names: `r sum(never)` of the 20 patients, the ones with the highest estimated clearance, never have a trough in the window. The protocol has them at the 2000 mg cap from the fourth dose on, and their troughs stay below 10 mg/L there. Every `ETA_SUPPLIED` in `res_known$metrics` is `TRUE`.
+The population summary of the previous section hides who the protocol fails. Here the answer has names: `r sum(never)` of the 20 patients, the ones with the highest estimated clearance, never have a trough in the window. Their noise-free troughs stay below 10 mg/L throughout, and the protocol has them at the 2000 mg cap from the fourth dose on in `r sum(never_runs$capped_from_4)` of their `r nrow(never_runs)` runs. In the rest, an assay reading landed in the window by error, so the controller held a dose below the cap instead of raising it. Every `ETA_SUPPLIED` in `res_known$metrics` is `TRUE`.
 
 A patient's replicates share their etas, so what still varies between them is what is drawn per run: the kappas (this model has none) and the assay error the controller titrates on. That is why most patients' cumulative dose has a nonzero SD (`sd_cum_dose`). The patients with an SD of 0 reach the cap in every replicate: noise in the trough does not change a dose that is already at its bound.
 
@@ -402,11 +415,131 @@ stopifnot(all(read.csv(ex$data, na.strings = ".")$DV == 0),
 The `fit`, `etas` and `unmatched` arguments of `ferx_simulate_adaptive()` and the `ETA_SUPPLIED` column of its `metrics` are not in ferx-r {{< var ferx_r_release >}}, and neither are the dosing-interval ladder (`intervals`, `start_interval`, `lengthen`, `shorten`), the `"not_due"` decision outcome and the `INTERVAL` and `N_NOT_DUE` columns it adds, or the `AUC_TARGET_ATTAINMENT` column of `metrics`.
 :::
 
+### Population summaries
+
+Every run also returns three summary tables. `summary_rows` has the mean and median of each metric over the runs (and of the noise-free signal at each decision), with a Monte Carlo standard error (`MC_SE`) for each mean. `summary_bands` holds the quantiles of those summaries across parameter draws, and `prediction_intervals` the quantiles of a metric pooled over every run, at `summary_probs` (default 5%, 50% and 95%). `summary_thresholds` adds the fraction of runs at or above a value. At the fitted estimates, for the fraction of decisions in the window and the cumulative dose:
+
+```{r}
+#| label: adaptive-summaries
+res_summary <- ferx_simulate_adaptive(ex$model, ex$data, n_sim = 100, seed = 1, fit = tdm_fit,
+                                      summary_thresholds = list(PCT_READINGS_IN_WINDOW = 0.5))
+key_metrics <- c("PCT_READINGS_IN_WINDOW", "CUM_DOSE")
+res_summary$summary_rows |>
+  filter(METRIC %in% key_metrics) |>
+  select(METRIC, STATISTIC, THRESHOLD, VALUE, MC_SE, N_RUNS)
+res_summary$prediction_intervals |>
+  filter(METRIC %in% key_metrics) |>
+  select(METRIC, LO, MED, HI)
+```
+
+```{r}
+#| label: check-adaptive-summaries
+#| include: false
+sr <- res_summary$summary_rows
+stopifnot(all(c("mean", "median", "fraction_at_least") %in% sr$STATISTIC),
+          all(is.na(sr$MC_SE[sr$STATISTIC == "median"])),
+          all(sr$N_RUNS[sr$METRIC %in% key_metrics] == 100 * n_distinct(res_summary$metrics$ID)),
+          all(res_summary$summary_bands$STATUS == "not_drawn"))
+```
+
+With one parameter set, `summary_bands` has nothing to span: its `STATUS` is `"not_drawn"`.
+
+### Parameter uncertainty
+
+The runs above treat the fitted estimates as exact. `uncertainty = list(method = "asymptotic", n_draws = )`, together with `fit`, draws parameter sets from the fit's covariance matrix and simulates every patient and replicate under each (`method = "sir"` takes the fit's kept SIR samples instead). Every row is tagged with its `DRAW`, `parameters` holds each draw's values, and `summary_bands` now spans the draws:
+
+```{r}
+#| label: adaptive-uncertainty
+res_uncertain <- ferx_simulate_adaptive(ex$model, ex$data, n_sim = 20, seed = 1, fit = tdm_fit,
+                                        uncertainty = list(method = "asymptotic", n_draws = 20))
+head(res_uncertain$parameters, 3)
+res_uncertain$summary_bands |>
+  filter(METRIC %in% key_metrics, STATISTIC == "mean") |>
+  select(METRIC, STATUS, LO, MED, HI)
+```
+
+```{r}
+#| label: check-adaptive-uncertainty
+#| include: false
+ub <- filter(res_uncertain$summary_bands, METRIC %in% key_metrics, STATISTIC == "mean")
+stopifnot(nrow(ub) == 2, n_distinct(res_uncertain$metrics$DRAW) == 20, nrow(res_uncertain$parameters) == 20,
+          all(ub$STATUS == "quantiles"), all(ub$LO <= ub$MED & ub$MED <= ub$HI), all(ub$HI > ub$LO))
+```
+
+The band of the mean window fraction, `r sprintf("%.2f", ub$LO[ub$METRIC == "PCT_READINGS_IN_WINDOW"])` to `r sprintf("%.2f", ub$HI[ub$METRIC == "PCT_READINGS_IN_WINDOW"])`, is how far the fit to 20 patients' TDM data leaves the protocol's expected performance open, together with the Monte Carlo error of 20 runs per draw; more `n_sim` narrows that part.
+
+### Replicates and where the variability comes from
+
+`n_reps` reruns each virtual patient with the same random effects and new assay noise (and new kappas under IOV); the `REP` column numbers them. With `decompose = TRUE`, `variance_components` splits the variance of each metric into a parameter-uncertainty layer (`"parameter"`, drawn only with `uncertainty`), random-effect variability between patients (`"bsv"`) and within-subject variability (`"within"`: IOV and assay noise), per subject and for the population, each with a Monte Carlo standard error. The population rows add `"between_subject"`, the spread between subjects' expected outcomes that comes from differences in their design or covariates; here all five subjects share one design, so it is near 0 and mostly Monte Carlo noise, and `"total"` is the sum of the population lines. It needs `n_reps` and `n_sim` of at least 2:
+
+```{r}
+#| label: adaptive-decompose
+res_reps <- ferx_simulate_adaptive(ex$model, ex$data, n_sim = 20, seed = 1, fit = tdm_fit,
+                                   n_reps = 3, decompose = TRUE)
+sort(unique(res_reps$doses$REP))
+res_reps$variance_components |>
+  filter(SCOPE == "population", METRIC %in% key_metrics) |>
+  select(METRIC, LAYER, STATUS, VALUE, MC_SE)
+```
+
+```{r}
+#| label: check-adaptive-decompose
+#| include: false
+# The prose: the parameter layer is not drawn here, and between-subject variability carries most
+# (over 80%) of each metric's population variance.
+pop <- filter(res_reps$variance_components, SCOPE == "population", METRIC %in% key_metrics)
+bsv_share <- sapply(key_metrics, function(m) {
+  with(pop[pop$METRIC == m, ], VALUE[LAYER == "bsv"] / VALUE[LAYER == "total"])
+})
+# ... and between_subject is a small share; the population total is the sum of the population lines.
+pop_sum_ok <- sapply(key_metrics, function(m) with(pop[pop$METRIC == m, ], {
+  parts <- sum(VALUE[LAYER %in% c("parameter", "bsv", "within", "between_subject")], na.rm = TRUE)
+  c(sum = abs(parts - VALUE[LAYER == "total"]) / VALUE[LAYER == "total"] < 1e-6,
+    small = VALUE[LAYER == "between_subject"] / VALUE[LAYER == "total"] < 0.1)
+}))
+stopifnot(all(pop_sum_ok), identical(sort(unique(res_reps$doses$REP)), 1:3),
+          all(pop$STATUS[pop$LAYER == "parameter"] == "not_drawn"), all(bsv_share > 0.8))
+```
+
+Here random-effect variability carries `r round(100 * min(bsv_share))`% or more of each metric's variance: a patient's own random effects decide how the protocol goes for them far more than the noise in the assay does.
+
+### The controller's effect
+
+To see what the rules themselves achieve, `reference = "fixed"` runs the same patients twice on one seed: under the `[adaptive_dosing]` rules, and under the block with its rules cleared, which gives the start dose at every due point. Every table gains an `ARM` column, and the summary and decomposition tables add `"difference"` rows, the paired effect of adaptive minus reference. `arm_labels` says what each arm is:
+
+```{r}
+#| label: adaptive-contrast
+res_contrast <- ferx_simulate_adaptive(ex$model, ex$data, n_sim = 20, seed = 1, fit = tdm_fit,
+                                       reference = "fixed",
+                                       arm_labels = c(adaptive = "titrated", reference = "start dose throughout"))
+res_contrast$arm_labels
+res_contrast$summary_rows |>
+  filter(METRIC %in% key_metrics, STATISTIC == "mean") |>
+  select(ARM, METRIC, VALUE, MC_SE)
+```
+
+```{r}
+#| label: check-adaptive-contrast
+#| include: false
+diff_rows <- filter(res_contrast$summary_rows, ARM == "difference", METRIC %in% key_metrics, STATISTIC == "mean")
+stopifnot(nrow(diff_rows) == 2, setequal(diff_rows$ARM, "difference"),
+          setequal(unique(res_contrast$metrics$ARM), c("adaptive", "reference")),
+          all(diff_rows$VALUE - 2 * diff_rows$MC_SE > 0),
+          identical(unname(res_contrast$arm_labels[["adaptive"]]), "titrated"))
+```
+
+Titration raises the mean fraction of decisions in the window by `r sprintf("%.2f", diff_rows$VALUE[diff_rows$METRIC == "PCT_READINGS_IN_WINDOW"])` and costs `r round(diff_rows$VALUE[diff_rows$METRIC == "CUM_DOSE"])` mg more drug per patient, both well beyond twice their paired Monte Carlo error. Because both arms share every random number, the difference is the controller's effect, not noise. A start-dose-throughout reference is no fair comparison for a protocol with a loading dose; say so in `arm_labels`.
+
+::: {.callout-important}
+## Needs ferx-r newer than {{< var ferx_r_release >}}
+The `uncertainty`, `n_reps`, `decompose`, `summary_probs`, `summary_thresholds`, `reference` and `arm_labels` arguments of `ferx_simulate_adaptive()`, and the `summary_rows`, `summary_bands`, `prediction_intervals`, `variance_components` and `parameters` tables, are not in ferx-r {{< var ferx_r_release >}}.
+:::
+
 ## Pitfalls
 
 - **The dose ledger excludes base doses.** `doses`, `CUM_DOSE` and `N_DOSES` count controller doses only. Add the dose rows of your dataset to get the full regimen.
-- **Signals are read before the dose; trajectories at the same time include a bolus.** The controller reads the level *before* the dose given at that decision time. A `trajectories` row at the same time already includes a bolus given then. In the loading-dose run the first signal is `r round(res_load$doses$SIGNAL[1], 2)` mg/L, while the trajectory at 24 h is `r round(res_load$trajectories$IPRED[res_load$trajectories$TIME == 24], 2)` mg/L. The difference is the `r round(res_load$doses$AMT[1], 1)` mg bolus divided by the volume of 80 L. Use `decisions$SIGNAL` for trough-based attainment.
-- **`PCT_TIME_IN_WINDOW` is a fraction of decisions.** Despite its name, it is a proportion between 0 and 1 of the signal-bearing decisions, not a percentage of time.
+- **Signals are read before the dose; trajectories at the same time include a bolus.** The controller reads the level *before* the dose given at that decision time. A `trajectories` row at the same time already includes a bolus given then. In the loading-dose run the first signal is `r round(res_load$doses$SIGNAL[1], 2)` mg/L, while the trajectory at 24 h is `r round(res_load$trajectories$IPRED[res_load$trajectories$TIME == 24], 2)` mg/L. The difference is the `r round(res_load$doses$AMT[1], 1)` mg bolus divided by the volume of 80 L. `decisions$SIGNAL` is the reading the controller saw, assay error included; use `decisions$LATENT` for the patient's true trough, as the outcome metrics do.
+- **`PCT_READINGS_IN_WINDOW` is a fraction of decisions.** Despite the `PCT`, it is a proportion between 0 and 1 of the signal-bearing decisions, scored on the noise-free concentration, not a percentage of time.
 - **`target_window` does not steer dosing.** Only the `when` rules change doses. The window only feeds the attainment metric.
 - **Scope.** The controller runs on ODE models, titrates on one signal per block, and rejects stochastic (`[diffusion]`) models. A steady-state, lag-timed or modelled-rate (`RATE`) base dose under a time-varying covariate or IOV is rejected with an error; base doses with system resets (`EVID = 3`/`4`) run on every path. `?ferx_simulate_adaptive` and the ferx-core page list the rest.
 

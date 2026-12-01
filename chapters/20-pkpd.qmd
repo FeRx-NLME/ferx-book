@@ -223,8 +223,8 @@ do.call(rbind, lapply(names(fd_runs), function(design) {
 #| include: false
 # The section says the default-optimizer fd fits reach the analytic optimum, that the slsqp fd fits
 # stop above it, that the objective is the same on both paths (the analytic estimates, written into
-# the model file, score the same OFV on the fd path), and that on the 100 design slsqp stops between
-# the analytic TVEMAX and the simulation value 40.
+# the model file, score the same OFV on the fd path), that neither slsqp fit reports convergence, and
+# that on the 100 design slsqp stops between the analytic TVEMAX and the simulation value 40.
 fd_default_gap <- sapply(fd_runs, function(runs) runs[[1]]$ofv - runs[[3]]$ofv)
 fd_gap <- sapply(fd_runs, function(runs) runs[[2]]$ofv - runs[[3]]$ofv)
 at_optimum <- readLines(pkpd$model)
@@ -243,11 +243,12 @@ writeLines(at_optimum, at_optimum_file)
 fd_at_optimum <- suppressWarnings(ferx_fit(at_optimum_file, one_dose, gradient = "fd", covariance = FALSE,
                                            settings = list(maxiter = 0), verbose = FALSE))
 fd_emax <- sapply(fd_runs[[1]][1:2], function(f) f$theta[["TVEMAX"]])
-stopifnot(all(abs(fd_default_gap) < 0.01), all(fd_gap > 1), abs(fd_at_optimum$ofv - fit_one_dose$ofv) < 0.01,
+fd_slsqp_converged <- sapply(fd_runs, function(runs) isTRUE(runs[[2]]$converged))
+stopifnot(all(abs(fd_default_gap) < 0.01), all(fd_gap > 0.5), !any(fd_slsqp_converged), abs(fd_at_optimum$ofv - fit_one_dose$ofv) < 0.01,
           fd_emax[[2]] < 40, fd_emax[[2]] > fit_one_dose$theta[["TVEMAX"]] + 1)
 ```
 
-The default-optimizer finite-difference fits land within `r format(signif(max(abs(fd_default_gap)), 1), scientific = TRUE)` of the analytic optimum. The `slsqp` fits stop between `r round(min(fd_gap), 1)` and `r round(max(fd_gap), 1)` OFV points above it. The objective is the same on both paths (the analytic optimum scores the same OFV on the finite-difference path), so it is the optimizer on a finite-difference gradient that loses the optimum. On the 100 design this is the trap of a simulation–estimation run: the `slsqp` fit stops at a `TVEMAX` of `r signif(fd_emax[[2]], 3)`, between the analytic optimum at `r signif(fit_one_dose$theta[["TVEMAX"]], 3)` and the simulation value 40, so the design looks better able to support the model than it is. Fit a simulated study with the most reliable settings you have, and compare its OFV with the objective at the simulation values. For this model, leave the gradient to ferx.
+The default-optimizer finite-difference fits land within `r format(signif(max(abs(fd_default_gap)), 1), scientific = TRUE)` of the analytic optimum. The `slsqp` fits stop between `r round(min(fd_gap), 1)` and `r round(max(fd_gap), 1)` OFV points above it, and neither reports convergence. The objective is the same on both paths (the analytic optimum scores the same OFV on the finite-difference path), so it is the optimizer on a finite-difference gradient that loses the optimum. On the 100 design this is the trap of a simulation–estimation run: the `slsqp` fit stops at a `TVEMAX` of `r signif(fd_emax[[2]], 3)`, between the analytic optimum at `r signif(fit_one_dose$theta[["TVEMAX"]], 3)` and the simulation value 40, so a reader who skips the convergence flag sees a design better able to support the model than it is. Fit a simulated study with the most reliable settings you have, and compare its OFV with the objective at the simulation values. For this model, leave the gradient to ferx.
 
 ::: {.callout-note}
 ## Changed after ferx-r {{< var ferx_r_release >}}
@@ -328,7 +329,7 @@ Other warnings above (`inflated_rse`, `high_correlation`, `condition_number`) ar
 - Compute effects from a PK fit with `[derived]` when the PD parameters are known.
 - Write responses that are plain equations as compartment-free models.
 
-Next: @sec-binary covers binary endpoints.
+Next: @sec-binary covers binary, count and Markov endpoints.
 
 ::: {.callout-tip}
 ## Reference

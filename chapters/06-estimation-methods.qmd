@@ -357,12 +357,15 @@ book_settings_table(c("optimizer", "outer_xtol", "outer_ftol", "stagnation_guard
 #| echo: false
 #| tbl-cap: "Inner loop settings (individual random effects)."
 book_settings_table(c("inner_optimizer", "inner_maxiter", "inner_tol", "inner_restarts", "inner_screen",
-                      "inner_twin_seed", "ebe_warm_start", "max_unconverged_frac", "min_obs_for_convergence_check"))
+                      "inner_twin_seed", "inner_kick", "ebe_warm_start", "max_unconverged_frac",
+                      "min_obs_for_convergence_check"))
 ```
+
+`inner_kick = TRUE` kicks every inner solve towards a second mode that a clipped prediction can put behind a kink, which costs run time: ferx-core measured 2 to 20 times slower fits on four fast ODE examples without a kink. It is off by default. An ODE model whose prediction has a kink (an `if`, `min`, `max`, `clamp`, `abs`, `floor`, `ceil` or `round` that reads a random effect or a state) runs the stall escape part of it without being asked. The fit records the setting in `fit$scoring_settings$inner_kick`.
 
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
-The `inner_screen` and `inner_twin_seed` settings are not in ferx-r {{< var ferx_r_release >}}.
+The `inner_screen`, `inner_twin_seed` and `inner_kick` settings are not in ferx-r {{< var ferx_r_release >}}.
 :::
 
 #### Two warnings about where a fit started
@@ -543,12 +546,36 @@ ferx_get_warnings(fit_multi, as_df = TRUE)[, c("severity", "category", "message"
 #| label: check-multistart
 #| include: false
 # The paragraph below says the single start already reaches the 8-start OFV, to every digit the
-# table prints; whether a multi_start note names another start is read from the fit (a margin
-# that small can go either way).
-stopifnot(abs(fit_single$ofv - fit_multi$ofv) < 5e-5)
+# table prints, and that the fit carries one multi_start info note; which start is lowest is read
+# from the fit (a margin that small can go either way).
+ms_notes <- ferx_get_warnings(fit_multi, as_df = TRUE)
+stopifnot(abs(fit_single$ofv - fit_multi$ofv) < 5e-5,
+          sum(ms_notes$category == "multi_start") == 1, ms_notes$severity[ms_notes$category == "multi_start"] == "info")
 ```
 
-On this build the single start already reaches the same OFV, so here the extra starts only confirm it, at several times the wall time. That is the outcome you hope for rather than evidence that multi-start is unnecessary -- the alternative is not knowing whether the one start you ran was the good one. When a start other than the first wins, an `info` note in the `multi_start` category says which. `r if ("multi_start" %in% ferx_get_warnings(fit_multi, as_df = TRUE)$category) "Here one did, but only by less than the printed precision of the OFV, so the single start has the same value to every digit shown; which start comes out lowest by such a margin can differ from one machine to the next." else "Here the first start won, so the warnings above have no such note."`
+On this build the single start already reaches the same OFV, so here the extra starts only confirm it, at several times the wall time. That is the outcome you hope for rather than evidence that multi-start is unnecessary -- the alternative is not knowing whether the one start you ran was the good one. Every multi-start fit carries one `info` note in the `multi_start` category, shown in the warnings above: how many starts converged, which one has the lowest OFV, and whether the converged starts agree. `r if (!fit_multi$starts$selected[1]) "Here a start other than the first has the lowest OFV, but by less than the printed precision, so the single start has the same value to every digit shown; which start comes out lowest by such a margin can differ from one machine to the next." else "Here the first start has the lowest OFV."`
+
+`fit$starts` has one row per start: its OFV, convergence, status, iterations and final theta, and which start the fit returned (`selected`). `print()` sums it up in one line under the OFV:
+
+```{r}
+#| label: multistart-starts
+fit_multi$starts[, c("start", "ofv", "converged", "status", "n_iterations", "selected")]
+grep("Multi-start", capture.output(print(fit_multi)), value = TRUE)
+```
+
+```{r}
+#| label: check-multistart-starts
+#| include: false
+stopifnot(nrow(fit_multi$starts) == 8, identical(fit_multi$starts$start, 0:7), sum(fit_multi$starts$selected) == 1,
+          abs(fit_multi$starts$ofv[fit_multi$starts$selected] - fit_multi$ofv) < 1e-8,
+          nrow(fit_single$starts) == 0)
+```
+
+::: {.callout-important}
+## Needs ferx-r newer than {{< var ferx_r_release >}}
+`fit$starts` and the one-line multi-start verdict are not in ferx-r {{< var ferx_r_release >}}; there the `multi_start` note appears only when a start other than the first wins.
+:::
+
 
 The two remedies for a stuck fit overlap, and ferx says how it resolves that rather than leaving you to guess. The global pre-search ignores its starting point by design, so running it on every perturbed start would overwrite the perturbation; instead it runs on start 0 only, and the remaining starts are ordinary perturbed local fits:
 
@@ -572,7 +599,7 @@ The bundled `warfarin_saem` model sets its SAEM options in the model file. With 
 #| tbl-cap: "SAEM settings."
 book_settings_table(c("n_exploration", "n_convergence", "n_mh_steps", "n_leapfrog",
                       "scale_adaptation", "scale_deadband", "adapt_interval", "omega_burnin",
-                      "mstep_damping", "mstep_solver", "mstep_draws", "seed",
+                      "mstep_damping", "mstep_solver", "mstep_draws", "mstep_optimizer", "seed",
                       "conddist", "conddist_nsamp", "conddist_burnin", "conddist_keep_samples",
                       "saem_kernel", "saem_imh_proposals", "saem_imh_refresh", "saem_imh_defensive",
                       "saem_imh_min_obs_per_eta"))
@@ -580,7 +607,7 @@ book_settings_table(c("n_exploration", "n_convergence", "n_mh_steps", "n_leapfro
 
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
-The `saem_kernel` setting and the `saem_imh_proposals`, `saem_imh_refresh`, `saem_imh_defensive` and `saem_imh_min_obs_per_eta` settings of its `imh` kernel are not in ferx-r {{< var ferx_r_release >}}.
+The `saem_kernel` setting and the `saem_imh_proposals`, `saem_imh_refresh`, `saem_imh_defensive` and `saem_imh_min_obs_per_eta` settings of its `imh` kernel are not in ferx-r {{< var ferx_r_release >}}, nor is `mstep_optimizer` or `fit$mstep_optimizer_used`.
 :::
 
 ```{r}
@@ -611,11 +638,84 @@ t(sapply(saem_runs, function(f) c(ofv = f$ofv, f$theta)))
 
 The model file sets `n_mh_steps = 3`, so `auto` does not apply to it, and `previous_defaults` overrides that with 20. On this well-informed model every variant lands within `r signif(max(sapply(saem_runs, function(f) max(abs(f$theta / saem_runs$defaults$theta - 1)))) * 100, 1)`% of the default estimates. The choice matters when the sampler is far from its target acceptance rate, which the ferx-core [SAEM](https://ferx-nlme.org/ferx-core/estimation/saem.html) page measures on harder models.
 
+#### The objective a SAEM fit reports
+
+A SAEM fit's `ofv` is SAEM's own objective, the value NONMEM prints for its SAEM method. It is not a likelihood: it cannot be compared across models or with a FOCEI OFV, so `aic` and `bic` are `NA` and `print()` says so. `saem_ofv` picks another readout at the same estimates: `"imp"` an importance-sampled −2 log-likelihood (with its Monte Carlo error), `"agq"` an adaptive-quadrature one, and `"focei"` the FOCE/Laplace value. `fit$saem_objective` says which one `ofv` is and keeps the FOCE/Laplace value as `foce_ofv`; under `"focei"` it is `NULL`, since `ofv` is that value itself:
+
+```{r}
+#| label: tbl-settings-saem-ofv
+#| echo: false
+#| tbl-cap: "SAEM objective settings."
+book_settings_table(c("saem_ofv", "saem_ofv_samples", "saem_ofv_pilot_samples", "saem_ofv_nodes"))
+```
+
+```{r}
+#| label: saem-objective
+saem_readouts <- lapply(c(saem = "saem", imp = "imp", agq = "agq", focei = "focei"), function(k) {
+  ferx_fit(ws$model, ws$data, settings = list(saem_ofv = k, imp_seed = 1), verbose = FALSE)
+})
+readout_field <- function(f, field) if (is.null(f$saem_objective)) NA else f$saem_objective[[field]]
+do.call(rbind, lapply(saem_readouts, function(f) {
+  data.frame(kind = readout_field(f, "kind"), is_likelihood = readout_field(f, "is_likelihood"),
+             ofv = f$ofv, mc_se = readout_field(f, "mc_standard_error"), aic = f$aic,
+             foce_ofv = readout_field(f, "foce_ofv"))
+}))
+grep("SAEM objective", capture.output(print(saem_readouts$saem)), value = TRUE)
+```
+
+```{r}
+#| label: check-saem-objective
+#| include: false
+# The prose: the readout changes only ofv (same estimates); the SAEM objective is not a likelihood
+# and has no AIC; the three likelihood readouts agree within 0.1 here; foce_ofv equals the focei readout.
+lik <- sapply(saem_readouts[c("imp", "agq", "focei")], function(f) f$ofv)
+stopifnot(all(sapply(saem_readouts, function(f) isTRUE(all.equal(f$theta, saem_readouts$saem$theta)))),
+          !saem_readouts$saem$saem_objective$is_likelihood, is.na(saem_readouts$saem$aic), is.na(saem_readouts$saem$bic),
+          isTRUE(saem_readouts$imp$saem_objective$is_likelihood), isTRUE(saem_readouts$agq$saem_objective$is_likelihood),
+          is.null(saem_readouts$focei$saem_objective), !is.na(saem_readouts$focei$aic),
+          diff(range(lik)) < 0.1,
+          abs(saem_readouts$saem$saem_objective$foce_ofv - saem_readouts$focei$ofv) < 1e-6)
+```
+
+The readout is computed after SAEM has finished, so the estimates are the same in all four fits. On this model the three likelihood readouts agree within `r signif(diff(range(lik)), 2)`. Model searches (@sec-model-selection) compare OFVs, so they stop on a candidate that reports the SAEM objective; set `saem_ofv = imp` in its `[fit_options]` to search a SAEM model.
+
+```{r}
+#| label: check-saem-search-stop
+#| include: false
+# The paragraph above: a model search stops on a SAEM-objective candidate, naming saem_ofv = imp.
+search_stop <- tryCatch(ferx_ruvsearch(ws$model, ws$data), error = function(e) conditionMessage(e))
+stopifnot(is.character(search_stop), grepl("saem_ofv = imp", search_stop, fixed = TRUE))
+```
+
+::: {.callout-warning}
+## At this build: a false "ignored" warning for `imp_seed`
+Every fit above warns that `imp_seed` "is not used by method `SAEM` and will be ignored", the `saem_ofv = "imp"` readout included. That readout does use it: its OFV changes with the seed.
+
+```{r}
+#| label: saem-imp-seed
+imp_seed_2 <- ferx_fit(ws$model, ws$data, settings = list(saem_ofv = "imp", imp_seed = 2), verbose = FALSE)
+c(imp_seed_1 = saem_readouts$imp$ofv, imp_seed_2 = imp_seed_2$ofv)
+any(grepl("`imp_seed` is not used by method `SAEM`", saem_readouts$imp$warnings, fixed = TRUE))
+```
+:::
+
+```{r}
+#| label: check-saem-imp-seed
+#| include: false
+stopifnot(saem_readouts$imp$ofv != imp_seed_2$ofv,
+          any(grepl("`imp_seed` is not used by method `SAEM`", saem_readouts$imp$warnings, fixed = TRUE)))
+```
+
+::: {.callout-important}
+## Needs ferx-r newer than {{< var ferx_r_release >}}
+The `saem_ofv`, `saem_ofv_samples`, `saem_ofv_pilot_samples` and `saem_ofv_nodes` settings and `fit$saem_objective` are not in ferx-r {{< var ferx_r_release >}}. There a SAEM fit's `ofv` is the FOCE/Laplace value, with AIC and BIC.
+:::
+
 #### Thetas that no random effect reaches
 
 SAEM moves most thetas through their random effects: a typical value such as `TVCL` follows the mean of its eta, and a covariate exponent is updated together with the typical value it scales. A theta that no such update reaches is left to a numerical M-step instead, which ferx-core describes as noisier and able to settle away from the optimum ([thetas the closed-form update cannot reach](https://ferx-nlme.org/ferx-core/estimation/saem.html#saem-mstep-no-closed-form)). Two settings act on that step: `mstep_solver = "score_sa"` replaces its derivative-free solver, and `mstep_draws` averages that solver's objective over several E-step draws instead of one.
 
-The covariate model of @sec-model-selection has an exponent that two updates want: `THETA_WT` scales both `CL` and `V1`. ferx updates the two typical values and their shared exponent in one joint M-step, and the fit's note says so. A SAEM fit's own OFV is a FOCE approximation, so the fits are compared on the importance-sampled −2 log-likelihood at their final estimates (*Importance sampling*, below), across the schedule and M-step settings:
+The covariate model of @sec-model-selection has an exponent that two updates want: `THETA_WT` scales both `CL` and `V1`. ferx updates the two typical values and their shared exponent in one joint M-step, and the fit's note says so. A SAEM fit's own OFV is SAEM's objective, which is not a likelihood and cannot be compared with a FOCEI OFV, so the fits are compared on the importance-sampled −2 log-likelihood at their final estimates (*Importance sampling*, below), across the schedule and M-step settings. Each fit is a `c(method, "imp")` chain with `imp_eval_only = TRUE`; for the SAEM fits the reported `ofv` is that importance-sampled value too:
 
 ```{r}
 #| label: saem-mstep
@@ -631,30 +731,42 @@ mstep_fits <- list(
   saem = is_fit(cov$model, "saem", list(seed = 1)),
   saem_300_700 = is_fit(cov$model, "saem", list(seed = 1, n_exploration = 300, n_convergence = 700)),
   saem_score_sa = is_fit(cov$model, "saem", list(seed = 1, mstep_solver = "score_sa")),
-  saem_4_draws = is_fit(cov$model, "saem", list(seed = 1, mstep_draws = 4))
+  saem_4_draws = is_fit(cov$model, "saem", list(seed = 1, mstep_draws = 4)),
+  saem_newton = is_fit(cov$model, "saem", list(seed = 1, mstep_optimizer = "newton"))
 )
 joint_note <- grep("joint M-step", mstep_fits$saem$warnings, value = TRUE, fixed = TRUE)
 cat(strwrap(joint_note, 90), sep = "\n")
 t(sapply(mstep_fits, function(f) c(is_minus2ll = f$importance_sampling$minus2_log_likelihood,
                                    mc_error = f$importance_sampling$mc_standard_error,
                                    f$theta[c("TVV1", "THETA_WT", "THETA_CRCL")]))) |> round(3)
+sapply(mstep_fits, function(f) if (is.null(f$mstep_optimizer_used)) NA else f$mstep_optimizer_used)
 ```
 
 ```{r}
 #| label: check-saem-mstep
 #| include: false
-# The prose: the note names the joint step, and every SAEM variant lands within two
-# Monte Carlo errors of FOCEI on the importance-sampled objective.
+# The prose: the note names the joint step; every SAEM variant ends within one unit of FOCEI on
+# the importance-sampled objective, within two Monte Carlo errors of the difference (both fits'
+# errors combined), and the variants lie within that error of one another, so no ranking is claimed
+# (review r1: the order changes with the seed).
 is_gaps <- sapply(mstep_fits[-1], function(f) f$importance_sampling$minus2_log_likelihood -
                     mstep_fits$focei$importance_sampling$minus2_log_likelihood)
-mc <- sapply(mstep_fits[-1], function(f) f$importance_sampling$mc_standard_error)
-stopifnot(length(joint_note) == 1, all(abs(is_gaps) < 2 * mc))
+gap_se <- sapply(mstep_fits[-1], function(f) sqrt(f$importance_sampling$mc_standard_error^2 +
+                   mstep_fits$focei$importance_sampling$mc_standard_error^2))
+stopifnot(length(joint_note) == 1, all(abs(is_gaps) < 1), all(abs(is_gaps) / gap_se < 2),
+          diff(range(is_gaps)) < 2 * max(gap_se),
+          # the mstep_optimizer sentence: what fit$mstep_optimizer_used records under "auto" and "newton"
+          identical(mstep_fits$saem$mstep_optimizer_used, "bobyqa"),
+          identical(mstep_fits$saem_newton$mstep_optimizer_used, "newton"),
+          is.null(mstep_fits$focei$mstep_optimizer_used), is.null(mstep_fits$saem_score_sa$mstep_optimizer_used))
 ```
 
-Every SAEM variant ends within `r round(max(abs(is_gaps)), 2)` units of FOCEI on the importance-sampled objective, inside twice its Monte Carlo error, with the weight exponent between `r round(min(sapply(mstep_fits, function(f) f$theta[["THETA_WT"]])), 2)` and `r round(max(sapply(mstep_fits, function(f) f$theta[["THETA_WT"]])), 2)`. On this model the M-step settings change little; they matter for a theta that is in no update at all.
+Every SAEM variant ends within `r round(max(abs(is_gaps)), 2)` units of FOCEI on the importance-sampled objective, at most `r round(max(abs(is_gaps) / gap_se), 1)` times the Monte Carlo error of the difference, with the weight exponent between `r round(min(sapply(mstep_fits[-1], function(f) f$theta[["THETA_WT"]])), 2)` and `r round(max(sapply(mstep_fits[-1], function(f) f$theta[["THETA_WT"]])), 2)` (FOCEI: `r round(mstep_fits$focei$theta[["THETA_WT"]], 2)`). The variants also lie within that error of one another, so their order here says nothing about which setting is better. `mstep_optimizer` picks the optimizer of SAEM's numerical M-step, and `fit$mstep_optimizer_used` records the one a fit used: `bobyqa` under the default `"auto"` here, `newton` (Fisher scoring on the exact score) when asked, and `NULL` (shown as `NA` above) for FOCEI and for `score_sa`, whose stochastic-approximation solver uses none of these optimizers. On this model the M-step settings change no conclusion; they matter more for a theta that is in no update at all.
 
 ::: {.callout-note}
 ## Changed after ferx-r {{< var ferx_r_release >}}
+In ferx-r {{< var ferx_r_release >}} a SAEM fit's `ofv` is the FOCE/Laplace value at its estimates, with AIC and BIC; at the pinned build it is SAEM's own objective (above).
+
 In ferx-r {{< var ferx_r_release >}} the second update that wants a shared exponent is declined, which leaves `TVV1` to the numerical step, and the exponent drifts towards its lower bound the longer SAEM runs ([ferx-core #1620](https://github.com/FeRx-NLME/ferx-core/issues/1620), fixed after that release). With {{< var ferx_r_release >}}, give `V1` its own exponent, or use FOCEI for this model.
 :::
 
@@ -751,12 +863,12 @@ ferx-r {{< var ferx_r_release >}} has no deprecation warning for `gn_lambda`. A 
 #| tbl-cap: "Importance sampling settings."
 book_settings_table(c("imp_samples", "imp_proposal_df", "imp_seed", "imp_low_ess_threshold",
                       "imp_iterations", "imp_averaging", "imp_auto", "imp_defensive_alpha",
-                      "imp_eval_only", "imp_sobol", "imp_adapt_passes", "imp_max_time"))
+                      "imp_eval_only", "imp_sobol", "imp_adapt_passes", "imp_adapt_samples", "imp_max_time"))
 ```
 
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
-The `imp_sobol`, `imp_adapt_passes` and `imp_max_time` settings are not in ferx-r {{< var ferx_r_release >}}, nor is `impmap_max_time`, the same limit for IMPMAP.
+The `imp_sobol`, `imp_adapt_passes`, `imp_adapt_samples` and `imp_max_time` settings are not in ferx-r {{< var ferx_r_release >}}, nor is `impmap_max_time`, the same limit for IMPMAP.
 :::
 
 A common use of `imp` is to evaluate the marginal likelihood at a FOCEI solution: the final stage of a chain, with `imp_eval_only = TRUE`. The result is in `fit$importance_sampling`:
@@ -862,7 +974,7 @@ fit_vi <- ferx_fit(vi_model, base$data, verbose = FALSE)
 c(method = fit_vi$method, ofv = fit_vi$ofv)
 ```
 
-The OFV is `NaN` by design: the ELBO is a lower bound, not −2 log-likelihood, and cannot be compared with other methods. The fit says so in a `general` warning. `vi_final_ofv = "laplace"` evaluates a Laplace OFV at the VI estimate. The `vi_*` settings can be passed with `settings` like any other:
+The OFV is `NaN` by design: the ELBO is a lower bound, not −2 log-likelihood, and cannot be compared with other methods. The fit says so in a `general` warning, `print()` explains it in a `VARIATIONAL INFERENCE` block, and `aic`, `bic` and `ferx_bic()` are `NA`. `vi_final_ofv = "laplace"` evaluates a Laplace OFV at the VI estimate. The `vi_*` settings can be passed with `settings` like any other:
 
 ```{r}
 #| label: vi-laplace
@@ -872,7 +984,36 @@ fit_vi_laplace <- suppressWarnings(ferx_fit(vi_model, base$data, settings = list
 rbind(vi = c(ofv = fit_vi_laplace$ofv, fit_vi_laplace$theta), focei = c(ofv = fit$ofv, fit$theta))
 ```
 
-The estimates are close to FOCEI. The ELBO itself and VI's per-subject posterior summaries are not part of the R fit object at this build.
+The estimates are close to FOCEI. The VI result itself is in `fit$vi`: −2·ELBO (`neg_two_elbo`), with its data and KL terms on the −ELBO scale (twice their sum is `neg_two_elbo`), whether the bound converged, its trace over the iterations, and each subject's posterior mean (`eta_means`) and covariance (`eta_covs`):
+
+```{r}
+#| label: vi-result
+unlist(fit_vi$vi[c("neg_two_elbo", "data_term", "kl_term", "elbo_tightness_ratio")])
+str(fit_vi$vi[c("converged", "family", "n_iterations")])
+head(fit_vi$vi$eta_means, 3)
+fit_vi$vi$eta_covs[[1]]
+c(aic = fit_vi$aic, bic = fit_vi$bic)
+```
+
+```{r}
+#| label: check-vi-result
+#| include: false
+# The prose: OFV NaN, AIC and BIC NA; fit$vi carries the bound, its terms and the per-subject
+# posterior summaries, one covariance per subject sized by the etas.
+stopifnot(is.nan(fit_vi$ofv), is.na(fit_vi$aic), is.na(fit_vi$bic),
+          is.na(suppressWarnings(ferx_bic(fit_vi))),
+          is.finite(fit_vi$vi$neg_two_elbo), is.logical(fit_vi$vi$converged),
+          isTRUE(all.equal(fit_vi$vi$neg_two_elbo, 2 * (fit_vi$vi$data_term + fit_vi$vi$kl_term))),
+          length(fit_vi$vi$elbo_trace) == fit_vi$vi$n_iterations,
+          nrow(fit_vi$vi$eta_means) == fit_vi$n_subjects, length(fit_vi$vi$eta_covs) == fit_vi$n_subjects,
+          all(dim(fit_vi$vi$eta_covs[[1]]) == length(fit_vi$eta_names)),
+          any(grepl("VARIATIONAL INFERENCE", capture.output(print(fit_vi)), fixed = TRUE)))
+```
+
+::: {.callout-note}
+## Changed after ferx-r {{< var ferx_r_release >}}
+ferx-r {{< var ferx_r_release >}} has no `fit$vi`, prints no VI block, and reports `NaN` rather than `NA` for a VI fit's `aic` and `bic`.
+:::
 
 ```{r}
 #| label: tbl-settings-vi
@@ -934,7 +1075,7 @@ See the ferx-core [warnings page](https://ferx-nlme.org/ferx-core/warnings.html)
 - `gradient_fallback` (info): a slower fallback gradient or sampler path was taken.
 - `mu_referencing` (warning or info): mu-referencing is missing or partial. Prefer forms like `CL = TVCL * exp(ETA_CL)` for SAEM and Bayes.
 - `optimizer_config` (warning or info): a note on, or failure of, the `global_search` configuration.
-- `multi_start` (info): which start of a multi-start fit won, when it was not the first.
+- `multi_start` (info): one line per multi-start fit, saying how many starts converged, which won, and whether the converged starts agree; `fit$starts` has the detail.
 - `cancelled` (info): the run was cancelled by the user.
 - `threads` (info or warning): a note on thread-count efficiency, or a warning when a `threads` count or `RAYON_NUM_THREADS` asks for more workers than there are CPUs, so the workers time-share the cores, or when `RAYON_NUM_THREADS` is not a positive integer and was ignored (`0` means the default and raises nothing).
 - `flat_parameter` (warning): a theta has no effect on the objective at its initial value and was frozen there. Map it into the model or remove it.
@@ -950,24 +1091,30 @@ See the ferx-core [warnings page](https://ferx-nlme.org/ferx-core/warnings.html)
   tiny_warnings <- ferx_get_warnings(fit_tiny, as_df = TRUE)
   cat(head(strwrap(tiny_warnings$message[tiny_warnings$category == "init_not_representable"], 90), 3),
       sep = "\n")
-  data.frame(converged = fit_tiny$converged, ofv = fit_tiny$ofv,
-             stalled_at_init = fit_tiny$stalled_at_init)
-  unique(tiny_warnings$category[tiny_warnings$severity == "critical"])
+  fit_file_start <- ferx_fit(warf$model, warf$data, verbose = FALSE)
+  data.frame(TVKA_start = c(1e-12, 1.0),
+             converged = c(fit_tiny$converged, fit_file_start$converged),
+             ofv = c(fit_tiny$ofv, fit_file_start$ofv),
+             TVKA = c(fit_tiny$theta[["TVKA"]], fit_file_start$theta[["TVKA"]]))
   ```
 
   ```{r}
   #| label: check-init-not-representable
   #| include: false
-  # The item says this start raises the warning, that the fit never leaves it, that the
-  # objective there is at the divergence sentinel, and that the fit is reported unconverged
-  # with critical warnings.
-  stopifnot("init_not_representable" %in% tiny_warnings$category, !fit_tiny$converged,
-            "stalled_at_init" %in% tiny_warnings$category,
-            any(grepl("W_NONFINITE_OBJECTIVE", tiny_warnings$message, fixed = TRUE)),
-            fit_tiny$ofv > 1e20, any(tiny_warnings$severity == "critical"))
+  # The item says this start raises the warning, and that this fit recovers: it converges, with
+  # no critical warning, to the optimum the file's own start reaches.
+  stopifnot("init_not_representable" %in% tiny_warnings$category, isTRUE(fit_tiny$converged),
+            !any(tiny_warnings$severity == "critical"), isTRUE(fit_file_start$converged),
+            abs(fit_tiny$ofv - fit_file_start$ofv) < 1e-3,
+            isTRUE(all.equal(fit_tiny$theta, fit_file_start$theta, tolerance = 1e-4)))
   ```
 
-  Here the fit does not recover. With `TVKA` at `r format(fit_tiny$theta[["TVKA"]])` the objective is at the divergence sentinel (`W_NONFINITE_OBJECTIVE`), the optimizer never leaves the start, and the fit is reported unconverged with critical warnings. Whether a fit recovers from a moved start depends on the model and the data, and a substituted start can just as well send the optimizer to another basin while still reporting convergence. Declare the start at a value the parameter can take rather than relying on the repair.
+  Here the fit recovers: from the moved start it converges to the optimum the file's own start reaches, with no critical warning. Whether a fit recovers from a moved start depends on the model and the data, and a substituted start can just as well send the optimizer to another basin while still reporting convergence. Declare the start at a value the parameter can take rather than relying on the repair.
+
+  ::: {.callout-note}
+  ## Changed after ferx-r {{< var ferx_r_release >}}
+  In ferx-r {{< var ferx_r_release >}} this start does not recover: the fit stays where it started, with an objective of the order of 10^11^, and is reported unconverged, with critical `convergence` and `condition_number` warnings and a `stalled_at_init` warning.
+  :::
 - `parameter_at_runaway_guard` (warning or critical): a parameter is pinned at a hidden optimizer guard. `collapse` (warning) means remove or simplify it; `runaway` (critical) means reject the fit.
 - `importance_sampling` (warning): the effective sample size dropped to zero, or the proposal collapsed. Increase the samples or improve the proposal.
 - `vi_bad_basin` (critical): the final bound-quality check of a VI fit failed, and the fit is marked unconverged. Try new starting values, or start from another method.

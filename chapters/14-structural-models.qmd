@@ -387,24 +387,24 @@ head(distinct(fit_ot$sdtab, ID, KE, T_HALF, CMAX, AUC_72), 3)
 
 ### Which engine runs the right-hand side
 
-ferx compiles the right-hand side of `[odes]` to native code. A construct outside what the compiler translates, such as a block `if (…) { … }` statement or a `sqrt`, keeps the block on a slower bytecode interpreter instead. The results are the same; only the speed differs. `ferx_model_validate()` says so before a fit, and a fit reports it once as an informational `ode_rhs_route` entry in `ferx_get_warnings()`. A copy of `mm_oral` that writes `KM` as `sqrt(KM * KM)` in its elimination term shows the note; the bundled model, which has no `sqrt`, gets no entry:
+ferx compiles the right-hand side of `[odes]` to native code. A construct outside what the compiler translates, such as a block `if (…) { … }` statement or a `cos`, keeps the block on a slower bytecode interpreter instead. The results are the same; only the speed differs. `ferx_model_validate()` says so before a fit, and a fit reports it once as an informational `ode_rhs_route` entry in `ferx_get_warnings()`. A copy of `mm_oral` that multiplies `KM` by `cos(0 * central)`, which is 1, in its elimination term shows the note; the bundled model gets no entry:
 
 ```{r}
 #| label: ode-rhs-route
 rhs_dir <- file.path(tempdir(), "ferx-book-ode-rhs")
 dir.create(rhs_dir, showWarnings = FALSE)
-mm_sqrt <- file.path(rhs_dir, "mm_oral_sqrt.ferx")
-mm_sqrt_lines <- sub("VMAX * central / (KM + central)",
-                     "VMAX * central / (sqrt(KM * KM) + central)",
-                     readLines(mm$model), fixed = TRUE)
-stopifnot(any(grepl("sqrt(KM * KM)", mm_sqrt_lines, fixed = TRUE)))
-writeLines(mm_sqrt_lines, mm_sqrt)
-rhs_check <- ferx_model_validate(mm_sqrt)
+mm_cos <- file.path(rhs_dir, "mm_oral_cos.ferx")
+mm_cos_lines <- sub("VMAX * central / (KM + central)",
+                    "VMAX * central / (KM * cos(0 * central) + central)",
+                    readLines(mm$model), fixed = TRUE)
+stopifnot(any(grepl("cos(0 * central)", mm_cos_lines, fixed = TRUE)))
+writeLines(mm_cos_lines, mm_cos)
+rhs_check <- ferx_model_validate(mm_cos)
 rhs_check$diagnostics[, c("severity", "code")]
-fit_sqrt <- ferx_fit(mm_sqrt, mm$data, verbose = FALSE)
-sqrt_warnings <- ferx_get_warnings(fit_sqrt, as_df = TRUE)
-sqrt_warnings[sqrt_warnings$category == "ode_rhs_route", c("severity", "category")]
-c(interpreted = fit_sqrt$ofv, native = fit_mm$ofv)
+fit_cos <- ferx_fit(mm_cos, mm$data, verbose = FALSE)
+cos_warnings <- ferx_get_warnings(fit_cos, as_df = TRUE)
+cos_warnings[cos_warnings$category == "ode_rhs_route", c("severity", "category")]
+c(interpreted = fit_cos$ofv, native = fit_mm$ofv)
 "ode_rhs_route" %in% ferx_get_warnings(fit_mm, as_df = TRUE)$category
 ```
 
@@ -414,14 +414,14 @@ c(interpreted = fit_sqrt$ofv, native = fit_mm$ofv)
 # The prose: the note is raised once per fit, the results are the same as the native run's,
 # and the bundled model gets no entry.
 stopifnot(rhs_check$ok, "W_ODE_RHS_INTERPRETED" %in% rhs_check$diagnostics$code,
-          sum(sqrt_warnings$category == "ode_rhs_route") == 1,
-          all(sqrt_warnings$severity[sqrt_warnings$category == "ode_rhs_route"] == "info"),
-          fit_sqrt$converged, abs(fit_sqrt$ofv - fit_mm$ofv) < 1e-6,
-          isTRUE(all.equal(fit_sqrt$theta, fit_mm$theta, tolerance = 1e-6)),
+          sum(cos_warnings$category == "ode_rhs_route") == 1,
+          all(cos_warnings$severity[cos_warnings$category == "ode_rhs_route"] == "info"),
+          fit_cos$converged, abs(fit_cos$ofv - fit_mm$ofv) < 1e-6,
+          isTRUE(all.equal(fit_cos$theta, fit_mm$theta, tolerance = 1e-6)),
           !"ode_rhs_route" %in% ferx_get_warnings(fit_mm, as_df = TRUE)$category)
 ```
 
-The message names the construct and the statement it is in. To keep the block compiled, rewrite that construct: a block `if` as inline `if (cond) a else b`, which compiles, and a `sqrt` of individual parameters in `[individual_parameters]` ([which engine ran it](https://ferx-nlme.org/ferx-core/model-file/ode-models.html#rhs-route-note)).
+The message names the construct and the statement it is in. To keep the block compiled, rewrite that construct: a block `if` as inline `if (cond) a else b`, which compiles, and a function of individual parameters only, such as a `cos` of a theta, in `[individual_parameters]` ([which engine ran it](https://ferx-nlme.org/ferx-core/model-file/ode-models.html#rhs-route-note)).
 
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
@@ -435,7 +435,7 @@ The `ode_rhs_route` note is not in ferx-r {{< var ferx_r_release >}}.
 #| echo: false
 #| tbl-cap: "ODE solver settings."
 book_settings_table(c("ode_method", "ode_reltol", "ode_abstol", "ode_max_steps",
-                      "ode_stiff_abort_after", "ode_auto_switch"))
+                      "ode_stiff_abort_after", "ode_auto_switch", "ode_ofv_check"))
 ```
 
 The bundled ODE twins set very tight tolerances (`ode_reltol = 1e-10`, `ode_abstol = 1e-12`), so that they match the analytical models when integrated. Tolerances apply only when ferx integrates: a nonlinear system, or a linear one with a stepper named in `ode_method` (below). On the nonlinear `mm_oral`, looser tolerances are faster and change the OFV slightly:
@@ -465,6 +465,42 @@ do.call(rbind, lapply(names(tolerances), function(nm) {
 tol_gap <- abs(tolerance_runs$default$ofv - tolerance_runs$tight$ofv)
 stopifnot(tol_gap > 1e-4, tol_gap < 1, !isTRUE(tolerance_runs$default$ode_linear_exact))
 ```
+
+Whether an OFV is settled at the tolerance it was computed with is checked for you. After a FOCE, FOCEI, Gauss-Newton or Laplace fit of an ODE model (not a `[mixture]` model), ferx re-finds the EBEs and re-scores the objective at tenfold tighter tolerances and warns with `W_ODE_OFV_NOT_SETTLED` (category `ode_solver`) when it moves by more than 0.1. At `ode_reltol = 1e-4` the check passes silently on `mm_oral`; at `1e-2` it does not:
+
+```{r}
+#| label: ode-ofv-check
+ode_notes <- function(settings) {
+  # suppress the R warnings that report overriding the model file's settings
+  f <- suppressWarnings(ferx_fit(mm$model, mm$data, covariance = FALSE, settings = settings, verbose = FALSE))
+  w <- ferx_get_warnings(f, as_df = TRUE)
+  sub(":.*", "", w$message[w$category == "ode_solver"])
+}
+settle <- list(moderate = ode_notes(list(ode_reltol = 1e-4, ode_abstol = 1e-6)),
+               loose = ode_notes(list(ode_reltol = 1e-2, ode_abstol = 1e-3)),
+               unchecked = ode_notes(list(ode_reltol = 1e-4, ode_abstol = 1e-6, ode_ofv_check = FALSE)))
+settle
+```
+
+```{r}
+#| label: check-ode-ofv-check
+#| include: false
+# ... and "estimates and OFV are the same either way".
+settle_fit <- function(check) suppressWarnings(ferx_fit(mm$model, mm$data, covariance = FALSE, verbose = FALSE,
+  settings = list(ode_reltol = 1e-4, ode_abstol = 1e-6, ode_ofv_check = check)))
+checked_fit <- settle_fit(TRUE)
+unchecked_fit <- settle_fit(FALSE)
+stopifnot(!any(grepl("W_ODE_OFV", settle$moderate)), "W_ODE_OFV_NOT_SETTLED" %in% settle$loose,
+          "W_ODE_OFV_SETTLEMENT_UNCHECKED" %in% settle$unchecked,
+          checked_fit$ofv == unchecked_fit$ofv, identical(checked_fit$theta, unchecked_fit$theta))
+```
+
+The message gives both objectives. Tighten the tolerances before comparing models by such an OFV. `ode_ofv_check = FALSE` skips the check, which costs two inner-loop passes over the subjects (as much as an evaluation, or more on a stiff model), and the fit then says so with `W_ODE_OFV_SETTLEMENT_UNCHECKED`; estimates and OFV are the same either way.
+
+::: {.callout-important}
+## Needs ferx-r newer than {{< var ferx_r_release >}}
+The OFV settlement check, its two warnings and the `ode_ofv_check` setting are not in ferx-r {{< var ferx_r_release >}}.
+:::
 
 `ode_method` selects the stepper: explicit (`rk45`, `vern7`), stiff (`rosenbrock23`, `rodas4`, `rodas5p`) or `auto`, which takes the exact solution for a linear system and otherwise starts explicit and escalates when stiffness is detected. Naming a stepper makes ferx integrate even a linear system such as `warfarin_ode`, and `ode_method = "linear"` asks for the exact solution outright, which a nonlinear system refuses:
 
@@ -573,7 +609,7 @@ The ferx-core [initial conditions](https://ferx-nlme.org/ferx-core/model-file/in
 
 ### Warnings you may see here
 
-- `ode_solver` (warning or info): the ODE solver's health at the final estimates, for example steps clamped at the minimum step size, unfinished segments, or an `auto` escalation (as info). The message names the counts. Consider a stiff `ode_method` or looser tolerances. See [solver warnings](https://ferx-nlme.org/ferx-core/warnings.html#codes-solver).
+- `ode_solver` (warning or info): the ODE solver's health at the final estimates, for example steps clamped at the minimum step size, unfinished segments, an `auto` escalation (as info), or an OFV not settled at the fit's tolerance (above). The message names the counts. Consider a stiff `ode_method` or looser tolerances. See [solver warnings](https://ferx-nlme.org/ferx-core/warnings.html#codes-solver).
 - `ode_rhs_route` (info): the `[odes]` right-hand side runs on the interpreter rather than native code (above). The results are unaffected.
 
 ## Summary
