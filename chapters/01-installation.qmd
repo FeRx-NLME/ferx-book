@@ -206,7 +206,7 @@ If this prints `TRUE`, ferx is installed and working. @sec-complete-analysis wal
 
 ## Licenses {#sec-licenses}
 
-The package's own code (its R code, the Rust glue between R and the engine, and the bundled examples) is MIT-licensed. Its compiled library also links code under other licenses. ferx-core and ferx-tools are MIT. ferx-search, the model-search engine that `ferx_modelsearch()`, `ferx_covsearch()`, `ferx_amd()` and the other search tools of @sec-model-selection call into, is LGPL-3.0-or-later. NLopt, an optimizer library compiled in, is governed by LGPL-2.1-or-later. The installed package says which code is under which license in a file named `COPYRIGHTS`, with the license texts beside it:
+The package's own code (its R code, the Rust glue between R and the engine, its build scripts, documentation and bundled examples) is MIT-licensed. Its compiled library also links code that is built separately: ferx-core and ferx-tools, which are MIT too; ferx-search, the model-search engine that `ferx_modelsearch()`, `ferx_covsearch()`, `ferx_amd()` and the other search tools of @sec-model-selection call into, which is LGPL-3.0-or-later; and the optimizer library NLopt, which is governed by the LGPL because its Luksan routines are LGPL-2.1-or-later. The installed package says which code is under which license in a file named `COPYRIGHTS`, with the license texts beside it:
 
 ```{r}
 #| label: licenses
@@ -220,23 +220,31 @@ Open it with `file.show(system.file("COPYRIGHTS", package = "ferx"))`. The MIT l
 #| label: check-licenses
 #| include: false
 # The paragraphs above: package code MIT; ferx-core/ferx-tools MIT; ferx-search
-# LGPL-3.0-or-later; NLopt LGPL-2.1-or-later; COPYRIGHTS and the license texts installed.
+# LGPL-3.0-or-later and called by the search tools named; NLopt under the LGPL through
+# its LGPL-2.1-or-later Luksan routines; COPYRIGHTS and the three license texts installed.
 cr <- readLines(system.file("COPYRIGHTS", package = "ferx"))
+# One entry of the COPYRIGHTS list: from its first line to the next blank line.
+entry <- function(start) {
+  i <- grep(start, cr)[1]
+  blank <- grep("^\\s*$", cr)
+  paste(trimws(cr[i:(min(blank[blank > i]) - 1)]), collapse = " ")
+}
+has <- function(text, ...) all(vapply(c(...), grepl, logical(1), x = text, fixed = TRUE))
 stopifnot(
   startsWith(packageDescription("ferx")$License, "MIT"),
-  any(grepl("^\\s+ferx-core, ferx-tools\\s+MIT License", cr)),
-  any(grepl("^\\s+ferx-search\\s+GNU Lesser General Public License, version 3", cr)),
-  any(grepl("(LGPL-3.0-or-later)", cr, fixed = TRUE)),
-  any(grepl("ferx_modelsearch(), ferx_covsearch()", cr, fixed = TRUE)),
-  any(grepl("^\\s+NLopt", cr)), any(grepl("LGPL-2.1-or-later", cr, fixed = TRUE)),
-  any(grepl("modified ferx-search", cr, fixed = TRUE)),
-  all(nzchar(system.file("licenses", c("LGPL-3.0.txt", "GPL-3.0.txt", "LGPL-2.1.txt"), package = "ferx")))
+  has(entry("^\\s+ferx-core, ferx-tools\\s"), "MIT License"),
+  has(entry("^\\s+ferx-search\\s"), "(LGPL-3.0-or-later)",
+      "ferx_modelsearch()", "ferx_covsearch()", "ferx_amd()"),
+  has(entry("^\\s+NLopt"), "Luksan", "LGPL-2.1-or-later", "governed by the LGPL"),
+  has(paste(cr, collapse = " "), "modified ferx-search"),
+  file.exists(file.path(system.file("licenses", package = "ferx"),
+                        c("LGPL-3.0.txt", "GPL-3.0.txt", "LGPL-2.1.txt")))
 )
 ```
 
 ::: {.callout-note}
 ## Changed after ferx-r {{< var ferx_r_release >}}
-In ferx-r {{< var ferx_r_release >}} the model-search code was part of ferx-tools and MIT-licensed; those releases stay MIT. ferx-search and its LGPL-3.0-or-later license come with ferx-core 0.5.0, which the pinned build links. ferx-r {{< var ferx_r_release >}} ships no `COPYRIGHTS` file, so the second line above prints `FALSE` there, although it links the same NLopt version.
+In ferx-r {{< var ferx_r_release >}} the model-search code was part of ferx-tools 0.4.0, which is MIT-licensed; ferx-tools releases up to 0.4.0 stay MIT. ferx-search and its LGPL-3.0-or-later license come with ferx-core 0.5.0, which the pinned build links. ferx-r {{< var ferx_r_release >}} ships no `COPYRIGHTS` file, so the second line above prints `FALSE` there. Its compiled library links the same NLopt version, under the LGPL, although the package carries no notice for it.
 :::
 
 ::: {.callout-note}
