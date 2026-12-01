@@ -147,6 +147,62 @@ stopifnot(identical(ferx_get_warnings(fit, as_df = TRUE)[, c("severity", "catego
 In ferx-r {{< var ferx_r_release >}}, `ferx_load_fit()` reads the file with its own R reader, and the loaded fit lacks several fields of the fresh one, among them `individual_estimates` and `warnings_structured`; `ferx_get_warnings()` classifies the loaded fit's warning text again instead. Keep what you need from those fields in your own tables, or save the R object as well, with `saveRDS()`.
 :::
 
+### A fit is read-only, and what you add is saved
+
+A fit's fields are a view of its `.fitrx` bytes (`fit$bundle`), so an edit could never reach the saved file. Assigning to a field is therefore an error, of class `ferx_fit_read_only_error`, whether through `$<-`, `[[<-` or `[<-`. A changed fit comes from the step that makes one, such as `ferx_covariance()`, `ferx_sir()` or a new `ferx_fit()`:
+
+```{r}
+#| label: read-only
+edit_attempt <- tryCatch(fit$theta[1] <- 1, error = function(e) e)
+class(edit_attempt)
+cat(strwrap(conditionMessage(edit_attempt), 90), sep = "\n")
+```
+
+A new name is yours to set. Plain data (vectors, lists, data frames, factors, matrices, tables, dates and times) is written into the bundle by `ferx_save_fit()`, restored by `ferx_load_fit()`, and carried by `ferx_covariance()`, `ferx_sir()` and `ferx_calc_npde()` to the fit they return. Anything else, such as a function, is left out of the save with a `ferx_fit_user_field_dropped_warning`:
+
+```{r}
+#| label: user-fields
+annotated <- fit
+annotated$notes <- "reviewed: GOF acceptable, VPC pending"
+annotated$review <- data.frame(item = c("GOF", "VPC"), done = c(TRUE, FALSE))
+annotated$helper <- function(x) x
+saved <- withCallingHandlers(
+  ferx_save_fit(annotated, output = file.path(run_dir, "run1_annotated")),
+  ferx_fit_user_field_dropped_warning = function(w) {
+    message("dropped: ", conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+reloaded <- ferx_load_fit(file.path(run_dir, "run1_annotated"))
+reloaded$notes
+reloaded$review
+is.null(reloaded$helper)
+```
+
+```{r}
+#| label: check-user-fields
+#| include: false
+# The prose: assignment to a field fails with the read-only class through each of the three
+# methods; plain data you add survives the round trip and ferx_covariance(); a function is
+# dropped with its warning class.
+read_only <- function(expr) inherits(tryCatch({ expr; NULL }, error = function(e) e), "ferx_fit_read_only_error")
+probe <- fit
+stopifnot(inherits(edit_attempt, "ferx_fit_read_only_error"),
+          read_only(probe[["sdtab"]] <- NULL), read_only(probe["omega"] <- list(1)),
+          identical(reloaded$notes, annotated$notes), isTRUE(all.equal(reloaded$review, annotated$review)),
+          is.null(reloaded$helper),
+          identical(ferx_covariance(annotated)$notes, annotated$notes))
+dropped <- tryCatch(ferx_save_fit(annotated, output = file.path(run_dir, "run1_probe")),
+                    ferx_fit_user_field_dropped_warning = function(w) TRUE)
+stopifnot(isTRUE(dropped))
+```
+
+Two fields stay assignable: `fit$model_path` and `fit$data_path`, which say where the files are now, for example after a project was moved. `ferx_save_fit()` refuses, with a `ferx_fit_edited_error`, a fit whose fields were changed around these guards (with `unclass()`, say).
+
+::: {.callout-important}
+## Needs ferx-r newer than {{< var ferx_r_release >}}
+Read-only fits (the methods `$<-.ferx_fit`, `[[<-.ferx_fit` and `[<-.ferx_fit`) and saving the fields you add are not in ferx-r {{< var ferx_r_release >}}: there a fit is an ordinary list whose fields can be assigned to.
+:::
+
 ## Recording provenance
 
 A fit records where it came from:

@@ -195,6 +195,10 @@ cov <- merge(features, homes, by = c("kind", "name", "parent"), all.x = TRUE)
 cov$home[is.na(cov$home)] <- ""
 
 esc <- function(x) gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", x)
+# A word boundary only where the name starts or ends with a word character: `\b$<-\b` can never
+# match, so the S3 replacement methods ($<-, [<-, [[<-) were uncoverable.
+wb <- function(x) paste0(if (grepl("^\\w", x, perl = TRUE)) "\\b" else "", esc(x),
+                         if (grepl("\\w$", x, perl = TRUE)) "\\b" else "")
 covered <- function(kind, name, parent, detail, home) {
   if (!nzchar(home)) return(NA)
   hf <- if (home == "index") "index.qmd" else file.path("chapters", paste0(home, ".qmd"))
@@ -206,7 +210,7 @@ covered <- function(kind, name, parent, detail, home) {
     export      = has(paste0("\\b", esc(name), "\\(")),
     # arguments and settings must be named explicitly: `name` or name = value
     argument    = has(paste0("\\b", esc(parent), "\\b")) && has(paste0("(`", esc(name), "`|\\b", esc(name), "\\s*=)")),
-    s3method    = has(paste0("\\b", esc(parent), "\\b")) && has(paste0("\\b", esc(detail), "\\b")),
+    s3method    = has(wb(parent)) && has(wb(detail)),
     example     = has(paste0('ferx_example\\("', esc(name), '"\\)')),
     searchfile  = has(paste0('ferx_example\\("', esc(name), '"\\)')) && has("\\$search\\b"),
     # settings: `key`, key = value, or "key" (book_settings_table(c("key", ...)))
