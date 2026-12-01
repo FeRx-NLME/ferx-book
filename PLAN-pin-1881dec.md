@@ -145,7 +145,7 @@ confirm.
     `REP`/`ARM`, `round_to`, `dose_knowledge`, `decision_covariates`.
 12. **ch25:** `[eta_shape]` (experimental; inline `boxcox()` on a temp copy of a bundled
     model); re-test the line 504 callout.
-13. **ch01/ch09/index:** license facts at the new pin (after #74).
+13. **ch01/ch09/index:** license facts at the new pin (done on branch `content/pin-1881dec-licenses`: ch01 `#sec-licenses` with `check-licenses` and a "Changed after" callout; one ch09 sentence; the preface switches on its own once #74 merges).
 14. **Close:** version callouts for all 82 rows, `audit.R --strict` green, full render,
     PLAN.md pin-bump entry and Step 7 updates, merge the integration branch into `main`.
 
