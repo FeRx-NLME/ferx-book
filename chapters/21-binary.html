@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="quarto-1.11.9">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-<title>Binary endpoints – FeRx NLME - R package (ferx)</title>
+<title>Binary, count and Markov endpoints – FeRx NLME - R package (ferx)</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -81,9 +81,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-62b633921dd11b6f4f90199e75d354ed.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-91aeac83af7f3dd64b4578c865ee2ca9.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-16793d1ab759f3b140b74214d70ff079.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-91aeac83af7f3dd64b4578c865ee2ca9.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+<link href="../site_libs/bootstrap/bootstrap-ac1011fb58b6fe6ad65f679da3d86507.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-8870c07c9d5651d2dea7ccb0225d87f6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-ac1011fb58b6fe6ad65f679da3d86507.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
   "collapse-after": 3,
@@ -352,7 +352,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/20-pkpd.html">Scenarios: endpoints beyond PK</a></li><li class="breadcrumb-item"><a href="../chapters/21-binary.html"><span class="chapter-title">Binary endpoints</span></a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/20-pkpd.html">Scenarios: endpoints beyond PK</a></li><li class="breadcrumb-item"><a href="../chapters/21-binary.html"><span class="chapter-title">Binary, count and Markov endpoints</span></a></li></ol></nav>
         <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
     </div>
@@ -518,7 +518,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/21-binary.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">Binary endpoints</span></a>
+  <a href="../chapters/21-binary.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">Binary, count and Markov endpoints</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -601,13 +601,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#binary-endpoints-with-a-pk-model" id="toc-binary-endpoints-with-a-pk-model" class="nav-link" data-scroll-target="#binary-endpoints-with-a-pk-model">Binary endpoints with a PK model</a></li>
   </ul>
 </li>
+  <li><a href="#count-endpoints" id="toc-count-endpoints" class="nav-link" data-scroll-target="#count-endpoints">Count endpoints</a></li>
+  <li><a href="#markov-models-of-state-transitions" id="toc-markov-models-of-state-transitions" class="nav-link" data-scroll-target="#markov-models-of-state-transitions">Markov models of state transitions</a></li>
   <li><a href="#pitfalls" id="toc-pitfalls" class="nav-link" data-scroll-target="#pitfalls">Pitfalls</a></li>
   <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
   </ul><div class="toc-actions"><ul><li><a href="https://github.com/FeRx-NLME/ferx-book/edit/main/chapters/21-binary.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/FeRx-NLME/ferx-book/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/20-pkpd.html">Scenarios: endpoints beyond PK</a></li><li class="breadcrumb-item"><a href="../chapters/21-binary.html"><span class="chapter-title">Binary endpoints</span></a></li></ol></nav><div class="quarto-title">
-<h1 class="title"><span id="sec-binary" class="quarto-section-identifier"><span class="chapter-title">Binary endpoints</span></span></h1>
+<main class="content" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/20-pkpd.html">Scenarios: endpoints beyond PK</a></li><li class="breadcrumb-item"><a href="../chapters/21-binary.html"><span class="chapter-title">Binary, count and Markov endpoints</span></a></li></ol></nav><div class="quarto-title">
+<h1 class="title"><span id="sec-binary" class="quarto-section-identifier"><span class="chapter-title">Binary, count and Markov endpoints</span></span></h1>
 </div>
 
 
@@ -622,7 +624,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 </header><section id="where-you-are" class="level2"><h2 class="anchored" data-anchor-id="where-you-are">Where you are</h2>
-<p>Some endpoints are yes/no outcomes: a response, an adverse event, a seizure-free day. ferx models them with a <code>[binary_model]</code> block: the log-odds of the outcome is an expression of parameters, random effects, covariates and time, and the likelihood is Bernoulli. This chapter fits the bundled logistic example, checks it against ordinary logistic regression in R, adds a random effect, and checks the model by simulation.</p>
+<p>Some endpoints are yes/no outcomes: a response, an adverse event, a seizure-free day. ferx models them with a <code>[binary_model]</code> block: the log-odds of the outcome is an expression of parameters, random effects, covariates and time, and the likelihood is Bernoulli. This chapter fits the bundled logistic example, checks it against ordinary logistic regression in R, adds a random effect, and checks the model by simulation. Two other discrete endpoints follow: counts (<code>[count_model]</code>, Poisson or negative binomial) and transitions between observed states (<code>[markov_model]</code>, in continuous or discrete time).</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -633,7 +635,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Binary endpoints are the first of ferx-core’s categorical endpoints. Ordinal and count endpoints are planned, not available. See the ferx-core <a href="https://ferx-nlme.org/ferx-core/model-file/categorical.html">categorical endpoints</a> page.</p>
+<p>Binary endpoints are the first of ferx-core’s categorical endpoints; an ordinal (proportional-odds) endpoint is planned, not available. See the ferx-core <a href="https://ferx-nlme.org/ferx-core/model-file/categorical.html">categorical endpoints</a> page. Poisson and negative-binomial counts have their own block, <code>[count_model]</code> (<a href="https://ferx-nlme.org/ferx-core/model-file/count.html">count endpoints</a>), which fits from R at the pinned build.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Needs ferx-r newer than 0.4.0
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Count endpoints (the <code>count_model</code> block), fitting a <code>[markov_model]</code> from R (ferx-r 0.4.0 refuses it with <code>E_BLOCK_FEATURE_DISABLED</code>), and the bundled examples <code>count_poisson</code>, <code>count_negbin</code>, <code>ctmm_2state</code> and <code>dtmm_2state</code> need the pinned build.</p>
 </div>
 </div>
 </section><section id="the-data" class="level2"><h2 class="anchored" data-anchor-id="the-data">The data</h2>
@@ -779,10 +794,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="va">fit_ri</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">ri_model</span>, <span class="va">binary</span><span class="op">$</span><span class="va">data</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">fit_ri</span><span class="op">$</span><span class="va">estimates</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"estimate"</span>, <span class="st">"rse_pct"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;         estimate   rse_pct</span></span>
-<span><span class="co">#&gt; TH0   -0.8509749  35.56449</span></span>
-<span><span class="co">#&gt; THX    0.9510849  26.85809</span></span>
-<span><span class="co">#&gt; THT    0.9005550  26.02466</span></span>
-<span><span class="co">#&gt; ETA_I  0.4085749 116.99927</span></span>
+<span><span class="co">#&gt; TH0   -0.8509746  35.56450</span></span>
+<span><span class="co">#&gt; THX    0.9510848  26.85809</span></span>
+<span><span class="co">#&gt; THT    0.9005548  26.02467</span></span>
+<span><span class="co">#&gt; ETA_I  0.4085745 116.99934</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>without_random_effect <span class="op">=</span> <span class="va">fit_binary</span><span class="op">$</span><span class="va">ofv</span>, with_random_effect <span class="op">=</span> <span class="va">fit_ri</span><span class="op">$</span><span class="va">ofv</span><span class="op">)</span></span>
 <span><span class="co">#&gt; without_random_effect    with_random_effect </span></span>
 <span><span class="co">#&gt;              213.5955              212.4831</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -801,17 +816,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">saem_runs</span></span>
 <span><span class="co">#&gt;       run      ofv        TH0       THX       THT     ETA_I max_rse_pct</span></span>
-<span><span class="co">#&gt; 1 default 213.1220 -0.9681352 0.8656818 0.8919040 0.3925631    148.6358</span></span>
-<span><span class="co">#&gt; 2  seed_1 212.9744 -0.8787984 1.1341839 0.9178840 0.5455427    121.5182</span></span>
-<span><span class="co">#&gt; 3  seed_2 212.8987 -0.7755922 1.0526434 0.9130979 0.4591309    143.9428</span></span>
-<span><span class="co">#&gt; 4  seed_3 212.6514 -0.8211046 0.9887881 0.9259911 0.5553597    106.4746</span></span>
+<span><span class="co">#&gt; 1 default 193.8365 -0.8613311 1.0789001 0.8817311 0.4687223    135.4757</span></span>
+<span><span class="co">#&gt; 2  seed_1 197.2412 -0.7824357 1.2353409 0.8902086 0.5006352    170.9240</span></span>
+<span><span class="co">#&gt; 3  seed_2 191.7187 -0.8852051 0.9662671 0.8846823 0.4451533    129.5207</span></span>
+<span><span class="co">#&gt; 4  seed_3 195.0475 -0.7471307 1.0754236 0.9168410 0.4863120    140.2833</span></span>
 <span><span class="co">#&gt;   covariance_regularized</span></span>
 <span><span class="co">#&gt; 1                  FALSE</span></span>
 <span><span class="co">#&gt; 2                  FALSE</span></span>
 <span><span class="co">#&gt; 3                  FALSE</span></span>
 <span><span class="co">#&gt; 4                  FALSE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>No run needs a regularized covariance step, and the runs stop at different points: the variance of the random intercept ranges from 0.39 to 0.56 between seeds (FOCEI: 0.41), and the covariate effect <code>THX</code> from 0.87 to 1.13. On a likelihood this flat, the seed decides where the run stops.</p>
+<p>No run needs a regularized covariance step, and the runs stop at different points: the variance of the random intercept ranges from 0.45 to 0.5 between seeds (FOCEI: 0.41), and the covariate effect <code>THX</code> from 0.97 to 1.24. On a likelihood this flat, the seed decides where the run stops.</p>
 <p>Set the seed for SAEM fits, and compare a few seeds when a variance is weakly identified (<a href="06-estimation-methods.html" class="quarto-xref"><span>Estimation methods and controlling the fit</span></a>).</p>
 </section><section id="checking-the-model-by-simulation" class="level3"><h3 class="anchored" data-anchor-id="checking-the-model-by-simulation">Checking the model by simulation</h3>
 <p><code><a href="https://ferx-nlme.org/reference/ferx_simulate.html">ferx_simulate()</a></code> draws a new 0/1 outcome for each observation record from the fitted probability. Comparing the observed fraction of ones with the simulated fractions is the binary counterpart of a visual predictive check (<a href="08-vpc.html" class="quarto-xref"><span>Simulation-based evaluation: VPC</span></a>). Here it is split by time and by the sign of <code>X</code>:</p>
@@ -846,13 +861,162 @@ Figure&nbsp;21.1: Observed fraction of ones (points) and the 90% interval of 500
 </div>
 </div>
 </section><section id="binary-endpoints-with-a-pk-model" class="level3"><h3 class="anchored" data-anchor-id="binary-endpoints-with-a-pk-model">Binary endpoints with a PK model</h3>
-<p><code>logit</code> can use individual parameters from <code>[individual_parameters]</code>, so a binary endpoint can be combined with other model parts. No bundled example links a binary outcome to a PK model; see the ferx-core <a href="https://ferx-nlme.org/ferx-core/model-file/categorical.html">categorical endpoints</a> page for the namespace <code>logit</code> can read. The related <code>[markov_model]</code> block for transitions between states is listed in <a href="26-reference.html" class="quarto-xref"><span>Function, option and example index</span></a>.</p>
-</section></section><section id="pitfalls" class="level2"><h2 class="anchored" data-anchor-id="pitfalls">Pitfalls</h2>
+<p><code>logit</code> can use individual parameters from <code>[individual_parameters]</code>, so a binary endpoint can be combined with other model parts. No bundled example links a binary outcome to a PK model; see the ferx-core <a href="https://ferx-nlme.org/ferx-core/model-file/categorical.html">categorical endpoints</a> page for the namespace <code>logit</code> can read. The related <code>[markov_model]</code> block models transitions between observed states (below).</p>
+</section></section><section id="count-endpoints" class="level2"><h2 class="anchored" data-anchor-id="count-endpoints">Count endpoints</h2>
+<p>A count, such as seizures per week or lesions per scan, is a non-negative integer. <code>[count_model]</code> scores it with a Poisson or negative-binomial distribution whose mean <code>λ</code> is any expression of parameters, random effects and covariates, written on the log scale as <code>log_lambda</code>. <code>count_poisson</code> has 60 subjects with six weekly counts each; <code>WT</code> varies between subjects, and <code>TRT</code> is 0 on a subject’s first three records and 1 on the last three. The data were simulated with <code>BASE</code> = 4, <code>BETA</code> = 0.8, <code>GAM</code> = −0.5 and a random-intercept variance of 0.25 (the generating script is in the examples folder, <code>count/simulate_dataset.R</code>):</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"count_poisson"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_model_get_section.html">ferx_model_get_section</a></span><span class="op">(</span><span class="va">counts</span><span class="op">$</span><span class="va">model</span>, <span class="st">"count_model"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # [count_model]</span></span>
+<span><span class="co">#&gt;   cmt        = 1</span></span>
+<span><span class="co">#&gt;   type       = poisson</span></span>
+<span><span class="co">#&gt;   log_lambda = log(BASE) + BETA * (WT / 70 - 1) + GAM * TRT + ETA_C</span></span>
+<span><span class="va">count_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html">read.csv</a></span><span class="op">(</span><span class="va">counts</span><span class="op">$</span><span class="va">data</span>, na.strings <span class="op">=</span> <span class="st">"."</span><span class="op">)</span></span>
+<span><span class="va">count_data</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">TRT</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarise</a></span><span class="op">(</span>records <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>, mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">DV</span><span class="op">)</span>, variance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html">var</a></span><span class="op">(</span><span class="va">DV</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 2 × 4</span></span>
+<span><span class="co">#&gt;     TRT records  mean variance</span></span>
+<span><span class="co">#&gt;   &lt;int&gt;   &lt;int&gt; &lt;dbl&gt;    &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1     0     180  4.99    10.3 </span></span>
+<span><span class="co">#&gt; 2     1     180  3.28     7.17</span></span>
+<span><span class="va">fit_pois</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">counts</span><span class="op">$</span><span class="va">model</span>, <span class="va">counts</span><span class="op">$</span><span class="va">data</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>converged <span class="op">=</span> <span class="va">fit_pois</span><span class="op">$</span><span class="va">converged</span>, covariance <span class="op">=</span> <span class="va">fit_pois</span><span class="op">$</span><span class="va">covariance_status</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  converged covariance </span></span>
+<span><span class="co">#&gt;     "TRUE" "computed"</span></span>
+<span><span class="va">fit_pois</span><span class="op">$</span><span class="va">estimates</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"estimate"</span>, <span class="st">"se"</span>, <span class="st">"rse_pct"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;         estimate         se   rse_pct</span></span>
+<span><span class="co">#&gt; BASE   3.9603549 0.32690396  8.254411</span></span>
+<span><span class="co">#&gt; BETA   0.6790427 0.23552990 34.685578</span></span>
+<span><span class="co">#&gt; GAM   -0.4183540 0.05296823 12.661101</span></span>
+<span><span class="co">#&gt; ETA_C  0.2694346 0.06045519 22.437798</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>rate_ratio_treated <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html">exp</a></span><span class="op">(</span><span class="va">fit_pois</span><span class="op">$</span><span class="va">theta</span><span class="op">[[</span><span class="st">"GAM"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; rate_ratio_treated </span></span>
+<span><span class="co">#&gt;          0.6581292</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The variance of the counts is above their mean, as the random intercept adds between-subject variability to the Poisson’s. Every estimate is within two standard errors of the value the data were simulated with, and treated records have 34% fewer events. The model file fits with <code>method = laplace</code>. <code><a href="https://ferx-nlme.org/reference/ferx_simulate.html">ferx_simulate()</a></code> draws integer counts from the fitted means:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">count_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_simulate.html">ferx_simulate</a></span><span class="op">(</span><span class="va">counts</span><span class="op">$</span><span class="va">model</span>, <span class="va">counts</span><span class="op">$</span><span class="va">data</span>, n_sim <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span>, fit <span class="op">=</span> <span class="va">fit_pois</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="va">count_sim</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   DRAW SIM ID TIME CMT    IPRED DV_SIM OBSERVED</span></span>
+<span><span class="co">#&gt; 1    1   1  1    0   1 9.688272     10       NA</span></span>
+<span><span class="co">#&gt; 2    1   1  1    7   1 9.688272      9       NA</span></span>
+<span><span class="co">#&gt; 3    1   1  1   14   1 9.688272      9       NA</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.html">all</a></span><span class="op">(</span><span class="va">count_sim</span><span class="op">$</span><span class="va">DV_SIM</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">count_sim</span><span class="op">$</span><span class="va">DV_SIM</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>count_negbin</code> is the same design simulated with extra-Poisson variability. The negative binomial adds a dispersion parameter <code>r</code>, the <code>R</code> theta here, and has variance <code>λ + λ²/r</code>. The Poisson model fitted to the same overdispersed data has a much higher OFV for one parameter fewer:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">negbin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"count_negbin"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_model_get_section.html">ferx_model_get_section</a></span><span class="op">(</span><span class="va">negbin</span><span class="op">$</span><span class="va">model</span>, <span class="st">"count_model"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # [count_model]</span></span>
+<span><span class="co">#&gt;   cmt        = 1</span></span>
+<span><span class="co">#&gt;   type       = negbin</span></span>
+<span><span class="co">#&gt;   log_lambda = log(BASE) + BETA * (WT / 70 - 1) + GAM * TRT + ETA_C</span></span>
+<span><span class="co">#&gt;   r          = R</span></span>
+<span><span class="va">fit_nb</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">negbin</span><span class="op">$</span><span class="va">model</span>, <span class="va">negbin</span><span class="op">$</span><span class="va">data</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">fit_nb</span><span class="op">$</span><span class="va">estimates</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"estimate"</span>, <span class="st">"se"</span>, <span class="st">"rse_pct"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;         estimate         se   rse_pct</span></span>
+<span><span class="co">#&gt; BASE   4.3630335 0.39245955  8.995107</span></span>
+<span><span class="co">#&gt; BETA   0.3034675 0.24320726 80.142776</span></span>
+<span><span class="co">#&gt; GAM   -0.6300466 0.09029572 14.331593</span></span>
+<span><span class="co">#&gt; R      2.5339854 0.37614898 14.844166</span></span>
+<span><span class="co">#&gt; ETA_C  0.2123575 0.06064030 28.555761</span></span>
+<span><span class="va">fit_pois_on_nb</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">counts</span><span class="op">$</span><span class="va">model</span>, <span class="va">negbin</span><span class="op">$</span><span class="va">data</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>poisson <span class="op">=</span> <span class="va">fit_pois_on_nb</span><span class="op">$</span><span class="va">ofv</span>, negative_binomial <span class="op">=</span> <span class="va">fit_nb</span><span class="op">$</span><span class="va">ofv</span><span class="op">)</span></span>
+<span><span class="co">#&gt;           poisson negative_binomial </span></span>
+<span><span class="co">#&gt;          1874.782          1697.356</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The OFVs differ by 177 units. One dataset of 60 subjects determines the weight effect <code>BETA</code> poorly under the negative binomial, with a relative standard error of 80%: that the estimate sits about two standard errors from the simulated 0.8 says no more than that. See the ferx-core <a href="https://ferx-nlme.org/ferx-core/model-file/count.html">count endpoints</a> page for the block.</p>
+</section><section id="markov-models-of-state-transitions" class="level2"><h2 class="anchored" data-anchor-id="markov-models-of-state-transitions">Markov models of state transitions</h2>
+<p>A <code>[markov_model]</code> endpoint is an observed state, such as awake or asleep, that moves between a fixed set of states. Each <code>transition</code> line gives the rate (continuous time, <code>type = ctmm</code>) or the one-step probability (discrete time, <code>type = dtmm</code>) of moving from one state to another; ferx fills in the rest.</p>
+<p><code>ctmm_2state</code> observes 60 subjects in state <code>awake</code> (0) or <code>asleep</code> (1) at irregular times, simulated with intensities of 0.5 per hour from awake to asleep and 0.3 back. The model estimates the two intensities on the log scale and scores each pair of consecutive observations with the transition probabilities over the time between them:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">ctmm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"ctmm_2state"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_model_get_section.html">ferx_model_get_section</a></span><span class="op">(</span><span class="va">ctmm</span><span class="op">$</span><span class="va">model</span>, <span class="st">"markov_model"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # [markov_model]</span></span>
+<span><span class="co">#&gt;   type   = ctmm</span></span>
+<span><span class="co">#&gt;   cmt    = 5</span></span>
+<span><span class="co">#&gt;   states = [awake=0, asleep=1]</span></span>
+<span><span class="co">#&gt;   transition awake  -&gt; asleep = exp(LQ01)</span></span>
+<span><span class="co">#&gt;   transition asleep -&gt; awake  = exp(LQ10)</span></span>
+<span><span class="va">fit_ctmm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">ctmm</span><span class="op">$</span><span class="va">model</span>, <span class="va">ctmm</span><span class="op">$</span><span class="va">data</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>converged <span class="op">=</span> <span class="va">fit_ctmm</span><span class="op">$</span><span class="va">converged</span>, covariance <span class="op">=</span> <span class="va">fit_ctmm</span><span class="op">$</span><span class="va">covariance_status</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  converged covariance </span></span>
+<span><span class="co">#&gt;     "TRUE" "computed"</span></span>
+<span><span class="va">fit_ctmm</span><span class="op">$</span><span class="va">estimates</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"estimate"</span>, <span class="st">"se"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;        estimate        se</span></span>
+<span><span class="co">#&gt; LQ01 -0.5389986 0.1371474</span></span>
+<span><span class="co">#&gt; LQ10 -1.2150421 0.1444204</span></span>
+<span><span class="va">q</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html">exp</a></span><span class="op">(</span><span class="va">fit_ctmm</span><span class="op">$</span><span class="va">theta</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>q_awake_to_asleep <span class="op">=</span> <span class="va">q</span><span class="op">[[</span><span class="st">"LQ01"</span><span class="op">]</span><span class="op">]</span>, q_asleep_to_awake <span class="op">=</span> <span class="va">q</span><span class="op">[[</span><span class="st">"LQ10"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>  mean_hours_awake <span class="op">=</span> <span class="fl">1</span> <span class="op">/</span> <span class="va">q</span><span class="op">[[</span><span class="st">"LQ01"</span><span class="op">]</span><span class="op">]</span>, mean_hours_asleep <span class="op">=</span> <span class="fl">1</span> <span class="op">/</span> <span class="va">q</span><span class="op">[[</span><span class="st">"LQ10"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>  share_asleep <span class="op">=</span> <span class="va">q</span><span class="op">[[</span><span class="st">"LQ01"</span><span class="op">]</span><span class="op">]</span> <span class="op">/</span> <span class="op">(</span><span class="va">q</span><span class="op">[[</span><span class="st">"LQ01"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="va">q</span><span class="op">[[</span><span class="st">"LQ10"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; q_awake_to_asleep q_asleep_to_awake  mean_hours_awake mean_hours_asleep </span></span>
+<span><span class="co">#&gt;         0.5833321         0.2966975         1.7142893         3.3704360 </span></span>
+<span><span class="co">#&gt;      share_asleep </span></span>
+<span><span class="co">#&gt;         0.6628551</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Both log intensities are within two standard errors of the simulation values. With two states, each has a single exit, so the reciprocal of its intensity is the mean time spent in it before leaving, and <code>q01 / (q01 + q10)</code> is the long-run share of time asleep.</p>
+<p><code>dtmm_2state</code> has the same two states, recorded at fixed steps: each record’s state depends on the state at the subject’s previous record, whatever the time between them. A <code>DOSE</code> column (0, 1 or 2) shifts the log-odds of falling asleep, and each transition has a random effect. The data were simulated with <code>A_AS</code> = −1.0, <code>B_DOSE</code> = 0.6 and <code>A_SA</code> = −0.7:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">dtmm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"dtmm_2state"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_model_get_section.html">ferx_model_get_section</a></span><span class="op">(</span><span class="va">dtmm</span><span class="op">$</span><span class="va">model</span>, <span class="st">"markov_model"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # [markov_model]</span></span>
+<span><span class="co">#&gt;   type   = dtmm</span></span>
+<span><span class="co">#&gt;   cmt    = 5</span></span>
+<span><span class="co">#&gt;   states = [awake=0, asleep=1]</span></span>
+<span><span class="co">#&gt;   transition awake  -&gt; asleep = inv_logit(A_AS + B_DOSE * DOSE + ETA_AS)</span></span>
+<span><span class="co">#&gt;   transition asleep -&gt; awake  = inv_logit(A_SA + ETA_SA)</span></span>
+<span><span class="va">fit_dtmm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">dtmm</span><span class="op">$</span><span class="va">model</span>, <span class="va">dtmm</span><span class="op">$</span><span class="va">data</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">fit_dtmm</span><span class="op">$</span><span class="va">estimates</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"estimate"</span>, <span class="st">"se"</span>, <span class="st">"rse_pct"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;           estimate        se   rse_pct</span></span>
+<span><span class="co">#&gt; A_AS   -1.01046438 0.1923992  19.04068</span></span>
+<span><span class="co">#&gt; B_DOSE  0.91047492 0.1643836  18.05471</span></span>
+<span><span class="co">#&gt; A_SA   -0.65461429 0.1079820  16.49552</span></span>
+<span><span class="co">#&gt; ETA_AS  0.18554136 0.1798855  96.95171</span></span>
+<span><span class="co">#&gt; ETA_SA  0.09285694 0.1263406 136.05943</span></span>
+<span><span class="va">fit_dtmm</span><span class="op">$</span><span class="va">shrinkage_eta</span></span>
+<span><span class="co">#&gt;    ETA_AS    ETA_SA </span></span>
+<span><span class="co">#&gt; 0.5646013 0.6344201</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html">data.frame</a></span><span class="op">(</span>DOSE <span class="op">=</span> <span class="fl">0</span><span class="op">:</span><span class="fl">2</span>,</span>
+<span>           p_fall_asleep <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html">plogis</a></span><span class="op">(</span><span class="va">fit_dtmm</span><span class="op">$</span><span class="va">theta</span><span class="op">[[</span><span class="st">"A_AS"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="va">fit_dtmm</span><span class="op">$</span><span class="va">theta</span><span class="op">[[</span><span class="st">"B_DOSE"</span><span class="op">]</span><span class="op">]</span> <span class="op">*</span> <span class="fl">0</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span>,</span>
+<span>           p_wake <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html">plogis</a></span><span class="op">(</span><span class="va">fit_dtmm</span><span class="op">$</span><span class="va">theta</span><span class="op">[[</span><span class="st">"A_SA"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   DOSE p_fall_asleep    p_wake</span></span>
+<span><span class="co">#&gt; 1    0     0.2668890 0.3419505</span></span>
+<span><span class="co">#&gt; 2    1     0.4750234 0.3419505</span></span>
+<span><span class="co">#&gt; 3    2     0.6922129 0.3419505</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The dose effect is positive and well determined: each dose step raises the probability of falling asleep at the next record. The two random-effect variances are not: both shrinkages are above 50%, so 12 to 16 observed states per subject say little about each subject’s own transition probabilities. See the ferx-core <a href="https://ferx-nlme.org/ferx-core/model-file/markov-model.html">Markov models</a> page for both types, including drug-driven intensities.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>At this build: no simulation, no <code>sdtab</code> rows, and a stray warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Neither Markov type can be simulated or predicted yet: <code><a href="https://ferx-nlme.org/reference/ferx_simulate.html">ferx_simulate()</a></code> and <code><a href="https://ferx-nlme.org/reference/ferx_predict.html">ferx_predict()</a></code> stop with <code>E_CTMM_UNSUPPORTED</code>, and <code>fit$sdtab</code> has no rows for a Markov endpoint (continuous time: <a href="https://github.com/FeRx-NLME/ferx-core/issues/820">ferx-core #820</a>, simulation, prediction and <code>sdtab</code> rows; discrete time: <a href="https://github.com/FeRx-NLME/ferx-core/issues/3319">ferx-core #3319</a> for simulation and prediction and <a href="https://github.com/FeRx-NLME/ferx-core/issues/3230">#3230</a> for its per-record diagnostics), so there is no simulation-based check of these models from R. The discrete-time fit also warns <code>W_DEGENERATE_CL_V</code> about a clearance or volume it does not have (<a href="https://github.com/FeRx-NLME/ferx-core/issues/3230">ferx-core #3230</a>); the warning can be ignored on a model without PK:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">markov_sim</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html">tryCatch</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_simulate.html">ferx_simulate</a></span><span class="op">(</span><span class="va">ctmm</span><span class="op">$</span><span class="va">model</span>, <span class="va">ctmm</span><span class="op">$</span><span class="va">data</span>, n_sim <span class="op">=</span> <span class="fl">1</span>, seed <span class="op">=</span> <span class="fl">1</span>, fit <span class="op">=</span> <span class="va">fit_ctmm</span><span class="op">)</span>,</span>
+<span>                       error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="va">e</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/regmatches.html">regmatches</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/conditions.html">conditionMessage</a></span><span class="op">(</span><span class="va">markov_sim</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html">regexpr</a></span><span class="op">(</span><span class="st">"E_[A-Z_]+"</span>, <span class="fu"><a href="https://rdrr.io/r/base/conditions.html">conditionMessage</a></span><span class="op">(</span><span class="va">markov_sim</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "E_CTMM_UNSUPPORTED"</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>ctmm_sdtab_rows <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">fit_ctmm</span><span class="op">$</span><span class="va">sdtab</span><span class="op">)</span>, dtmm_sdtab_rows <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">fit_dtmm</span><span class="op">$</span><span class="va">sdtab</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; ctmm_sdtab_rows dtmm_sdtab_rows </span></span>
+<span><span class="co">#&gt;               0               0</span></span>
+<span><span class="va">dtmm_warnings</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_get_warnings.html">ferx_get_warnings</a></span><span class="op">(</span><span class="va">fit_dtmm</span>, as_df <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/grep.html">sub</a></span><span class="op">(</span><span class="st">":.*"</span>, <span class="st">""</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html">grep</a></span><span class="op">(</span><span class="st">"^W_DEGENERATE"</span>, <span class="va">dtmm_warnings</span><span class="op">$</span><span class="va">message</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "W_DEGENERATE_CL_V"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section><section id="pitfalls" class="level2"><h2 class="anchored" data-anchor-id="pitfalls">Pitfalls</h2>
 <ul>
 <li>
 <p><strong><code>DV</code> must be 0 or 1.</strong> An outcome with more categories stops the fit:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">bad_data</span> <span class="op">&lt;-</span> <span class="va">binary_data</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">bad_data</span> <span class="op">&lt;-</span> <span class="va">binary_data</span></span>
 <span><span class="va">bad_data</span><span class="op">$</span><span class="va">DV</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">2</span></span>
 <span><span class="va">bad_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">binary_dir</span>, <span class="st">"binary_dv2.csv"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html">write.csv</a></span><span class="op">(</span><span class="va">bad_data</span>, <span class="va">bad_file</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -867,6 +1031,8 @@ Figure&nbsp;21.1: Observed fraction of ones (points) and the 90% interval of 500
 </ul></section><section id="summary" class="level2"><h2 class="anchored" data-anchor-id="summary">Summary</h2>
 <ul>
 <li>Declare a binary endpoint with <code>[binary_model]</code>: <code>cmt</code> and a <code>logit</code> expression.</li>
+<li>Counts take <code>[count_model]</code> (<code>poisson</code> or <code>negbin</code>, <code>log_lambda</code>); compare a Poisson and a negative-binomial fit by OFV to check for overdispersion.</li>
+<li>Observed state sequences take <code>[markov_model]</code>, continuous (<code>ctmm</code>, intensities) or discrete in time (<code>dtmm</code>, one-step probabilities). At this build they can be fitted but not simulated.</li>
 <li>Without random effects the fit equals logistic regression; the OFV is the deviance.</li>
 <li>Add random effects to the log-odds for a mixed-effects model, and check whether the data support them.</li>
 <li>
@@ -886,7 +1052,7 @@ Figure&nbsp;21.1: Observed fraction of ones (points) and the 90% interval of 500
 <ul>
 <li>R help: <code><a href="https://ferx-nlme.org/reference/ferx_fit.html">?ferx_fit</a></code>, <code><a href="https://ferx-nlme.org/reference/ferx_simulate.html">?ferx_simulate</a></code>
 </li>
-<li>ferx-core: <a href="https://ferx-nlme.org/ferx-core/model-file/categorical.html">categorical endpoints</a>, <a href="https://ferx-nlme.org/ferx-core/estimation/categorical.html">categorical estimation</a>
+<li>ferx-core: <a href="https://ferx-nlme.org/ferx-core/model-file/categorical.html">categorical endpoints</a>, <a href="https://ferx-nlme.org/ferx-core/estimation/categorical.html">categorical estimation</a>, <a href="https://ferx-nlme.org/ferx-core/model-file/count.html">count endpoints</a>, <a href="https://ferx-nlme.org/ferx-core/model-file/markov-model.html">Markov models</a>
 </li>
 </ul>
 </div>

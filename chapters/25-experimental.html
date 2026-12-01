@@ -81,9 +81,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-62b633921dd11b6f4f90199e75d354ed.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-91aeac83af7f3dd64b4578c865ee2ca9.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-16793d1ab759f3b140b74214d70ff079.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-91aeac83af7f3dd64b4578c865ee2ca9.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+<link href="../site_libs/bootstrap/bootstrap-ac1011fb58b6fe6ad65f679da3d86507.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-8870c07c9d5651d2dea7ccb0225d87f6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-ac1011fb58b6fe6ad65f679da3d86507.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
   "collapse-after": 3,
@@ -518,7 +518,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/21-binary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Binary endpoints</span></a>
+  <a href="../chapters/21-binary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Binary, count and Markov endpoints</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -600,6 +600,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#a-neural-network-covariate-model" id="toc-a-neural-network-covariate-model" class="nav-link" data-scroll-target="#a-neural-network-covariate-model">A neural-network covariate model</a></li>
   <li><a href="#regularizing-the-network" id="toc-regularizing-the-network" class="nav-link" data-scroll-target="#regularizing-the-network">Regularizing the network</a></li>
   <li><a href="#scaling-the-inputs" id="toc-scaling-the-inputs" class="nav-link" data-scroll-target="#scaling-the-inputs">Scaling the inputs</a></li>
+  <li><a href="#skewed-or-heavy-tailed-random-effects" id="toc-skewed-or-heavy-tailed-random-effects" class="nav-link" data-scroll-target="#skewed-or-heavy-tailed-random-effects">Skewed or heavy-tailed random effects</a></li>
   <li><a href="#parameter-priors" id="toc-parameter-priors" class="nav-link" data-scroll-target="#parameter-priors">Parameter priors</a></li>
   </ul>
 </li>
@@ -629,7 +630,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 </header><section id="where-you-are" class="level2"><h2 class="anchored" data-anchor-id="where-you-are">Where you are</h2>
-<p>Two model extensions in ferx are explicitly experimental: stochastic differential equations, which add random noise to the model states between observations, and neural networks for the covariate model, known as deep compartment models. Both fit from R with the bundled examples. This chapter runs them, compares them with their conventional counterparts, and shows what the fits report. It closes with parameter priors, which carry the same label without being a model extension.</p>
+<p>Two model extensions in ferx are explicitly experimental: stochastic differential equations, which add random noise to the model states between observations, and neural networks for the covariate model, known as deep compartment models. Both fit from R with the bundled examples. This chapter runs them, compares them with their conventional counterparts, and shows what the fits report. It then shapes a random effect’s distribution (Box-Cox and heavy-tailed transforms), and closes with parameter priors, which carry the same label without being a model extension.</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -640,7 +641,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>ferx-core labels <code>[diffusion]</code> (SDE) and <code>[covariate_nn]</code> (neural networks) <strong>experimental</strong>: validated on a small set of examples, with syntax that may still change. Every fit that uses them carries an <code>experimental</code> warning. The <a href="https://ferx-nlme.org/ferx-core/maturity.html">feature maturity</a> table’s third experimental entry is the Vern7 ODE stepper (<a href="14-structural-models.html" class="quarto-xref"><span>Structural models: analytical and ODE</span></a>). Parameter priors, at the end of this chapter, are labelled experimental on their <a href="https://ferx-nlme.org/ferx-core/estimation/priors.html">own page</a> but are absent from that table, and a priored fit raises no <code>experimental</code> warning.</p>
+<p>ferx-core labels <code>[diffusion]</code> (SDE) and <code>[covariate_nn]</code> (neural networks) <strong>experimental</strong>: validated on a small set of examples, with syntax that may still change. Every fit that uses them carries an <code>experimental</code> warning. The <a href="https://ferx-nlme.org/ferx-core/maturity.html">feature maturity</a> table labels two more features experimental without a fit-time warning: random-effect shape transforms (below) and the Vern7 ODE stepper (<a href="14-structural-models.html" class="quarto-xref"><span>Structural models: analytical and ODE</span></a>). Parameter priors, at the end of this chapter, are labelled experimental on their <a href="https://ferx-nlme.org/ferx-core/estimation/priors.html">own page</a> but are absent from that table, and a priored fit raises no <code>experimental</code> warning.</p>
 </div>
 </div>
 </section><section id="the-data" class="level2"><h2 class="anchored" data-anchor-id="the-data">The data</h2>
@@ -677,28 +678,29 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">fit_sde</span><span class="op">$</span><span class="va">estimates</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"estimate"</span>, <span class="st">"rse_pct"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">6</span><span class="op">)</span></span>
 <span><span class="co">#&gt;              estimate    rse_pct</span></span>
-<span><span class="co">#&gt; TVCL         0.133070   5.039476</span></span>
-<span><span class="co">#&gt; TVV          7.727857   3.039366</span></span>
-<span><span class="co">#&gt; TVKA         0.727295  17.166207</span></span>
-<span><span class="co">#&gt; DIFF_CENTRAL 0.000001 590.837652</span></span>
-<span><span class="co">#&gt; ETA_CL       0.028469  44.648539</span></span>
-<span><span class="co">#&gt; ETA_V        0.009575  44.861669</span></span>
-<span><span class="co">#&gt; ETA_KA       0.348907  46.057132</span></span>
-<span><span class="co">#&gt; PROP_ERR     0.010709   9.004399</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; TVCL         0.133033   5.017039</span></span>
+<span><span class="co">#&gt; TVV          7.729490   3.037488</span></span>
+<span><span class="co">#&gt; TVKA         0.726830  17.133937</span></span>
+<span><span class="co">#&gt; DIFF_CENTRAL 0.000000 980.340618</span></span>
+<span><span class="co">#&gt; ETA_CL       0.028571  44.729825</span></span>
+<span><span class="co">#&gt; ETA_V        0.009601  44.919137</span></span>
+<span><span class="co">#&gt; ETA_KA       0.347237  45.953843</span></span>
+<span><span class="co">#&gt; PROP_ERR     0.010732   8.888508</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section><section id="reading-the-result" class="level2"><h2 class="anchored" data-anchor-id="reading-the-result">Reading the result</h2>
 <p>The fit carries the experimental notice with its other warnings:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_get_warnings.html">ferx_get_warnings</a></span><span class="op">(</span><span class="va">fit_sde</span>, as_df <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"severity"</span>, <span class="st">"category"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   severity           category</span></span>
-<span><span class="co">#&gt; 1  warning       experimental</span></span>
-<span><span class="co">#&gt; 2  warning       inflated_rse</span></span>
-<span><span class="co">#&gt; 3     info         ode_solver</span></span>
-<span><span class="co">#&gt; 4  warning dw_autocorrelation</span></span>
+<span><span class="co">#&gt; 1  warning            general</span></span>
+<span><span class="co">#&gt; 2  warning       experimental</span></span>
+<span><span class="co">#&gt; 3  warning       inflated_rse</span></span>
+<span><span class="co">#&gt; 4     info         ode_solver</span></span>
+<span><span class="co">#&gt; 5  warning dw_autocorrelation</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/substr.html">substr</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_get_warnings.html">ferx_get_warnings</a></span><span class="op">(</span><span class="va">fit_sde</span>, as_df <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">message</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="fl">1</span>, <span class="fl">150</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "Stochastic differential equations ([diffusion] / Extended Kalman Filter) are an EXPERIMENTAL feature: validated only on a small set of toy examples, w"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; [1] "gradient = fd also changed the outer optimizer: with optimizer = auto left in place it resolved to bobyqa rather than the nlopt_lbfgs this model would"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Here the fit converged and the covariance step needed no regularization: the relative standard errors are ordinary (at most 46%) except that of <code>DIFF_CENTRAL</code>, at 591% (<code>inflated_rse</code>). Converging is not the same as reaching the optimum, and even this much is not guaranteed. Where the default tolerances leave this fit depends on rounding in the solver, and on other machines and builds the same file stops at a saddle point: the covariance step finds a direction of negative curvature and floors it (<code>covariance_regularized</code>), every standard error runs to hundreds of percent, and standard errors computed there mean nothing. <code>[diffusion]</code> needs finite-difference gradients, so the model file sets <code>gradient_method = fd</code>, and with it <code>optimizer = auto</code> resolves to <code>bobyqa</code> (<a href="06-estimation-methods.html" class="quarto-xref"><span>Estimation methods and controlling the fit</span></a>). When the covariance step regularizes, the last sentence of its <code>covariance_regularized</code> message points at the ODE tolerances: the finite differences of the covariance step amplify the integration errors of the solver, and the message suggests <code>ode_reltol = 1e-6</code> and <code>ode_abstol = 1e-8</code>, tighter than the defaults of 1e-4 and 1e-6. A refit at those tolerances does not depend on where the default ones leave the fit:</p>
+<p>Here the fit converged and the covariance step needed no regularization: the relative standard errors are ordinary (at most 46%) except that of <code>DIFF_CENTRAL</code>, at 980% (<code>inflated_rse</code>). Converging is not the same as reaching the optimum, and even this much is not guaranteed. Where the default tolerances leave this fit depends on rounding in the solver, and on other machines and builds the same file stops at a saddle point: the covariance step finds a direction of negative curvature and floors it (<code>covariance_regularized</code>), every standard error runs to hundreds of percent, and standard errors computed there mean nothing. <code>[diffusion]</code> needs finite-difference gradients, so the model file sets <code>gradient_method = fd</code>, and with it <code>optimizer = auto</code> resolves to <code>bobyqa</code> (<a href="06-estimation-methods.html" class="quarto-xref"><span>Estimation methods and controlling the fit</span></a>). When the covariance step regularizes, the last sentence of its <code>covariance_regularized</code> message points at the ODE tolerances: the finite differences of the covariance step amplify the integration errors of the solver, and the message suggests <code>ode_reltol = 1e-6</code> and <code>ode_abstol = 1e-8</code>, tighter than the defaults of 1e-4 and 1e-6. A refit at those tolerances does not depend on where the default ones leave the fit:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">regularized</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_get_warnings.html">ferx_get_warnings</a></span><span class="op">(</span><span class="va">fit_sde</span>, as_df <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="va">category</span> <span class="op">==</span> <span class="st">"covariance_regularized"</span><span class="op">)</span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">regularized</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/strwrap.html">strwrap</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html">sub</a></span><span class="op">(</span><span class="st">".*(Note that)"</span>, <span class="st">"\\1"</span>, <span class="va">regularized</span><span class="op">$</span><span class="va">message</span><span class="op">)</span>, <span class="fl">80</span><span class="op">)</span></span>
@@ -711,20 +713,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span>             covariance_regularized <span class="op">=</span> <span class="st">"covariance_regularized"</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_get_warnings.html">ferx_get_warnings</a></span><span class="op">(</span><span class="va">f</span>, as_df <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">category</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                  fit       ofv DIFF_CENTRAL covariance_regularized</span></span>
-<span><span class="co">#&gt; 1         model file -280.3082 7.451050e-07                  FALSE</span></span>
-<span><span class="co">#&gt; 2 tighter tolerances -280.3525 1.203163e-07                  FALSE</span></span>
+<span><span class="co">#&gt; 1         model file -280.3358 3.159596e-07                  FALSE</span></span>
+<span><span class="co">#&gt; 2 tighter tolerances -280.3531 1.067183e-07                  FALSE</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">fit_sde_tight</span><span class="op">$</span><span class="va">estimates</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"estimate"</span>, <span class="st">"rse_pct"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">6</span><span class="op">)</span></span>
 <span><span class="co">#&gt;              estimate     rse_pct</span></span>
-<span><span class="co">#&gt; TVCL         0.133005    5.001203</span></span>
-<span><span class="co">#&gt; TVV          7.730437    3.031046</span></span>
-<span><span class="co">#&gt; TVKA         0.725158   17.183694</span></span>
-<span><span class="co">#&gt; DIFF_CENTRAL 0.000000 1654.587578</span></span>
-<span><span class="co">#&gt; ETA_CL       0.028611   44.761844</span></span>
-<span><span class="co">#&gt; ETA_V        0.009582   44.872691</span></span>
-<span><span class="co">#&gt; ETA_KA       0.349573   46.124173</span></span>
-<span><span class="co">#&gt; PROP_ERR     0.010745    8.818357</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; TVCL         0.133017    5.002554</span></span>
+<span><span class="co">#&gt; TVV          7.730133    3.028349</span></span>
+<span><span class="co">#&gt; TVKA         0.724684   17.148242</span></span>
+<span><span class="co">#&gt; DIFF_CENTRAL 0.000000 1784.030807</span></span>
+<span><span class="co">#&gt; ETA_CL       0.028659   44.798571</span></span>
+<span><span class="co">#&gt; ETA_V        0.009567   44.837091</span></span>
+<span><span class="co">#&gt; ETA_KA       0.347929   46.021609</span></span>
+<span><span class="co">#&gt; PROP_ERR     0.010736    8.807054</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>With those tolerances the same model, optimizer and data need no regularization in the covariance step. The standard errors are ordinary, except for the diffusion variance: at 1e-07 it cannot be told apart from zero. The OFV of the refit is 0.04 lower than the bundled fit’s. Scored without moving, the bundled fit’s own estimates give OFVs 0.00 apart at the default and at the tighter tolerances. So the gap is part solver error in evaluating the objective and part the two fits ending at different points. Where the default tolerances leave the fit depends on rounding in the solver, so the bundled fit’s OFV and estimates differ from one machine to the next; the refit is the one to read. Tighter default tolerances for finite-difference fits of ODE models are tracked in <a href="https://github.com/FeRx-NLME/ferx-core/issues/520">ferx-core #520</a>.</p>
+<p>With those tolerances the same model, optimizer and data need no regularization in the covariance step. The standard errors are ordinary, except for the diffusion variance: at 1e-07 it cannot be told apart from zero. The OFV of the refit is 0.02 lower than the bundled fit’s. Scored without moving, the bundled fit’s own estimates give OFVs 0.00 apart at the default and at the tighter tolerances. So the gap is part solver error in evaluating the objective and part the two fits ending at different points. Where the default tolerances leave the fit depends on rounding in the solver, so the bundled fit’s OFV and estimates differ from one machine to the next; the refit is the one to read. Tighter default tolerances for finite-difference fits of ODE models are tracked in <a href="https://github.com/FeRx-NLME/ferx-core/issues/520">ferx-core #520</a>.</p>
 <p>Removing the <code>[diffusion]</code> block gives the ordinary ODE model. That model needs no finite differences: with <code>gradient = "auto"</code> ferx uses the analytic gradient. The table also fits it with the model file’s finite differences at the default tolerances:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">sde_lines</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readLines.html">readLines</a></span><span class="op">(</span><span class="va">sde</span><span class="op">$</span><span class="va">model</span><span class="op">)</span></span>
@@ -743,12 +745,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span>             seconds <span class="op">=</span> <span class="va">f</span><span class="op">$</span><span class="va">wall_time_secs</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                     model       ofv durbin_watson regularized     seconds</span></span>
-<span><span class="co">#&gt; 1         SDE, model file -280.3082      2.733029       FALSE 15.19279607</span></span>
-<span><span class="co">#&gt; 2 SDE, tighter tolerances -280.3525      2.731168       FALSE 17.60095087</span></span>
-<span><span class="co">#&gt; 3 ODE, finite differences -280.3595      2.730794       FALSE  0.28478117</span></span>
-<span><span class="co">#&gt; 4  ODE, gradient = "auto" -280.3595      2.730794       FALSE  0.06019153</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; 1         SDE, model file -280.3358      2.731792       FALSE 34.17480391</span></span>
+<span><span class="co">#&gt; 2 SDE, tighter tolerances -280.3531      2.731103       FALSE 32.71142321</span></span>
+<span><span class="co">#&gt; 3 ODE, finite differences -280.3595      2.730793       FALSE  0.18768697</span></span>
+<span><span class="co">#&gt; 4  ODE, gradient = "auto" -280.3595      2.730794       FALSE  0.04713891</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The diffusion term does not improve on the ordinary ODE model. The SDE fit with the tighter tolerances has a diffusion variance of essentially zero and an OFV 0.007 above the ODE model’s analytic fit. At a zero diffusion variance the two models coincide, so the gap is no gain from the diffusion term; the ODE fits run at the default tolerances, whose solver error is of that size, so the gap does not say which fit stopped short. The ODE model’s own finite-difference fit, at the same default tolerances, ends within 1e-05 of its analytic optimum. These data show no system noise. A <code>[diffusion]</code> term is not a remedy for residuals that are correlated in time within a subject (<a href="07-diagnostics.html" class="quarto-xref"><span>Diagnosing the model</span></a>). The filter propagates the state <em>variance</em> and adds it to the residual variance; the predicted state itself stays the ODE solution and is never pulled towards a subject’s observations, so the term cannot follow a drift. Here the Durbin-Watson statistic does not move: 2.73 with the block and 2.73 without. What <code>[diffusion]</code> does estimate is how much unexplained variance builds up between observations. The ferx-core page explains <a href="https://ferx-nlme.org/ferx-core/model-file/diffusion.html#what-the-filter-does-not-do">what the filter does not do</a>.</p>
+<p>The diffusion term does not improve on the ordinary ODE model. The SDE fit with the tighter tolerances has a diffusion variance of essentially zero and an OFV 0.006 above the ODE model’s analytic fit. At a zero diffusion variance the two models coincide, so the gap is no gain from the diffusion term; the ODE fits run at the default tolerances, whose solver error is of that size, so the gap does not say which fit stopped short. The ODE model’s own finite-difference fit, at the same default tolerances, ends within 1e-06 of its analytic optimum. These data show no system noise. A <code>[diffusion]</code> term is not a remedy for residuals that are correlated in time within a subject (<a href="07-diagnostics.html" class="quarto-xref"><span>Diagnosing the model</span></a>). The filter propagates the state <em>variance</em> and adds it to the residual variance; the predicted state itself stays the ODE solution and is never pulled towards a subject’s observations, so the term cannot follow a drift. Here the Durbin-Watson statistic does not move: 2.73 with the block and 2.73 without. What <code>[diffusion]</code> does estimate is how much unexplained variance builds up between observations. The ferx-core page explains <a href="https://ferx-nlme.org/ferx-core/model-file/diffusion.html#what-the-filter-does-not-do">what the filter does not do</a>.</p>
 </section><section id="options-that-matter" class="level2"><h2 class="anchored" data-anchor-id="options-that-matter">Options that matter</h2>
 <table class="caption-top table">
 <colgroup>
@@ -784,23 +786,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 Table&nbsp;25.1: Neural-network regularization settings.
 </figcaption><div aria-describedby="tbl-settings-nn-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="amqmdapukm" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#amqmdapukm table {
+<div id="grdqexcpgc" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#grdqexcpgc table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#amqmdapukm thead, #amqmdapukm tbody, #amqmdapukm tfoot, #amqmdapukm tr, #amqmdapukm td, #amqmdapukm th {
+#grdqexcpgc thead, #grdqexcpgc tbody, #grdqexcpgc tfoot, #grdqexcpgc tr, #grdqexcpgc td, #grdqexcpgc th {
   border-style: none;
 }
 
-#amqmdapukm p {
+#grdqexcpgc p {
   margin: 0;
   padding: 0;
 }
 
-#amqmdapukm .gt_table {
+#grdqexcpgc .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -826,12 +828,12 @@ Table&nbsp;25.1: Neural-network regularization settings.
   border-left-color: #D3D3D3;
 }
 
-#amqmdapukm .gt_caption {
+#grdqexcpgc .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#amqmdapukm .gt_title {
+#grdqexcpgc .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -843,7 +845,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   border-bottom-width: 0;
 }
 
-#amqmdapukm .gt_subtitle {
+#grdqexcpgc .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -855,7 +857,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   border-top-width: 0;
 }
 
-#amqmdapukm .gt_heading {
+#grdqexcpgc .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -867,13 +869,13 @@ Table&nbsp;25.1: Neural-network regularization settings.
   border-right-color: #D3D3D3;
 }
 
-#amqmdapukm .gt_bottom_border {
+#grdqexcpgc .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#amqmdapukm .gt_col_headings {
+#grdqexcpgc .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -888,7 +890,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   border-right-color: #D3D3D3;
 }
 
-#amqmdapukm .gt_col_heading {
+#grdqexcpgc .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -908,7 +910,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   overflow-x: hidden;
 }
 
-#amqmdapukm .gt_column_spanner_outer {
+#grdqexcpgc .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -920,15 +922,15 @@ Table&nbsp;25.1: Neural-network regularization settings.
   padding-right: 4px;
 }
 
-#amqmdapukm .gt_column_spanner_outer:first-child {
+#grdqexcpgc .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#amqmdapukm .gt_column_spanner_outer:last-child {
+#grdqexcpgc .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#amqmdapukm .gt_column_spanner {
+#grdqexcpgc .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -940,11 +942,11 @@ Table&nbsp;25.1: Neural-network regularization settings.
   width: 100%;
 }
 
-#amqmdapukm .gt_spanner_row {
+#grdqexcpgc .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#amqmdapukm .gt_group_heading {
+#grdqexcpgc .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -970,7 +972,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   text-align: left;
 }
 
-#amqmdapukm .gt_empty_group_heading {
+#grdqexcpgc .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -985,15 +987,15 @@ Table&nbsp;25.1: Neural-network regularization settings.
   vertical-align: middle;
 }
 
-#amqmdapukm .gt_from_md > :first-child {
+#grdqexcpgc .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#amqmdapukm .gt_from_md > :last-child {
+#grdqexcpgc .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#amqmdapukm .gt_row {
+#grdqexcpgc .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1012,7 +1014,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   overflow-x: hidden;
 }
 
-#amqmdapukm .gt_stub {
+#grdqexcpgc .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1025,7 +1027,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   padding-right: 5px;
 }
 
-#amqmdapukm .gt_stub_row_group {
+#grdqexcpgc .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1039,15 +1041,15 @@ Table&nbsp;25.1: Neural-network regularization settings.
   vertical-align: top;
 }
 
-#amqmdapukm .gt_row_group_first td {
+#grdqexcpgc .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#amqmdapukm .gt_row_group_first th {
+#grdqexcpgc .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#amqmdapukm .gt_summary_row {
+#grdqexcpgc .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1057,16 +1059,16 @@ Table&nbsp;25.1: Neural-network regularization settings.
   padding-right: 5px;
 }
 
-#amqmdapukm .gt_first_summary_row {
+#grdqexcpgc .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#amqmdapukm .gt_first_summary_row.thick {
+#grdqexcpgc .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#amqmdapukm .gt_last_summary_row {
+#grdqexcpgc .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1076,7 +1078,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   border-bottom-color: #D3D3D3;
 }
 
-#amqmdapukm .gt_grand_summary_row {
+#grdqexcpgc .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1086,7 +1088,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   padding-right: 5px;
 }
 
-#amqmdapukm .gt_first_grand_summary_row {
+#grdqexcpgc .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1096,7 +1098,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   border-top-color: #D3D3D3;
 }
 
-#amqmdapukm .gt_last_grand_summary_row_top {
+#grdqexcpgc .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1106,11 +1108,11 @@ Table&nbsp;25.1: Neural-network regularization settings.
   border-bottom-color: #D3D3D3;
 }
 
-#amqmdapukm .gt_striped {
+#grdqexcpgc .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#amqmdapukm .gt_table_body {
+#grdqexcpgc .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1119,7 +1121,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   border-bottom-color: #D3D3D3;
 }
 
-#amqmdapukm .gt_footnotes {
+#grdqexcpgc .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1133,7 +1135,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   border-right-color: #D3D3D3;
 }
 
-#amqmdapukm .gt_footnote {
+#grdqexcpgc .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -1142,7 +1144,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   padding-right: 5px;
 }
 
-#amqmdapukm .gt_sourcenotes {
+#grdqexcpgc .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1156,7 +1158,7 @@ Table&nbsp;25.1: Neural-network regularization settings.
   border-right-color: #D3D3D3;
 }
 
-#amqmdapukm .gt_sourcenote {
+#grdqexcpgc .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -1164,72 +1166,72 @@ Table&nbsp;25.1: Neural-network regularization settings.
   padding-right: 5px;
 }
 
-#amqmdapukm .gt_left {
+#grdqexcpgc .gt_left {
   text-align: left;
 }
 
-#amqmdapukm .gt_center {
+#grdqexcpgc .gt_center {
   text-align: center;
 }
 
-#amqmdapukm .gt_right {
+#grdqexcpgc .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#amqmdapukm .gt_font_normal {
+#grdqexcpgc .gt_font_normal {
   font-weight: normal;
 }
 
-#amqmdapukm .gt_font_bold {
+#grdqexcpgc .gt_font_bold {
   font-weight: bold;
 }
 
-#amqmdapukm .gt_font_italic {
+#grdqexcpgc .gt_font_italic {
   font-style: italic;
 }
 
-#amqmdapukm .gt_super {
+#grdqexcpgc .gt_super {
   font-size: 65%;
 }
 
-#amqmdapukm .gt_footnote_marks {
+#grdqexcpgc .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#amqmdapukm .gt_asterisk {
+#grdqexcpgc .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#amqmdapukm .gt_indent_1 {
+#grdqexcpgc .gt_indent_1 {
   text-indent: 5px;
 }
 
-#amqmdapukm .gt_indent_2 {
+#grdqexcpgc .gt_indent_2 {
   text-indent: 10px;
 }
 
-#amqmdapukm .gt_indent_3 {
+#grdqexcpgc .gt_indent_3 {
   text-indent: 15px;
 }
 
-#amqmdapukm .gt_indent_4 {
+#grdqexcpgc .gt_indent_4 {
   text-indent: 20px;
 }
 
-#amqmdapukm .gt_indent_5 {
+#grdqexcpgc .gt_indent_5 {
   text-indent: 25px;
 }
 
-#amqmdapukm .katex-display {
+#grdqexcpgc .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#amqmdapukm div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#grdqexcpgc div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -1276,9 +1278,9 @@ Table&nbsp;25.1: Neural-network regularization settings.
 <span><span class="co">#&gt; Warning: ferx_simulate produced 1 diagnostic:</span></span>
 <span><span class="co">#&gt;   Stochastic differential equations ([diffusion] / Extended Kalman Filter) are an EXPERIMENTAL feature: validated only on a small set of toy examples, with estimator support limited to FOCE/FOCEI. Standard errors and convergence behaviour are not yet proven across diverse datasets — validate results carefully before relying on them. The filter is covariance-only: the state mean is propagated by the ODE and is never corrected by the observed data, so a [diffusion] fit scores the deterministic ODE prediction with an inflated observation variance rather than a filtered state. There is no filtered state trajectory, and sdtab IWRES from such a fit is scaled by the residual error alone, so it reads over-dispersed. See the Feature Maturity and SDE pages in the documentation.</span></span>
 <span><span class="co">#&gt;   DRAW SIM ID TIME CMT    IPRED   DV_SIM OBSERVED</span></span>
-<span><span class="co">#&gt; 1    1   1  1  0.5   1 3.417031 3.394518       NA</span></span>
-<span><span class="co">#&gt; 2    1   1  1  1.0   1 5.822097 5.765162       NA</span></span>
-<span><span class="co">#&gt; 3    1   1  1  2.0   1 8.671250 8.849994       NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; 1    1   1  1  0.5   1 3.415985 3.393497       NA</span></span>
+<span><span class="co">#&gt; 2    1   1  1  1.0   1 5.820692 5.763815       NA</span></span>
+<span><span class="co">#&gt; 3    1   1  1  2.0   1 8.670057 8.848636       NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section><section id="a-neural-network-covariate-model" class="level3"><h3 class="anchored" data-anchor-id="a-neural-network-covariate-model">A neural-network covariate model</h3>
 <p><code>warfarin_dcm</code> replaces the covariate expressions of <code>two_cpt_oral_cov</code> with a network. The network reads <code>WT</code> and <code>CRCL</code> and outputs a multiplier for each PK parameter. The multipliers start at 1, so the thetas carry the typical values:</p>
@@ -1365,7 +1367,7 @@ Table&nbsp;25.2: Neural-network covariate model compared with the base and the e
 <span>           ofv <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">fit_base</span><span class="op">$</span><span class="va">ofv</span>, <span class="va">fit_cov</span><span class="op">$</span><span class="va">ofv</span>, <span class="va">fit_dcm</span><span class="op">$</span><span class="va">ofv</span><span class="op">)</span>,</span>
 <span>           aic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">fit_base</span><span class="op">$</span><span class="va">aic</span>, <span class="va">fit_cov</span><span class="op">$</span><span class="va">aic</span>, <span class="va">fit_dcm</span><span class="op">$</span><span class="va">aic</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                               model parameters       ofv        aic</span></span>
-<span><span class="co">#&gt; 1 two_cpt_oral_base (no covariates)         11 -1185.462 -1163.4620</span></span>
+<span><span class="co">#&gt; 1 two_cpt_oral_base (no covariates)         11 -1185.462 -1163.4617</span></span>
 <span><span class="co">#&gt; 2       two_cpt_oral_cov (WT, CRCL)         13 -1199.326 -1173.3264</span></span>
 <span><span class="co">#&gt; 3            warfarin_dcm (network)        152 -1185.462  -881.4621</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -1385,7 +1387,7 @@ Table&nbsp;25.2: Neural-network covariate model compared with the base and the e
 <span><span class="va">multipliers</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="fu">clearance_multiplier</span><span class="op">(</span><span class="va">fit_dcm</span><span class="op">)</span>, <span class="va">subjects</span>, by <span class="op">=</span> <span class="st">"ID"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html">summary</a></span><span class="op">(</span><span class="va">multipliers</span><span class="op">$</span><span class="va">multiplier</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
-<span><span class="co">#&gt;    1.02    1.02    1.02    1.02    1.02    1.02</span></span>
+<span><span class="co">#&gt;   1.022   1.022   1.022   1.022   1.022   1.022</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/range.html">range</a></span><span class="op">(</span><span class="va">subjects</span><span class="op">$</span><span class="va">WT</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 45.0 93.7</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/range.html">range</a></span><span class="op">(</span><span class="va">subjects</span><span class="op">$</span><span class="va">CRCL</span><span class="op">)</span></span>
@@ -1406,15 +1408,15 @@ Table&nbsp;25.2: Neural-network covariate model compared with the base and the e
 <span>           aic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">fit_dcm</span><span class="op">$</span><span class="va">aic</span>, <span class="va">fit_dcm_l2</span><span class="op">$</span><span class="va">aic</span>, <span class="va">fit_cov</span><span class="op">$</span><span class="va">aic</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                     fit converged parameters       ofv        aic</span></span>
 <span><span class="co">#&gt; 1               network      TRUE        152 -1185.462  -881.4621</span></span>
-<span><span class="co">#&gt; 2 network, nn_l2 = 0.01      TRUE        152 -1365.649 -1061.6493</span></span>
+<span><span class="co">#&gt; 2 network, nn_l2 = 0.01      TRUE        152 -1201.602  -897.6025</span></span>
 <span><span class="co">#&gt; 3      two_cpt_oral_cov      TRUE         13 -1199.326 -1173.3264</span></span>
 <span><span class="va">multipliers_l2</span> <span class="op">&lt;-</span> <span class="fu">clearance_multiplier</span><span class="op">(</span><span class="va">fit_dcm_l2</span><span class="op">)</span><span class="op">$</span><span class="va">multiplier</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html">summary</a></span><span class="op">(</span><span class="va">multipliers_l2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
-<span><span class="co">#&gt;  0.4919  0.9683  1.3743  1.2847  1.5466  2.0248</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt;  0.8226  1.1968  1.1968  1.2004  1.1968  1.6743</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>With the penalty, the network’s clearance multipliers range from 0.49 to 2.02 across subjects, and the fit reports an unpenalized OFV of -1365.6, against -1185.5 without the penalty. A penalty cannot make the unpenalized objective better than its optimum, so whenever the penalized fit scores lower, the fit without it stopped at least that far above its optimum, although it reports convergence. Where an unpenalized network fit stops is fragile at this release: this one stops at a different point from one machine to the next, and ferx-core lists DCM FOCEI fits that report convergence far above a point of their own parameter space as a known issue (<a href="https://github.com/FeRx-NLME/ferx-core/issues/1561">ferx-core #1561</a>). Fit a network more than once, with and without a penalty, and compare the OFVs before reading anything into it.</p>
-<p>Neither network fit beats the explicit covariate model on AIC (-881.5 without the penalty and -1061.6 with it, against -1173.3): 152 parameters cost more than the objective gains.</p>
+<p>With the penalty, the network’s clearance multipliers range from 0.82 to 1.67 across subjects, and the fit reports an unpenalized OFV of -1201.6, against -1185.5 without the penalty. A penalty cannot make the unpenalized objective better than its optimum, so whenever the penalized fit scores lower, the fit without it stopped at least that far above its optimum, although it reports convergence. Where an unpenalized network fit stops is fragile at this release: this one stops at a different point from one machine to the next, and ferx-core lists DCM FOCEI fits that report convergence far above a point of their own parameter space as a known issue (<a href="https://github.com/FeRx-NLME/ferx-core/issues/1561">ferx-core #1561</a>). Fit a network more than once, with and without a penalty, and compare the OFVs before reading anything into it.</p>
+<p>Neither network fit beats the explicit covariate model on AIC (-881.5 without the penalty and -897.6 with it, against -1173.3): 152 parameters cost more than the objective gains.</p>
 </section><section id="scaling-the-inputs" class="level3"><h3 class="anchored" data-anchor-id="scaling-the-inputs">Scaling the inputs</h3>
 <p>The same network with its inputs centred and scaled by the mean and SD of each covariate across the subjects, written into a copy of the model:</p>
 <div class="cell" data-layout-align="center">
@@ -1443,13 +1445,13 @@ Table&nbsp;25.2: Neural-network covariate model compared with the base and the e
 <span>           min_cl_multiplier <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">min</a></span><span class="op">(</span><span class="va">multipliers</span><span class="op">$</span><span class="va">multiplier</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">min</a></span><span class="op">(</span><span class="va">multipliers_scaled</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>           max_cl_multiplier <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">max</a></span><span class="op">(</span><span class="va">multipliers</span><span class="op">$</span><span class="va">multiplier</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">max</a></span><span class="op">(</span><span class="va">multipliers_scaled</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                      fit converged       ofv min_cl_multiplier</span></span>
-<span><span class="co">#&gt; 1                network      TRUE -1185.462          1.019689</span></span>
-<span><span class="co">#&gt; 2 network, scaled inputs      TRUE -1677.484         17.322964</span></span>
+<span><span class="co">#&gt; 1                network      TRUE -1185.462         1.0223122</span></span>
+<span><span class="co">#&gt; 2 network, scaled inputs     FALSE -1679.559         0.5949226</span></span>
 <span><span class="co">#&gt;   max_cl_multiplier</span></span>
-<span><span class="co">#&gt; 1          1.019689</span></span>
-<span><span class="co">#&gt; 2         84.301147</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; 1          1.022312</span></span>
+<span><span class="co">#&gt; 2          2.624456</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>With scaled inputs the unscaled-input warning is gone, and the fit reaches an OFV 492 units below the unscaled one. The flat multiplier above was where the optimizer stopped, not what the data say. That does not make this a better model. This fit reports convergence, it holds an estimate on an optimizer bound (<code>boundary_estimate</code>), and the clearance multiplier now ranges from 17 to 84 across subjects, so the network and <code>TVCL</code> share the typical clearance between them instead of the network describing a deviation from it. With 141 weights and 30 subjects, an OFV this far below the explicit covariate model’s (-1199.3) says more about what the network can fit than about the covariates, even though its AIC, -1373.5, is now below that model’s -1173.3. Scale the inputs so the network can learn at all, then judge it as the previous section did: refit it, with and without a penalty, and compare it with an explicit covariate model.</p>
+<p>With scaled inputs the unscaled-input warning is gone, and the fit reaches an OFV 494 units below the unscaled one. The flat multiplier above was where the optimizer stopped, not what the data say. That does not make this a better model. This fit does not report convergence, and the clearance multiplier now ranges from 0.59 to 2.6 across subjects. With 141 weights and 30 subjects, an OFV this far below the explicit covariate model’s (-1199.3) says more about what the network can fit than about the covariates, even though its AIC, -1375.6, is now below that model’s -1173.3. Scale the inputs so the network can learn at all, then judge it as the previous section did: refit it, with and without a penalty, and compare it with an explicit covariate model.</p>
 <p>A fitted network can be written out as an ordinary model. <code>ferx_model_from_dcm(model, fit)</code> replaces each <code>[covariate_nn]</code> block with its forward pass, as plain equations in <code>[individual_parameters]</code> at the fitted weights, writes it to <code>output_model</code>, and returns a <code>ferx_model</code> for prediction and simulation. Without <code>output_model</code> the file goes next to the model as <code>&lt;stem&gt;_expanded.ferx</code>, which for a <code><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example()</a></code> model is inside the installed package, so give a path under <code><a href="https://rdrr.io/r/base/tempfile.html">tempdir()</a></code>. The exported model is not meant to be refitted. <code>weights = "fixed_theta"</code> keeps each weight as a named <code>FIX</code> theta instead of a number, <code>network_only = TRUE</code> keeps the model file’s other values, and <code>theta =</code> takes the weights from a named vector instead of a fit. <code><a href="https://ferx-nlme.org/reference/ferx_model_from_dcm.html">?ferx_model_from_dcm</a></code> has the details.</p>
 <div class="callout callout-style-default callout-important callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -1464,10 +1466,52 @@ Table&nbsp;25.2: Neural-network covariate model compared with the base and the e
 <p><code><a href="https://ferx-nlme.org/reference/ferx_model_from_dcm.html">ferx_model_from_dcm()</a></code> is not in ferx-r 0.4.0.</p>
 </div>
 </div>
+</section><section id="skewed-or-heavy-tailed-random-effects" class="level3"><h3 class="anchored" data-anchor-id="skewed-or-heavy-tailed-random-effects">Skewed or heavy-tailed random effects</h3>
+<p><code>CL = TVCL * exp(ETA_CL)</code> makes <code>CL</code> log-normal. When the EBEs of <code>ETA_CL</code> look skewed or heavy-tailed, a shape transform bends the distribution of <code>CL</code> while <code>ETA_CL</code> itself stays normal: <code>boxcox(ETA_CL, LAMBDA)</code> skews it, <code>tdist(ETA_CL, NU)</code> gives it heavy tails, and <code>johndraper(ETA_CL, LAMBDA)</code> changes both tails alike, each with one estimated shape parameter (<a href="https://ferx-nlme.org/ferx-core/model-file/eta-shape.html">random-effect shapes</a>). Each is 0 at <code>ETA_CL = 0</code>, so the typical prediction does not change.</p>
+<p>A shape can be written where the eta is read, or declared apart in an <code>[eta_shape]</code> block, which leaves <code>[individual_parameters]</code> as it is. With empty parentheses, the block declares the shape theta for you (<code>LAMBDA_ETA_CL</code>, starting at 0.01 within −3 and 3 for Box-Cox). On copies of <code>warfarin</code>, the two spellings give the same fit:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">warf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"warfarin"</span><span class="op">)</span></span>
+<span><span class="va">warf_lines</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readLines.html">readLines</a></span><span class="op">(</span><span class="va">warf</span><span class="op">$</span><span class="va">model</span><span class="op">)</span></span>
+<span><span class="va">inline_shape</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">experimental_dir</span>, <span class="st">"warfarin_boxcox_inline.ferx"</span><span class="op">)</span></span>
+<span><span class="va">inline_lines</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html">sub</a></span><span class="op">(</span><span class="st">"CL = TVCL * exp(ETA_CL)"</span>, <span class="st">"CL = TVCL * exp(boxcox(ETA_CL, LAMBDA))"</span>, <span class="va">warf_lines</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">inline_lines</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/append.html">append</a></span><span class="op">(</span><span class="va">inline_lines</span>, <span class="st">"  theta LAMBDA(0.01, -3, 3)"</span>, after <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html">grep</a></span><span class="op">(</span><span class="st">"theta TVKA"</span>, <span class="va">inline_lines</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/any.html">any</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html">grepl</a></span><span class="op">(</span><span class="st">"boxcox(ETA_CL, LAMBDA)"</span>, <span class="va">inline_lines</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="va">inline_lines</span>, <span class="va">inline_shape</span><span class="op">)</span></span>
+<span><span class="va">block_shape</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">experimental_dir</span>, <span class="st">"warfarin_boxcox_block.ferx"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">warf_lines</span>, <span class="st">""</span>, <span class="st">"[eta_shape]"</span>, <span class="st">"  ETA_CL ~ boxcox()"</span><span class="op">)</span>, <span class="va">block_shape</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit_lognormal</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">warf</span><span class="op">$</span><span class="va">model</span>, <span class="va">warf</span><span class="op">$</span><span class="va">data</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">fit_inline</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">inline_shape</span>, <span class="va">warf</span><span class="op">$</span><span class="va">data</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">fit_block</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">block_shape</span>, <span class="va">warf</span><span class="op">$</span><span class="va">data</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>log_normal <span class="op">=</span> <span class="va">fit_lognormal</span><span class="op">$</span><span class="va">ofv</span>, inline <span class="op">=</span> <span class="va">fit_inline</span><span class="op">$</span><span class="va">ofv</span>, block <span class="op">=</span> <span class="va">fit_block</span><span class="op">$</span><span class="va">ofv</span><span class="op">)</span></span>
+<span><span class="co">#&gt; log_normal     inline      block </span></span>
+<span><span class="co">#&gt;  -280.3595  -280.5596  -280.5596</span></span>
+<span><span class="va">fit_block</span><span class="op">$</span><span class="va">estimates</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"LAMBDA_ETA_CL"</span>, <span class="st">"ETA_CL"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"estimate"</span>, <span class="st">"se"</span>, <span class="st">"rse_pct"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;                 estimate         se   rse_pct</span></span>
+<span><span class="co">#&gt; LAMBDA_ETA_CL 0.84107588 1.87907511 223.41327</span></span>
+<span><span class="co">#&gt; ETA_CL        0.02814635 0.01288817  45.78984</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/grep.html">grep</a></span><span class="op">(</span><span class="st">"ETA_CL "</span>, <span class="fu"><a href="https://rdrr.io/r/utils/capture.output.html">capture.output</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="va">fit_block</span><span class="op">)</span><span class="op">)</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "LAMBDA_ETA_CL        0.841076     1.879075      223.4"        </span></span>
+<span><span class="co">#&gt; [2] "  ETA_CL               [custom]     = 0.028146  SE = 0.012888"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>On these 10 subjects the shape is not worth its parameter: the OFV falls by 0.2 for one parameter more, and <code>LAMBDA_ETA_CL</code> has a relative standard error of 223%. A shape needs enough subjects to show the distribution’s form. A shaped eta’s omega row prints as <code>[custom]</code> with no CV%, since <code>exp(h(ETA_CL))</code> is not log-normal; a shape-aware spread is planned in ferx-core. The block refuses an IOV kappa, an undeclared eta and an eta another block reads directly, among others; see the ferx-core page.</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Needs ferx-r newer than 0.4.0
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The shape functions <code>boxcox()</code>, <code>tdist()</code> and <code>johndraper()</code> and the <code>eta_shape</code> block are not in ferx-r 0.4.0.</p>
+</div>
+</div>
 </section><section id="parameter-priors" class="level3"><h3 class="anchored" data-anchor-id="parameter-priors">Parameter priors</h3>
 <p>A prior pins a parameter near a value you already believe and lets the data move it only as far as the data can pay for – penalized maximum likelihood, the mechanism behind updating a published model on local data. It is written inline on the <code>[parameters]</code> row it belongs to, as a central value and a relative standard error, both on the scale the parameter was declared on:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">warf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"warfarin"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">warf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"warfarin"</span><span class="op">)</span></span>
 <span><span class="va">priored</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">experimental_dir</span>, <span class="st">"warfarin_prior.ferx"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html">sub</a></span><span class="op">(</span><span class="st">"theta TVCL(0.134, 0.001, 10.0)"</span>,</span>
 <span>               <span class="st">"theta TVCL(0.134, 0.001, 10.0) prior(0.25, rse = 10%)"</span>,</span>
@@ -1480,7 +1524,7 @@ Table&nbsp;25.2: Neural-network covariate model compared with the base and the e
 </div>
 <p>These data want a <code>TVCL</code> near 0.133; a prior centred at 0.25 with a 10% relative standard error pulls the estimate to 0.1627. The penalty is added to the objective, so <code>fit$ofv</code> is the penalized total and does not compare with the unpenalized fit. The fit reports the two halves separately: <code>fit$ofv_data</code> is the data’s share, <code>fit$ofv_prior</code> the penalty, and they sum to <code>fit$ofv</code>. The information criteria are built from the data half alone, so <code>fit$aic</code> is <code>fit$ofv_data + 2 * fit$n_parameters</code> and not <code>fit$ofv + 2 * fit$n_parameters</code> once a prior is in the model:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html">data.frame</a></span><span class="op">(</span>fit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"no prior"</span>, <span class="st">"prior on TVCL"</span><span class="op">)</span>,</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html">data.frame</a></span><span class="op">(</span>fit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"no prior"</span>, <span class="st">"prior on TVCL"</span><span class="op">)</span>,</span>
 <span>           ofv <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">fit_plain</span><span class="op">$</span><span class="va">ofv</span>, <span class="va">fit_prior</span><span class="op">$</span><span class="va">ofv</span><span class="op">)</span>,</span>
 <span>           ofv_data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">fit_plain</span><span class="op">$</span><span class="va">ofv_data</span>, <span class="va">fit_prior</span><span class="op">$</span><span class="va">ofv_data</span><span class="op">)</span>,</span>
 <span>           ofv_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">fit_plain</span><span class="op">$</span><span class="va">ofv_prior</span>, <span class="va">fit_prior</span><span class="op">$</span><span class="va">ofv_prior</span><span class="op">)</span>,</span>
@@ -1493,14 +1537,14 @@ Table&nbsp;25.2: Neural-network covariate model compared with the base and the e
 </div>
 <p>A fit without a prior has <code>ofv_data</code> equal to <code>ofv</code> and an <code>ofv_prior</code> of 0. <code>ofv_data</code> is the number to set beside the unpenalized fit: -268.97 against -280.36, so pulling <code>TVCL</code> towards 0.25 costs the data 11.39 points of objective, on top of a penalty of 18.52. <code><a href="https://rdrr.io/r/base/print.html">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html">summary()</a></code> state the split under the OFV line:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/grep.html">grep</a></span><span class="op">(</span><span class="st">"OFV|prior"</span>, <span class="fu"><a href="https://rdrr.io/r/utils/capture.output.html">capture.output</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="va">fit_prior</span><span class="op">)</span><span class="op">)</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/grep.html">grep</a></span><span class="op">(</span><span class="st">"OFV|prior"</span>, <span class="fu"><a href="https://rdrr.io/r/utils/capture.output.html">capture.output</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="va">fit_prior</span><span class="op">)</span><span class="op">)</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] " Model: warfarin_prior           Dataset: warfarin"                                             </span></span>
 <span><span class="co">#&gt; [2] " OFV: -250.4422    AIC: -254.9659    BIC: -236.0626"                                            </span></span>
 <span><span class="co">#&gt; [3] "  (prior on 1 parameter: data OFV -268.9659 + prior penalty 18.5237; AIC/BIC use the data half)"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>fit$prior_summary</code> has one row per priored parameter, and is <code>NULL</code> for a model without one:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fit_prior</span><span class="op">$</span><span class="va">prior_summary</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fit_prior</span><span class="op">$</span><span class="va">prior_summary</span></span>
 <span><span class="co">#&gt;   name prior_value  estimate shift_in_prior_sds  penalty    family</span></span>
 <span><span class="co">#&gt; 1 TVCL        0.25 0.1627376          -4.303922 18.52374 lognormal</span></span>
 <span><span class="co">#&gt;   prior_lower_95 prior_upper_95</span></span>
@@ -1511,7 +1555,7 @@ Table&nbsp;25.2: Neural-network covariate model compared with the base and the e
 <p><code>shift_in_prior_sds</code> is how far the estimate landed from the prior’s centre, with its sign, in prior standard deviations on the scale the prior is evaluated on. For a <code>lognormal</code> family that is the log scale, so it is not <code>(estimate - 0.25) / 0.025</code>. <code>penalty</code> is its square, and that parameter’s share of <code>ofv_prior</code>. <code>prior_lower_95</code> and <code>prior_upper_95</code> are the interval that <code>rse = 10%</code> implies for the <code>family</code> the engine chose (<code><a href="https://ferx-nlme.org/reference/ferx_fit.html">?ferx_fit</a></code> describes every column). An estimate 4.3 prior standard deviations from the centre, outside that interval, says the prior and these data disagree. The standard errors of a priored fit are those of the penalized objective. What the prior cost in total is <code>fit_prior$ofv - fit_plain$ofv</code>, 29.92 points: the data’s share plus the penalty.</p>
 <p>A <code>[priors]</code> block takes the priors from a previous fit instead of writing them out by hand. It has exactly one key, <code>from_fit</code>, naming a saved fit; from R that is the <code>.fitrx</code> bundle <code><a href="https://ferx-nlme.org/reference/ferx_save_fit.html">ferx_save_fit()</a></code> writes. Every theta, omega diagonal and sigma of the saved fit that has a standard error, and whose name matches a parameter of the new model, gets <code>prior(estimate, rse = SE / estimate)</code>: exactly the prior you would have typed off the earlier fit’s output. As an example, treat warfarin subjects 1 to 5 as an earlier study and subjects 6 to 10 as new data:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">warf_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html">read.csv</a></span><span class="op">(</span><span class="va">warf</span><span class="op">$</span><span class="va">data</span>, na.strings <span class="op">=</span> <span class="st">"."</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">warf_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html">read.csv</a></span><span class="op">(</span><span class="va">warf</span><span class="op">$</span><span class="va">data</span>, na.strings <span class="op">=</span> <span class="st">"."</span><span class="op">)</span></span>
 <span><span class="va">earlier_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">experimental_dir</span>, <span class="st">"warfarin_earlier.csv"</span><span class="op">)</span></span>
 <span><span class="va">later_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">experimental_dir</span>, <span class="st">"warfarin_later.csv"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html">write.csv</a></span><span class="op">(</span><span class="va">warf_data</span><span class="op">[</span><span class="va">warf_data</span><span class="op">$</span><span class="va">ID</span> <span class="op">&lt;=</span> <span class="fl">5</span>, <span class="op">]</span>, <span class="va">earlier_data</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span>, na <span class="op">=</span> <span class="st">"."</span>, quote <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -1531,27 +1575,27 @@ Table&nbsp;25.2: Neural-network covariate model compared with the base and the e
 <span><span class="va">fit_updated</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">updating_model</span>, <span class="va">later_data</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">fit_updated</span><span class="op">$</span><span class="va">prior_summary</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"prior_value"</span>, <span class="st">"estimate"</span>, <span class="st">"shift_in_prior_sds"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;       name prior_value    estimate shift_in_prior_sds</span></span>
-<span><span class="co">#&gt; 1     TVCL 0.127278784 0.129484612          0.4085290</span></span>
-<span><span class="co">#&gt; 2      TVV 7.314328189 7.776244570          1.2263468</span></span>
-<span><span class="co">#&gt; 3     TVKA 0.778445365 0.759109256         -0.1323822</span></span>
+<span><span class="co">#&gt; 1     TVCL 0.127278784 0.129484611          0.4085290</span></span>
+<span><span class="co">#&gt; 2      TVV 7.314328213 7.776244664          1.2263470</span></span>
+<span><span class="co">#&gt; 3     TVKA 0.778445365 0.759109262         -0.1323822</span></span>
 <span><span class="co">#&gt; 4   ETA_CL 0.009113214 0.023192435          1.6050252</span></span>
-<span><span class="co">#&gt; 5    ETA_V 0.013029792 0.007975718         -0.8417466</span></span>
-<span><span class="co">#&gt; 6   ETA_KA 0.217405580 0.318514511          0.6576069</span></span>
+<span><span class="co">#&gt; 5    ETA_V 0.013029792 0.007975715         -0.8417474</span></span>
+<span><span class="co">#&gt; 6   ETA_KA 0.217405582 0.318514544          0.6576070</span></span>
 <span><span class="co">#&gt; 7 PROP_ERR 0.009251835 0.010391049          0.9748157</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>All 7 parameters got a prior. The estimates on the new subjects alone, the updated ones, and those of a fit to all ten subjects:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html">rbind</a></span><span class="op">(</span>earlier_only <span class="op">=</span> <span class="va">fit_earlier</span><span class="op">$</span><span class="va">theta</span>, later_only <span class="op">=</span> <span class="va">fit_later</span><span class="op">$</span><span class="va">theta</span>,</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html">rbind</a></span><span class="op">(</span>earlier_only <span class="op">=</span> <span class="va">fit_earlier</span><span class="op">$</span><span class="va">theta</span>, later_only <span class="op">=</span> <span class="va">fit_later</span><span class="op">$</span><span class="va">theta</span>,</span>
 <span>      later_with_prior <span class="op">=</span> <span class="va">fit_updated</span><span class="op">$</span><span class="va">theta</span>, all_subjects <span class="op">=</span> <span class="va">fit_plain</span><span class="op">$</span><span class="va">theta</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                       TVCL      TVV      TVKA</span></span>
 <span><span class="co">#&gt; earlier_only     0.1272788 7.314328 0.7784454</span></span>
-<span><span class="co">#&gt; later_only       0.1380580 8.124370 0.6603863</span></span>
+<span><span class="co">#&gt; later_only       0.1380580 8.124370 0.6603862</span></span>
 <span><span class="co">#&gt; later_with_prior 0.1294846 7.776245 0.7591093</span></span>
 <span><span class="co">#&gt; all_subjects     0.1329743 7.730568 0.7252586</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html">rbind</a></span><span class="op">(</span>later_only <span class="op">=</span> <span class="va">fit_later</span><span class="op">$</span><span class="va">estimates</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"TVCL"</span>, <span class="st">"TVV"</span>, <span class="st">"TVKA"</span><span class="op">)</span>, <span class="st">"rse_pct"</span><span class="op">]</span>,</span>
 <span>      later_with_prior <span class="op">=</span> <span class="va">fit_updated</span><span class="op">$</span><span class="va">estimates</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"TVCL"</span>, <span class="st">"TVV"</span>, <span class="st">"TVKA"</span><span class="op">)</span>, <span class="st">"rse_pct"</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                      [,1]     [,2]     [,3]</span></span>
-<span><span class="co">#&gt; later_only       8.329597 1.721060 29.51608</span></span>
+<span><span class="co">#&gt; later_only       8.329597 1.721060 29.51607</span></span>
 <span><span class="co">#&gt; later_with_prior 3.521592 3.347401 14.59176</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Each updated estimate sits between those of the two studies. The relative standard error is smaller than with the new data alone for <code>TVCL</code> and <code>TVKA</code>, but not for <code>TVV</code>. As with an inline prior, <code>fit_updated$ofv</code> is penalized (<code>ofv_prior</code> = 6.36), and <code>ofv_data</code> is the number to compare with unpenalized fits.</p>
@@ -1568,7 +1612,7 @@ Table&nbsp;25.2: Neural-network covariate model compared with the base and the e
 <li>
 <strong>Standard errors of network weights are not reliable,</strong> and the covariance step with many weights is slow. Skip it with <code>covariance = FALSE</code> while exploring.</li>
 <li>
-<strong>SDE fits are slow.</strong> The extended Kalman filter uses finite differences; the warfarin SDE fit above took 53 times as long as the same model without <code>[diffusion]</code>, both with finite differences.</li>
+<strong>SDE fits are slow.</strong> The extended Kalman filter uses finite differences; the warfarin SDE fit above took 182 times as long as the same model without <code>[diffusion]</code>, both with finite differences.</li>
 <li>
 <strong>Check that an SDE fit reached a minimum.</strong> With finite differences the default optimizer can stop at a saddle point, and whether the bundled fit does depends on rounding in the solver. A <code>covariance_regularized</code> warning that reports negative curvature is the sign; refit with the ODE tolerances its message names, and compare OFVs.</li>
 </ul>

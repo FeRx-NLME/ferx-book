@@ -81,9 +81,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-62b633921dd11b6f4f90199e75d354ed.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-91aeac83af7f3dd64b4578c865ee2ca9.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-16793d1ab759f3b140b74214d70ff079.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-91aeac83af7f3dd64b4578c865ee2ca9.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+<link href="../site_libs/bootstrap/bootstrap-ac1011fb58b6fe6ad65f679da3d86507.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-8870c07c9d5651d2dea7ccb0225d87f6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-ac1011fb58b6fe6ad65f679da3d86507.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
   "collapse-after": 3,
@@ -518,7 +518,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/21-binary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Binary endpoints</span></a>
+  <a href="../chapters/21-binary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Binary, count and Markov endpoints</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -600,6 +600,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#a-loading-dose-followed-by-titration" id="toc-a-loading-dose-followed-by-titration" class="nav-link" data-scroll-target="#a-loading-dose-followed-by-titration">A loading dose followed by titration</a></li>
   <li><a href="#simulating-at-fitted-estimates" id="toc-simulating-at-fitted-estimates" class="nav-link" data-scroll-target="#simulating-at-fitted-estimates">Simulating at fitted estimates</a></li>
   <li><a href="#simulating-the-fitted-patients-themselves" id="toc-simulating-the-fitted-patients-themselves" class="nav-link" data-scroll-target="#simulating-the-fitted-patients-themselves">Simulating the fitted patients themselves</a></li>
+  <li><a href="#population-summaries" id="toc-population-summaries" class="nav-link" data-scroll-target="#population-summaries">Population summaries</a></li>
+  <li><a href="#parameter-uncertainty" id="toc-parameter-uncertainty" class="nav-link" data-scroll-target="#parameter-uncertainty">Parameter uncertainty</a></li>
+  <li><a href="#replicates-and-where-the-variability-comes-from" id="toc-replicates-and-where-the-variability-comes-from" class="nav-link" data-scroll-target="#replicates-and-where-the-variability-comes-from">Replicates and where the variability comes from</a></li>
+  <li><a href="#the-controllers-effect" id="toc-the-controllers-effect" class="nav-link" data-scroll-target="#the-controllers-effect">The controller’s effect</a></li>
   </ul>
 </li>
   <li><a href="#pitfalls" id="toc-pitfalls" class="nav-link" data-scroll-target="#pitfalls">Pitfalls</a></li>
@@ -696,7 +700,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="co">#&gt;   start_dose       = 1000                  # initial dose (mg)</span></span>
 <span><span class="co">#&gt;   route            = infuse(cmt=1, over=1) # 1-hour IV infusion</span></span>
 <span><span class="co">#&gt;   dose_bounds      = [250, 2000]           # never below 250 or above 2000 mg</span></span>
-<span><span class="co">#&gt;   target_window    = [10, 20]              # reported attainment band (mg/L); feeds the PCT_TIME_IN_WINDOW metric only, never dosing</span></span>
+<span><span class="co">#&gt;   target_window    = [10, 20]              # reported attainment band (mg/L); feeds the PCT_READINGS_IN_WINDOW metric only, never dosing</span></span>
 <span><span class="co">#&gt;   confirm          = 1                     # act on the first breach</span></span>
 <span><span class="co">#&gt;   when signal &lt; 10 : increase 25%          # sub-therapeutic trough -&gt; escalate</span></span>
 <span><span class="co">#&gt;   when signal &gt; 20 : decrease 25%          # supra-therapeutic trough -&gt; de-escalate</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -770,10 +774,40 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">n_sim</span> <span class="op">&lt;-</span> <span class="fl">200</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_simulate_adaptive.html">ferx_simulate_adaptive</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">model</span>, <span class="va">ex</span><span class="op">$</span><span class="va">data</span>, n_sim <span class="op">=</span> <span class="va">n_sim</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html">names</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "trajectories" "doses"        "decisions"    "metrics"</span></span>
+<span><span class="co">#&gt;  [1] "trajectories"         "doses"                "decisions"           </span></span>
+<span><span class="co">#&gt;  [4] "metrics"              "parameters"           "summary_rows"        </span></span>
+<span><span class="co">#&gt;  [7] "summary_bands"        "prediction_intervals" "variance_components" </span></span>
+<span><span class="co">#&gt; [10] "variance_skipped"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html">sapply</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">nrow</span><span class="op">)</span></span>
-<span><span class="co">#&gt; trajectories        doses    decisions      metrics </span></span>
-<span><span class="co">#&gt;         9000         9000         9000         1000</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; $trajectories</span></span>
+<span><span class="co">#&gt; [1] 9000</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $doses</span></span>
+<span><span class="co">#&gt; [1] 9000</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $decisions</span></span>
+<span><span class="co">#&gt; [1] 9000</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $metrics</span></span>
+<span><span class="co">#&gt; [1] 1000</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $parameters</span></span>
+<span><span class="co">#&gt; [1] 0</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $summary_rows</span></span>
+<span><span class="co">#&gt; [1] 42</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $summary_bands</span></span>
+<span><span class="co">#&gt; [1] 42</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $prediction_intervals</span></span>
+<span><span class="co">#&gt; [1] 21</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $variance_components</span></span>
+<span><span class="co">#&gt; NULL</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $variance_skipped</span></span>
+<span><span class="co">#&gt; NULL</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Each of the 5 subjects in the dataset is simulated 200 times with fresh random effects, giving 1000 virtual patient runs.</p>
 </section><section id="reading-the-result" class="level2"><h2 class="anchored" data-anchor-id="reading-the-result">Reading the result</h2>
@@ -781,16 +815,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><code>decisions</code> has one row per decision time: the signal the controller read and what it did. The signals are rounded here for display; with assay error the “zero” trough at time 0 is a tiny number, which would otherwise push the column into scientific notation.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res</span><span class="op">$</span><span class="va">decisions</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">SIM</span> <span class="op">==</span> <span class="fl">1</span>, <span class="va">ID</span> <span class="op">==</span> <span class="st">"1"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>SIGNAL <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">SIGNAL</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   DRAW SIM ID DECISION TIME SIGNAL OUTCOME N_DOSED INTERVAL</span></span>
-<span><span class="co">#&gt; 1    1   1  1        0    0   0.00   dosed       1       NA</span></span>
-<span><span class="co">#&gt; 2    1   1  1        1   12   4.78   dosed       1       NA</span></span>
-<span><span class="co">#&gt; 3    1   1  1        2   24   8.57   dosed       1       NA</span></span>
-<span><span class="co">#&gt; 4    1   1  1        3   36  12.10   dosed       1       NA</span></span>
-<span><span class="co">#&gt; 5    1   1  1        4   48  10.19   dosed       1       NA</span></span>
-<span><span class="co">#&gt; 6    1   1  1        5   60  10.97   dosed       1       NA</span></span>
-<span><span class="co">#&gt; 7    1   1  1        6   72   9.83   dosed       1       NA</span></span>
-<span><span class="co">#&gt; 8    1   1  1        7   84  10.56   dosed       1       NA</span></span>
-<span><span class="co">#&gt; 9    1   1  1        8   96  12.39   dosed       1       NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt;   DRAW SIM REP ID DECISION TIME SIGNAL    LATENT OUTCOME N_DOSED INTERVAL</span></span>
+<span><span class="co">#&gt; 1    1   1   1  1        0    0   0.00  0.000000   dosed       1       NA</span></span>
+<span><span class="co">#&gt; 2    1   1   1  1        1   12   4.78  5.496757   dosed       1       NA</span></span>
+<span><span class="co">#&gt; 3    1   1   1  1        2   24   8.57  8.001636   dosed       1       NA</span></span>
+<span><span class="co">#&gt; 4    1   1   1  1        3   36  12.10 10.234630   dosed       1       NA</span></span>
+<span><span class="co">#&gt; 5    1   1   1  1        4   48  10.19 10.693960   dosed       1       NA</span></span>
+<span><span class="co">#&gt; 6    1   1   1  1        5   60  10.97 10.788444   dosed       1       NA</span></span>
+<span><span class="co">#&gt; 7    1   1   1  1        6   72   9.83 10.807880   dosed       1       NA</span></span>
+<span><span class="co">#&gt; 8    1   1   1  1        7   84  10.56 11.018006   dosed       1       NA</span></span>
+<span><span class="co">#&gt; 9    1   1   1  1        8   96  12.39 11.061230   dosed       1       NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>doses</code> is the dose ledger. It records the amount given, the signal and the rule that fired. When no rule matches, the running dose is given again and <code>RULE</code> shows the route (here <code>infuse</code>).</p>
 <div class="cell" data-layout-align="center">
@@ -824,30 +858,50 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><code>metrics</code> has one row per virtual patient run, summarising the whole course:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">metrics</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html">across</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html">starts_with</a></span><span class="op">(</span><span class="st">"SIGNAL"</span><span class="op">)</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">x</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   DRAW SIM ID  CUM_DOSE N_DOSES N_INCREASES N_DECREASES N_HOLDS N_NOT_DUE</span></span>
-<span><span class="co">#&gt; 1    1   1  1 16625.000       9           3           0       0         0</span></span>
-<span><span class="co">#&gt; 2    1   1  2 13750.000       9           1           0       0         0</span></span>
-<span><span class="co">#&gt; 3    1   1  3  9941.406       9           1           2       0         0</span></span>
-<span><span class="co">#&gt; 4    1   1  4  9687.500       9           0           1       0         0</span></span>
-<span><span class="co">#&gt; 5    1   1  5  7656.250       9           0           2       0         0</span></span>
-<span><span class="co">#&gt; 6    1   2  1 16765.625       9           3           0       0         0</span></span>
+<span><span class="co">#&gt;   DRAW SIM REP ID  CUM_DOSE N_DOSES N_INCREASES N_DECREASES N_HOLDS N_NOT_DUE</span></span>
+<span><span class="co">#&gt; 1    1   1   1  1 16625.000       9           3           0       0         0</span></span>
+<span><span class="co">#&gt; 2    1   1   1  2 13750.000       9           1           0       0         0</span></span>
+<span><span class="co">#&gt; 3    1   1   1  3  9941.406       9           1           2       0         0</span></span>
+<span><span class="co">#&gt; 4    1   1   1  4  9687.500       9           0           1       0         0</span></span>
+<span><span class="co">#&gt; 5    1   1   1  5  7656.250       9           0           2       0         0</span></span>
+<span><span class="co">#&gt; 6    1   2   1  1 16765.625       9           3           0       0         0</span></span>
 <span><span class="co">#&gt;   DISCONTINUED TIME_TO_DISCONT SIGNAL_MIN SIGNAL_MAX SIGNAL_MEAN</span></span>
-<span><span class="co">#&gt; 1        FALSE              NA          0      12.39        8.82</span></span>
-<span><span class="co">#&gt; 2        FALSE              NA          0      14.60       11.21</span></span>
-<span><span class="co">#&gt; 3        FALSE              NA          0      20.61       12.97</span></span>
-<span><span class="co">#&gt; 4        FALSE              NA          0      23.54       15.97</span></span>
-<span><span class="co">#&gt; 5        FALSE              NA          0      22.88       13.33</span></span>
-<span><span class="co">#&gt; 6        FALSE              NA          0      11.04        7.75</span></span>
-<span><span class="co">#&gt;   PCT_TIME_IN_WINDOW AUC_TARGET_ATTAINMENT ETA_SUPPLIED DOSE_ORACLE</span></span>
-<span><span class="co">#&gt; 1          0.5555556                    NA        FALSE       FALSE</span></span>
-<span><span class="co">#&gt; 2          0.7777778                    NA        FALSE       FALSE</span></span>
-<span><span class="co">#&gt; 3          0.5555556                    NA        FALSE       FALSE</span></span>
-<span><span class="co">#&gt; 4          0.7777778                    NA        FALSE       FALSE</span></span>
-<span><span class="co">#&gt; 5          0.6666667                    NA        FALSE       FALSE</span></span>
-<span><span class="co">#&gt; 6          0.2222222                    NA        FALSE       FALSE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; 1        FALSE              NA          0      11.06        8.68</span></span>
+<span><span class="co">#&gt; 2        FALSE              NA          0      14.19       11.62</span></span>
+<span><span class="co">#&gt; 3        FALSE              NA          0      19.64       12.89</span></span>
+<span><span class="co">#&gt; 4        FALSE              NA          0      20.28       14.99</span></span>
+<span><span class="co">#&gt; 5        FALSE              NA          0      18.39       13.40</span></span>
+<span><span class="co">#&gt; 6        FALSE              NA          0       9.53        7.58</span></span>
+<span><span class="co">#&gt;   PCT_READINGS_IN_WINDOW PCT_TIME_IN_WINDOW AUC_TARGET_ATTAINMENT ETA_SUPPLIED</span></span>
+<span><span class="co">#&gt; 1              0.6666667          0.6666667                    NA        FALSE</span></span>
+<span><span class="co">#&gt; 2              0.7777778          0.7777778                    NA        FALSE</span></span>
+<span><span class="co">#&gt; 3              0.8888889          0.8888889                    NA        FALSE</span></span>
+<span><span class="co">#&gt; 4              0.7777778          0.7777778                    NA        FALSE</span></span>
+<span><span class="co">#&gt; 5              0.8888889          0.8888889                    NA        FALSE</span></span>
+<span><span class="co">#&gt; 6              0.0000000          0.0000000                    NA        FALSE</span></span>
+<span><span class="co">#&gt;   DOSE_ORACLE</span></span>
+<span><span class="co">#&gt; 1       FALSE</span></span>
+<span><span class="co">#&gt; 2       FALSE</span></span>
+<span><span class="co">#&gt; 3       FALSE</span></span>
+<span><span class="co">#&gt; 4       FALSE</span></span>
+<span><span class="co">#&gt; 5       FALSE</span></span>
+<span><span class="co">#&gt; 6       FALSE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>PCT_TIME_IN_WINDOW</code> is the <em>fraction</em> (between 0 and 1) of that patient’s decisions at which the signal was inside <code>target_window</code>. <code>CUM_DOSE</code> and <code>N_DOSES</code> count the controller’s doses.</p>
-<p>Summaries across all runs show how the policy performs in the population. The trough at each decision time:</p>
+<p><code>PCT_READINGS_IN_WINDOW</code> is the <em>fraction</em> (between 0 and 1) of that patient’s decisions at which the concentration was inside <code>target_window</code>. It and the <code>SIGNAL_MIN</code>, <code>SIGNAL_MAX</code> and <code>SIGNAL_MEAN</code> columns are scored on the noise-free value (<code>LATENT</code> in <code>doses</code> and <code>decisions</code>), not on the assay reading the controller titrated on: assay error is not part of the patient’s outcome. <code>CUM_DOSE</code> and <code>N_DOSES</code> count the controller’s doses.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Changed after ferx-r 0.4.0
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In ferx-r 0.4.0 the window column is <code>PCT_TIME_IN_WINDOW</code>, and it and the <code>SIGNAL_*</code> metrics are computed from the assay reading. The pinned build still returns <code>PCT_TIME_IN_WINDOW</code>, now with the same values as <code>PCT_READINGS_IN_WINDOW</code>, for one more release only. <code>doses</code> and <code>decisions</code> have no <code>LATENT</code> column in 0.4.0.</p>
+</div>
+</div>
+<p>Summaries across all runs show how the policy performs in the population. The measured trough the controller read at each decision time (assay error included; <code>LATENT</code> holds the true value):</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res</span><span class="op">$</span><span class="va">decisions</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">TIME</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -887,7 +941,7 @@ Figure&nbsp;23.2: Dose issued at each decision for the five subjects in the firs
 </div>
 </div>
 </div>
-<p>Over all runs, the mean fraction of decisions in the target window is 0.692, and the mean cumulative dose is 11610 mg.</p>
+<p>Over all runs, the mean fraction of decisions in the target window is 0.721, and the mean cumulative dose is 11610 mg.</p>
 </section><section id="options-that-matter" class="level2"><h2 class="anchored" data-anchor-id="options-that-matter">Options that matter</h2>
 <table class="caption-top table">
 <colgroup>
@@ -957,7 +1011,7 @@ Figure&nbsp;23.2: Dose issued at each decision for the five subjects in the firs
 <span><span class="co">#&gt;   start_dose       = 1000                  # initial dose (mg)</span></span>
 <span><span class="co">#&gt;   route            = infuse(cmt=1, over=1) # 1-hour IV infusion</span></span>
 <span><span class="co">#&gt;   dose_bounds      = [250, 2000]           # never below 250 or above 2000 mg</span></span>
-<span><span class="co">#&gt;   target_window    = [10, 20]              # reported attainment band (mg/L); feeds the PCT_TIME_IN_WINDOW metric only, never dosing</span></span>
+<span><span class="co">#&gt;   target_window    = [10, 20]              # reported attainment band (mg/L); feeds the PCT_READINGS_IN_WINDOW metric only, never dosing</span></span>
 <span><span class="co">#&gt;   confirm          = 1                     # act on the first breach</span></span>
 <span><span class="co">#&gt;   when signal &lt; 10 : increase 25%          # sub-therapeutic trough -&gt; escalate</span></span>
 <span><span class="co">#&gt;   when signal &gt; 20 : decrease 25%          # supra-therapeutic trough -&gt; de-escalate</span></span>
@@ -976,7 +1030,7 @@ Figure&nbsp;23.2: Dose issued at each decision for the five subjects in the firs
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">strategy</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarise</a></span><span class="op">(</span></span>
-<span>    `mean fraction in window` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">PCT_TIME_IN_WINDOW</span><span class="op">)</span>,</span>
+<span>    `mean fraction in window` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">PCT_READINGS_IN_WINDOW</span><span class="op">)</span>,</span>
 <span>    `mean cumulative dose (mg)` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">CUM_DOSE</span><span class="op">)</span>,</span>
 <span>    `mean increases` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">N_INCREASES</span><span class="op">)</span>,</span>
 <span>    `mean decreases` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">N_DECREASES</span><span class="op">)</span></span>
@@ -989,23 +1043,23 @@ Figure&nbsp;23.2: Dose issued at each decision for the five subjects in the firs
 Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
 </figcaption><div aria-describedby="tbl-strategies-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="hdsjbcusds" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#hdsjbcusds table {
+<div id="sgkafognqk" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#sgkafognqk table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#hdsjbcusds thead, #hdsjbcusds tbody, #hdsjbcusds tfoot, #hdsjbcusds tr, #hdsjbcusds td, #hdsjbcusds th {
+#sgkafognqk thead, #sgkafognqk tbody, #sgkafognqk tfoot, #sgkafognqk tr, #sgkafognqk td, #sgkafognqk th {
   border-style: none;
 }
 
-#hdsjbcusds p {
+#sgkafognqk p {
   margin: 0;
   padding: 0;
 }
 
-#hdsjbcusds .gt_table {
+#sgkafognqk .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -1031,12 +1085,12 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   border-left-color: #D3D3D3;
 }
 
-#hdsjbcusds .gt_caption {
+#sgkafognqk .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#hdsjbcusds .gt_title {
+#sgkafognqk .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -1048,7 +1102,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   border-bottom-width: 0;
 }
 
-#hdsjbcusds .gt_subtitle {
+#sgkafognqk .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -1060,7 +1114,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   border-top-width: 0;
 }
 
-#hdsjbcusds .gt_heading {
+#sgkafognqk .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -1072,13 +1126,13 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   border-right-color: #D3D3D3;
 }
 
-#hdsjbcusds .gt_bottom_border {
+#sgkafognqk .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#hdsjbcusds .gt_col_headings {
+#sgkafognqk .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1093,7 +1147,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   border-right-color: #D3D3D3;
 }
 
-#hdsjbcusds .gt_col_heading {
+#sgkafognqk .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1113,7 +1167,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   overflow-x: hidden;
 }
 
-#hdsjbcusds .gt_column_spanner_outer {
+#sgkafognqk .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1125,15 +1179,15 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   padding-right: 4px;
 }
 
-#hdsjbcusds .gt_column_spanner_outer:first-child {
+#sgkafognqk .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#hdsjbcusds .gt_column_spanner_outer:last-child {
+#sgkafognqk .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#hdsjbcusds .gt_column_spanner {
+#sgkafognqk .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -1145,11 +1199,11 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   width: 100%;
 }
 
-#hdsjbcusds .gt_spanner_row {
+#sgkafognqk .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#hdsjbcusds .gt_group_heading {
+#sgkafognqk .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1175,7 +1229,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   text-align: left;
 }
 
-#hdsjbcusds .gt_empty_group_heading {
+#sgkafognqk .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -1190,15 +1244,15 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   vertical-align: middle;
 }
 
-#hdsjbcusds .gt_from_md > :first-child {
+#sgkafognqk .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#hdsjbcusds .gt_from_md > :last-child {
+#sgkafognqk .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#hdsjbcusds .gt_row {
+#sgkafognqk .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1217,7 +1271,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   overflow-x: hidden;
 }
 
-#hdsjbcusds .gt_stub {
+#sgkafognqk .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1230,7 +1284,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   padding-right: 5px;
 }
 
-#hdsjbcusds .gt_stub_row_group {
+#sgkafognqk .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1244,15 +1298,15 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   vertical-align: top;
 }
 
-#hdsjbcusds .gt_row_group_first td {
+#sgkafognqk .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#hdsjbcusds .gt_row_group_first th {
+#sgkafognqk .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#hdsjbcusds .gt_summary_row {
+#sgkafognqk .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1262,16 +1316,16 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   padding-right: 5px;
 }
 
-#hdsjbcusds .gt_first_summary_row {
+#sgkafognqk .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#hdsjbcusds .gt_first_summary_row.thick {
+#sgkafognqk .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#hdsjbcusds .gt_last_summary_row {
+#sgkafognqk .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1281,7 +1335,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   border-bottom-color: #D3D3D3;
 }
 
-#hdsjbcusds .gt_grand_summary_row {
+#sgkafognqk .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1291,7 +1345,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   padding-right: 5px;
 }
 
-#hdsjbcusds .gt_first_grand_summary_row {
+#sgkafognqk .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1301,7 +1355,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   border-top-color: #D3D3D3;
 }
 
-#hdsjbcusds .gt_last_grand_summary_row_top {
+#sgkafognqk .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1311,11 +1365,11 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   border-bottom-color: #D3D3D3;
 }
 
-#hdsjbcusds .gt_striped {
+#sgkafognqk .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#hdsjbcusds .gt_table_body {
+#sgkafognqk .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1324,7 +1378,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   border-bottom-color: #D3D3D3;
 }
 
-#hdsjbcusds .gt_footnotes {
+#sgkafognqk .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1338,7 +1392,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   border-right-color: #D3D3D3;
 }
 
-#hdsjbcusds .gt_footnote {
+#sgkafognqk .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -1347,7 +1401,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   padding-right: 5px;
 }
 
-#hdsjbcusds .gt_sourcenotes {
+#sgkafognqk .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1361,7 +1415,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   border-right-color: #D3D3D3;
 }
 
-#hdsjbcusds .gt_sourcenote {
+#sgkafognqk .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -1369,72 +1423,72 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
   padding-right: 5px;
 }
 
-#hdsjbcusds .gt_left {
+#sgkafognqk .gt_left {
   text-align: left;
 }
 
-#hdsjbcusds .gt_center {
+#sgkafognqk .gt_center {
   text-align: center;
 }
 
-#hdsjbcusds .gt_right {
+#sgkafognqk .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#hdsjbcusds .gt_font_normal {
+#sgkafognqk .gt_font_normal {
   font-weight: normal;
 }
 
-#hdsjbcusds .gt_font_bold {
+#sgkafognqk .gt_font_bold {
   font-weight: bold;
 }
 
-#hdsjbcusds .gt_font_italic {
+#sgkafognqk .gt_font_italic {
   font-style: italic;
 }
 
-#hdsjbcusds .gt_super {
+#sgkafognqk .gt_super {
   font-size: 65%;
 }
 
-#hdsjbcusds .gt_footnote_marks {
+#sgkafognqk .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#hdsjbcusds .gt_asterisk {
+#sgkafognqk .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#hdsjbcusds .gt_indent_1 {
+#sgkafognqk .gt_indent_1 {
   text-indent: 5px;
 }
 
-#hdsjbcusds .gt_indent_2 {
+#sgkafognqk .gt_indent_2 {
   text-indent: 10px;
 }
 
-#hdsjbcusds .gt_indent_3 {
+#sgkafognqk .gt_indent_3 {
   text-indent: 15px;
 }
 
-#hdsjbcusds .gt_indent_4 {
+#sgkafognqk .gt_indent_4 {
   text-indent: 20px;
 }
 
-#hdsjbcusds .gt_indent_5 {
+#sgkafognqk .gt_indent_5 {
   text-indent: 25px;
 }
 
-#hdsjbcusds .katex-display {
+#sgkafognqk .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#hdsjbcusds div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#sgkafognqk div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -1449,14 +1503,14 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
 <tbody class="gt_table_body">
 <tr class="odd">
 <td class="gt_row gt_left" headers="strategy">25% steps</td>
-<td class="gt_row gt_right" headers="mean-fraction-in-window">0.69</td>
+<td class="gt_row gt_right" headers="mean-fraction-in-window">0.72</td>
 <td class="gt_row gt_right" headers="mean-cumulative-dose-(mg)">11,609.68</td>
 <td class="gt_row gt_right" headers="mean-increases">0.72</td>
 <td class="gt_row gt_right" headers="mean-decreases">0.91</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="strategy">50% steps</td>
-<td class="gt_row gt_right" headers="mean-fraction-in-window">0.71</td>
+<td class="gt_row gt_right" headers="mean-fraction-in-window">0.74</td>
 <td class="gt_row gt_right" headers="mean-cumulative-dose-(mg)">11,504.47</td>
 <td class="gt_row gt_right" headers="mean-increases">0.56</td>
 <td class="gt_row gt_right" headers="mean-decreases">0.83</td>
@@ -1469,7 +1523,7 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
 </figure>
 </div>
 </div>
-<p>The larger steps put slightly more decisions in the target window (0.71 against 0.69) with fewer dose changes per patient (1.39 against 1.62), for about the same cumulative dose. On this population the two policies perform almost alike. A policy is judged by such a comparison, run with the same seed, rather than by either column on its own.</p>
+<p>The larger steps put slightly more decisions in the target window (0.74 against 0.72) with fewer dose changes per patient (1.39 against 1.62), for about the same cumulative dose. On this population the two policies perform almost alike. A policy is judged by such a comparison, run with the same seed, rather than by either column on its own.</p>
 </section><section id="a-loading-dose-followed-by-titration" class="level3"><h3 class="anchored" data-anchor-id="a-loading-dose-followed-by-titration">A loading dose followed by titration</h3>
 <p>A dataset can also carry a <em>base regimen</em>: ordinary dose rows that the controller adds its own doses to. <code>adaptive_vanco_loading</code> gives one typical patient a 1500 mg loading dose at time 0 and titrates daily maintenance boluses from 24 h. It titrates on the latent concentration, using <code>observe</code> rather than an assay-noised measurement:</p>
 <div class="cell" data-layout-align="center">
@@ -1504,9 +1558,9 @@ Table&nbsp;23.1: Two titration strategies, 1000 virtual patient runs each.
 <span><span class="co">#&gt; 4   96 1831.055  7.318415 signal &lt; 10 : increase 25%</span></span>
 <span><span class="co">#&gt; 5  120 2288.818  9.098053 signal &lt; 10 : increase 25%</span></span>
 <span><span class="co">#&gt; 6  144 2288.818 11.357516                      bolus</span></span>
-<span><span class="va">res_load</span><span class="op">$</span><span class="va">metrics</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">CUM_DOSE</span>, <span class="va">N_DOSES</span>, <span class="va">N_INCREASES</span>, <span class="va">PCT_TIME_IN_WINDOW</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   CUM_DOSE N_DOSES N_INCREASES PCT_TIME_IN_WINDOW</span></span>
-<span><span class="co">#&gt; 1  9982.91       6           4          0.1666667</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="va">res_load</span><span class="op">$</span><span class="va">metrics</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">CUM_DOSE</span>, <span class="va">N_DOSES</span>, <span class="va">N_INCREASES</span>, <span class="va">PCT_READINGS_IN_WINDOW</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   CUM_DOSE N_DOSES N_INCREASES PCT_READINGS_IN_WINDOW</span></span>
+<span><span class="co">#&gt; 1  9982.91       6           4              0.1666667</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The dose ledger and <code>CUM_DOSE</code> (9982.9 mg) contain only the controller’s maintenance doses. The 1500 mg loading dose from the dataset is not counted, so the total given is 11482.9 mg.</p>
 </section><section id="simulating-at-fitted-estimates" class="level3"><h3 class="anchored" data-anchor-id="simulating-at-fitted-estimates">Simulating at fitted estimates</h3>
@@ -1549,20 +1603,20 @@ Table&nbsp;23.2: The 25% titration protocol simulated at the model file’s valu
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res_at_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_simulate_adaptive.html">ferx_simulate_adaptive</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">model</span>, <span class="va">ex</span><span class="op">$</span><span class="va">data</span>, n_sim <span class="op">=</span> <span class="va">n_sim</span>, seed <span class="op">=</span> <span class="fl">1</span>, fit <span class="op">=</span> <span class="va">tdm_fit</span><span class="op">)</span></span>
 <span><span class="va">at_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html">bind_rows</a></span><span class="op">(</span>`model file` <span class="op">=</span> <span class="va">res</span><span class="op">$</span><span class="va">metrics</span>, `fitted estimates` <span class="op">=</span> <span class="va">res_at_fit</span><span class="op">$</span><span class="va">metrics</span>, .id <span class="op">=</span> <span class="st">"parameters"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span>parameters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html">factor</a></span><span class="op">(</span><span class="va">parameters</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"model file"</span>, <span class="st">"fitted estimates"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarise</a></span><span class="op">(</span>`mean fraction in window` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">PCT_TIME_IN_WINDOW</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarise</a></span><span class="op">(</span>`mean fraction in window` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">PCT_READINGS_IN_WINDOW</span><span class="op">)</span>,</span>
 <span>            `mean cumulative dose (mg)` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">CUM_DOSE</span><span class="op">)</span>,</span>
 <span>            `mean increases` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">N_INCREASES</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">at_fit</span></span>
 <span><span class="co">#&gt; # A tibble: 2 × 4</span></span>
 <span><span class="co">#&gt;   parameters      mean fraction in win…¹ mean cumulative dose…² `mean increases`</span></span>
 <span><span class="co">#&gt;   &lt;fct&gt;                            &lt;dbl&gt;                  &lt;dbl&gt;            &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1 model file                       0.692                 11610.            0.717</span></span>
-<span><span class="co">#&gt; 2 fitted estimat…                  0.409                 15739.            2.25 </span></span>
+<span><span class="co">#&gt; 1 model file                       0.721                 11610.            0.717</span></span>
+<span><span class="co">#&gt; 2 fitted estimat…                  0.420                 15739.            2.25 </span></span>
 <span><span class="co">#&gt; # ℹ abbreviated names: ¹​`mean fraction in window`, ²​`mean cumulative dose (mg)`</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </figure>
 </div>
-<p>At the fitted clearance the protocol starts too low for these patients, so it escalates more often and gives more drug in total, and fewer of its trough readings fall in the 10 to 20 mg/L window: 0.41 against 0.69. That is the case for a higher starting dose, which the loading-dose example above shows how to write. The random effects are still drawn from the fitted omega, so each run is a new virtual patient from the fitted population.</p>
+<p>At the fitted clearance the protocol starts too low for these patients, so it escalates more often and gives more drug in total, and fewer of its noise-free troughs fall in the 10 to 20 mg/L window: 0.42 against 0.72. That is the case for a higher starting dose, which the loading-dose example above shows how to write. The random effects are still drawn from the fitted omega, so each run is a new virtual patient from the fitted population.</p>
 </section><section id="simulating-the-fitted-patients-themselves" class="level3"><h3 class="anchored" data-anchor-id="simulating-the-fitted-patients-themselves">Simulating the fitted patients themselves</h3>
 <p>The 20 patients in the fit are known patients now: the fit estimated each one’s clearance deviation, and <code>tdm_fit$ebe_etas</code> holds those estimates as a data frame with <code>ID</code> and one column per eta in the model’s order. Passed as <code>etas =</code>, they replace the omega draw for each subject whose <code>ID</code> has a row, so the protocol is re-run on these patients rather than on new ones. The design gives the 20 patients the dataset’s observation grid and no doses, as <code>adaptive_tdm</code> does:</p>
 <div class="cell" data-layout-align="center">
@@ -1574,7 +1628,7 @@ Table&nbsp;23.2: The 25% titration protocol simulated at the model file’s valu
 <span>                                    fit <span class="op">=</span> <span class="va">tdm_fit</span>, etas <span class="op">=</span> <span class="va">tdm_fit</span><span class="op">$</span><span class="va">ebe_etas</span><span class="op">)</span></span>
 <span><span class="va">per_patient</span> <span class="op">&lt;-</span> <span class="va">res_known</span><span class="op">$</span><span class="va">metrics</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">ID</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarise</a></span><span class="op">(</span>in_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">PCT_TIME_IN_WINDOW</span><span class="op">)</span>, cum_dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">CUM_DOSE</span><span class="op">)</span>, sd_cum_dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/sd.html">sd</a></span><span class="op">(</span><span class="va">CUM_DOSE</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarise</a></span><span class="op">(</span>in_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">PCT_READINGS_IN_WINDOW</span><span class="op">)</span>, cum_dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">CUM_DOSE</span><span class="op">)</span>, sd_cum_dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/sd.html">sd</a></span><span class="op">(</span><span class="va">CUM_DOSE</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="va">tdm_fit</span><span class="op">$</span><span class="va">ebe_etas</span>, by <span class="op">=</span> <span class="st">"ID"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/relocate.html">relocate</a></span><span class="op">(</span><span class="va">ETA_CL</span>, .after <span class="op">=</span> <span class="va">ID</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="va">ETA_CL</span><span class="op">)</span></span>
@@ -1582,20 +1636,20 @@ Table&nbsp;23.2: The 25% titration protocol simulated at the model file’s valu
 <span><span class="co">#&gt; # A tibble: 20 × 5</span></span>
 <span><span class="co">#&gt;    ID    ETA_CL in_window cum_dose sd_cum_dose</span></span>
 <span><span class="co">#&gt;    &lt;chr&gt;  &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;       &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt;  1 12     -0.43      0.75   13535.       410. </span></span>
-<span><span class="co">#&gt;  2 20     -0.43      0.77   13043.      1046. </span></span>
-<span><span class="co">#&gt;  3 10     -0.41      0.77   13566.       578. </span></span>
-<span><span class="co">#&gt;  4 1      -0.25      0.77   13887.       611. </span></span>
-<span><span class="co">#&gt;  5 9      -0.22      0.75   14258.      1023. </span></span>
-<span><span class="co">#&gt;  6 8      -0.18      0.72   15059.      1367. </span></span>
+<span><span class="co">#&gt;  1 12     -0.43      0.78   13535.       410. </span></span>
+<span><span class="co">#&gt;  2 20     -0.43      0.78   13043.      1046. </span></span>
+<span><span class="co">#&gt;  3 10     -0.41      0.78   13566.       578. </span></span>
+<span><span class="co">#&gt;  4 1      -0.25      0.78   13887.       611. </span></span>
+<span><span class="co">#&gt;  5 9      -0.22      0.78   14258.      1023. </span></span>
+<span><span class="co">#&gt;  6 8      -0.18      0.78   15059.      1367. </span></span>
 <span><span class="co">#&gt;  7 15     -0.13      0.67   16348.       317. </span></span>
 <span><span class="co">#&gt;  8 13     -0.13      0.67   16250        626. </span></span>
-<span><span class="co">#&gt;  9 14     -0.1       0.66   16234.       762. </span></span>
-<span><span class="co">#&gt; 10 4      -0.01      0.53   16639.       123. </span></span>
-<span><span class="co">#&gt; 11 19      0.04      0.34   16738.        44.1</span></span>
-<span><span class="co">#&gt; 12 11      0.07      0.22   16763.        10.5</span></span>
-<span><span class="co">#&gt; 13 5       0.11      0.05   16766.         0  </span></span>
-<span><span class="co">#&gt; 14 3       0.12      0.05   16766.         0  </span></span>
+<span><span class="co">#&gt;  9 14     -0.1       0.67   16234.       762. </span></span>
+<span><span class="co">#&gt; 10 4      -0.01      0.67   16639.       123. </span></span>
+<span><span class="co">#&gt; 11 19      0.04      0.52   16738.        44.1</span></span>
+<span><span class="co">#&gt; 12 11      0.07      0      16763.        10.5</span></span>
+<span><span class="co">#&gt; 13 5       0.11      0      16766.         0  </span></span>
+<span><span class="co">#&gt; 14 3       0.12      0      16766.         0  </span></span>
 <span><span class="co">#&gt; 15 2       0.22      0      16766.         0  </span></span>
 <span><span class="co">#&gt; 16 16      0.29      0      16766.         0  </span></span>
 <span><span class="co">#&gt; 17 18      0.33      0      16766.         0  </span></span>
@@ -1603,7 +1657,7 @@ Table&nbsp;23.2: The 25% titration protocol simulated at the model file’s valu
 <span><span class="co">#&gt; 19 17      0.35      0      16766.         0  </span></span>
 <span><span class="co">#&gt; 20 7       0.4       0      16766.         0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The population summary of the previous section hides who the protocol fails. Here the answer has names: 6 of the 20 patients, the ones with the highest estimated clearance, never have a trough in the window. The protocol has them at the 2000 mg cap from the fourth dose on, and their troughs stay below 10 mg/L there. Every <code>ETA_SUPPLIED</code> in <code>res_known$metrics</code> is <code>TRUE</code>.</p>
+<p>The population summary of the previous section hides who the protocol fails. Here the answer has names: 9 of the 20 patients, the ones with the highest estimated clearance, never have a trough in the window. Their noise-free troughs stay below 10 mg/L throughout, and the protocol has them at the 2000 mg cap from the fourth dose on in 179 of their 180 runs. In the rest, an assay reading landed in the window by error, so the controller held a dose below the cap instead of raising it. Every <code>ETA_SUPPLIED</code> in <code>res_known$metrics</code> is <code>TRUE</code>.</p>
 <p>A patient’s replicates share their etas, so what still varies between them is what is drawn per run: the kappas (this model has none) and the assay error the controller titrates on. That is why most patients’ cumulative dose has a nonzero SD (<code>sd_cum_dose</code>). The patients with an SD of 0 reach the cap in every replicate: noise in the trough does not change a dose that is already at its bound.</p>
 <p>Known and virtual patients can run in one population. A design subject without a row in <code>etas</code> is refused by default (<code>unmatched = "refuse"</code>); <code>unmatched = "draw"</code> draws its etas from the fitted omega instead. Add five new patients, IDs 101 to 105, to the 20 known ones:</p>
 <div class="cell" data-layout-align="center">
@@ -1645,11 +1699,115 @@ Table&nbsp;23.2: The 25% titration protocol simulated at the model file’s valu
 <p>The <code>fit</code>, <code>etas</code> and <code>unmatched</code> arguments of <code><a href="https://ferx-nlme.org/reference/ferx_simulate_adaptive.html">ferx_simulate_adaptive()</a></code> and the <code>ETA_SUPPLIED</code> column of its <code>metrics</code> are not in ferx-r 0.4.0, and neither are the dosing-interval ladder (<code>intervals</code>, <code>start_interval</code>, <code>lengthen</code>, <code>shorten</code>), the <code>"not_due"</code> decision outcome and the <code>INTERVAL</code> and <code>N_NOT_DUE</code> columns it adds, or the <code>AUC_TARGET_ATTAINMENT</code> column of <code>metrics</code>.</p>
 </div>
 </div>
+</section><section id="population-summaries" class="level3"><h3 class="anchored" data-anchor-id="population-summaries">Population summaries</h3>
+<p>Every run also returns three summary tables. <code>summary_rows</code> has the mean and median of each metric over the runs (and of the noise-free signal at each decision), with a Monte Carlo standard error (<code>MC_SE</code>) for each mean. <code>summary_bands</code> holds the quantiles of those summaries across parameter draws, and <code>prediction_intervals</code> the quantiles of a metric pooled over every run, at <code>summary_probs</code> (default 5%, 50% and 95%). <code>summary_thresholds</code> adds the fraction of runs at or above a value. At the fitted estimates, for the fraction of decisions in the window and the cumulative dose:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res_summary</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_simulate_adaptive.html">ferx_simulate_adaptive</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">model</span>, <span class="va">ex</span><span class="op">$</span><span class="va">data</span>, n_sim <span class="op">=</span> <span class="fl">100</span>, seed <span class="op">=</span> <span class="fl">1</span>, fit <span class="op">=</span> <span class="va">tdm_fit</span>,</span>
+<span>                                      summary_thresholds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>PCT_READINGS_IN_WINDOW <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">key_metrics</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"PCT_READINGS_IN_WINDOW"</span>, <span class="st">"CUM_DOSE"</span><span class="op">)</span></span>
+<span><span class="va">res_summary</span><span class="op">$</span><span class="va">summary_rows</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">METRIC</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="va">key_metrics</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">METRIC</span>, <span class="va">STATISTIC</span>, <span class="va">THRESHOLD</span>, <span class="va">VALUE</span>, <span class="va">MC_SE</span>, <span class="va">N_RUNS</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                   METRIC         STATISTIC THRESHOLD        VALUE       MC_SE</span></span>
+<span><span class="co">#&gt; 1               CUM_DOSE              mean        NA 1.566573e+04 77.68287749</span></span>
+<span><span class="co">#&gt; 2               CUM_DOSE            median        NA 1.657812e+04          NA</span></span>
+<span><span class="co">#&gt; 3 PCT_READINGS_IN_WINDOW              mean        NA 4.335556e-01  0.01598882</span></span>
+<span><span class="co">#&gt; 4 PCT_READINGS_IN_WINDOW            median        NA 6.666667e-01          NA</span></span>
+<span><span class="co">#&gt; 5 PCT_READINGS_IN_WINDOW fraction_at_least       0.5 5.980000e-01  0.02229191</span></span>
+<span><span class="co">#&gt;   N_RUNS</span></span>
+<span><span class="co">#&gt; 1    500</span></span>
+<span><span class="co">#&gt; 2    500</span></span>
+<span><span class="co">#&gt; 3    500</span></span>
+<span><span class="co">#&gt; 4    500</span></span>
+<span><span class="co">#&gt; 5    500</span></span>
+<span><span class="va">res_summary</span><span class="op">$</span><span class="va">prediction_intervals</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">METRIC</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="va">key_metrics</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">METRIC</span>, <span class="va">LO</span>, <span class="va">MED</span>, <span class="va">HI</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                   METRIC       LO          MED           HI</span></span>
+<span><span class="co">#&gt; 1               CUM_DOSE 12167.97 1.657812e+04 1.676562e+04</span></span>
+<span><span class="co">#&gt; 2 PCT_READINGS_IN_WINDOW     0.00 6.666667e-01 7.777778e-01</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>With one parameter set, <code>summary_bands</code> has nothing to span: its <code>STATUS</code> is <code>"not_drawn"</code>.</p>
+</section><section id="parameter-uncertainty" class="level3"><h3 class="anchored" data-anchor-id="parameter-uncertainty">Parameter uncertainty</h3>
+<p>The runs above treat the fitted estimates as exact. <code>uncertainty = list(method = "asymptotic", n_draws = )</code>, together with <code>fit</code>, draws parameter sets from the fit’s covariance matrix and simulates every patient and replicate under each (<code>method = "sir"</code> takes the fit’s kept SIR samples instead). Every row is tagged with its <code>DRAW</code>, <code>parameters</code> holds each draw’s values, and <code>summary_bands</code> now spans the draws:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res_uncertain</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_simulate_adaptive.html">ferx_simulate_adaptive</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">model</span>, <span class="va">ex</span><span class="op">$</span><span class="va">data</span>, n_sim <span class="op">=</span> <span class="fl">20</span>, seed <span class="op">=</span> <span class="fl">1</span>, fit <span class="op">=</span> <span class="va">tdm_fit</span>,</span>
+<span>                                        uncertainty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>method <span class="op">=</span> <span class="st">"asymptotic"</span>, n_draws <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="va">res_uncertain</span><span class="op">$</span><span class="va">parameters</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   DRAW     TVCL      TVV     ETA_CL       PROP</span></span>
+<span><span class="co">#&gt; 1    1 7.666511 58.74232 0.10083294 0.09535176</span></span>
+<span><span class="co">#&gt; 2    2 7.455383 55.32303 0.06271139 0.09299788</span></span>
+<span><span class="co">#&gt; 3    3 7.234533 51.64055 0.08514989 0.08663456</span></span>
+<span><span class="va">res_uncertain</span><span class="op">$</span><span class="va">summary_bands</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">METRIC</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="va">key_metrics</span>, <span class="va">STATISTIC</span> <span class="op">==</span> <span class="st">"mean"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">METRIC</span>, <span class="va">STATUS</span>, <span class="va">LO</span>, <span class="va">MED</span>, <span class="va">HI</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                   METRIC    STATUS           LO          MED           HI</span></span>
+<span><span class="co">#&gt; 1               CUM_DOSE quantiles 1.516510e+04 1.590336e+04 1.626712e+04</span></span>
+<span><span class="co">#&gt; 2 PCT_READINGS_IN_WINDOW quantiles 3.001667e-01 3.855556e-01 4.776111e-01</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The band of the mean window fraction, 0.30 to 0.48, is how far the fit to 20 patients’ TDM data leaves the protocol’s expected performance open, together with the Monte Carlo error of 20 runs per draw; more <code>n_sim</code> narrows that part.</p>
+</section><section id="replicates-and-where-the-variability-comes-from" class="level3"><h3 class="anchored" data-anchor-id="replicates-and-where-the-variability-comes-from">Replicates and where the variability comes from</h3>
+<p><code>n_reps</code> reruns each virtual patient with the same random effects and new assay noise (and new kappas under IOV); the <code>REP</code> column numbers them. With <code>decompose = TRUE</code>, <code>variance_components</code> splits the variance of each metric into a parameter-uncertainty layer (<code>"parameter"</code>, drawn only with <code>uncertainty</code>), random-effect variability between patients (<code>"bsv"</code>) and within-subject variability (<code>"within"</code>: IOV and assay noise), per subject and for the population, each with a Monte Carlo standard error. The population rows add <code>"between_subject"</code>, the spread between subjects’ expected outcomes that comes from differences in their design or covariates; here all five subjects share one design, so it is near 0 and mostly Monte Carlo noise, and <code>"total"</code> is the sum of the population lines. It needs <code>n_reps</code> and <code>n_sim</code> of at least 2:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res_reps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_simulate_adaptive.html">ferx_simulate_adaptive</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">model</span>, <span class="va">ex</span><span class="op">$</span><span class="va">data</span>, n_sim <span class="op">=</span> <span class="fl">20</span>, seed <span class="op">=</span> <span class="fl">1</span>, fit <span class="op">=</span> <span class="va">tdm_fit</span>,</span>
+<span>                                   n_reps <span class="op">=</span> <span class="fl">3</span>, decompose <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/sort.html">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html">unique</a></span><span class="op">(</span><span class="va">res_reps</span><span class="op">$</span><span class="va">doses</span><span class="op">$</span><span class="va">REP</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 1 2 3</span></span>
+<span><span class="va">res_reps</span><span class="op">$</span><span class="va">variance_components</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">SCOPE</span> <span class="op">==</span> <span class="st">"population"</span>, <span class="va">METRIC</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="va">key_metrics</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">METRIC</span>, <span class="va">LAYER</span>, <span class="va">STATUS</span>, <span class="va">VALUE</span>, <span class="va">MC_SE</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                    METRIC           LAYER    STATUS        VALUE        MC_SE</span></span>
+<span><span class="co">#&gt; 1                CUM_DOSE       parameter not_drawn           NA           NA</span></span>
+<span><span class="co">#&gt; 2                CUM_DOSE             bsv estimated 2.234946e+06 3.743412e+05</span></span>
+<span><span class="co">#&gt; 3                CUM_DOSE          within estimated 2.743050e+05 6.776229e+04</span></span>
+<span><span class="co">#&gt; 4                CUM_DOSE between_subject estimated 6.940610e+04 8.214430e+04</span></span>
+<span><span class="co">#&gt; 5                CUM_DOSE           total estimated 2.578657e+06 3.900872e+05</span></span>
+<span><span class="co">#&gt; 6  PCT_READINGS_IN_WINDOW       parameter not_drawn           NA           NA</span></span>
+<span><span class="co">#&gt; 7  PCT_READINGS_IN_WINDOW             bsv estimated 1.378341e-01 5.467653e-03</span></span>
+<span><span class="co">#&gt; 8  PCT_READINGS_IN_WINDOW          within estimated 2.057613e-04 1.675607e-04</span></span>
+<span><span class="co">#&gt; 9  PCT_READINGS_IN_WINDOW between_subject estimated 1.211248e-03 3.040339e-03</span></span>
+<span><span class="co">#&gt; 10 PCT_READINGS_IN_WINDOW           total estimated 1.392511e-01 4.636941e-03</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Here random-effect variability carries 87% or more of each metric’s variance: a patient’s own random effects decide how the protocol goes for them far more than the noise in the assay does.</p>
+</section><section id="the-controllers-effect" class="level3"><h3 class="anchored" data-anchor-id="the-controllers-effect">The controller’s effect</h3>
+<p>To see what the rules themselves achieve, <code>reference = "fixed"</code> runs the same patients twice on one seed: under the <code>[adaptive_dosing]</code> rules, and under the block with its rules cleared, which gives the start dose at every due point. Every table gains an <code>ARM</code> column, and the summary and decomposition tables add <code>"difference"</code> rows, the paired effect of adaptive minus reference. <code>arm_labels</code> says what each arm is:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res_contrast</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_simulate_adaptive.html">ferx_simulate_adaptive</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">model</span>, <span class="va">ex</span><span class="op">$</span><span class="va">data</span>, n_sim <span class="op">=</span> <span class="fl">20</span>, seed <span class="op">=</span> <span class="fl">1</span>, fit <span class="op">=</span> <span class="va">tdm_fit</span>,</span>
+<span>                                       reference <span class="op">=</span> <span class="st">"fixed"</span>,</span>
+<span>                                       arm_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="st">"titrated"</span>, reference <span class="op">=</span> <span class="st">"start dose throughout"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">res_contrast</span><span class="op">$</span><span class="va">arm_labels</span></span>
+<span><span class="co">#&gt;                adaptive               reference </span></span>
+<span><span class="co">#&gt;              "titrated" "start dose throughout"</span></span>
+<span><span class="va">res_contrast</span><span class="op">$</span><span class="va">summary_rows</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">METRIC</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="va">key_metrics</span>, <span class="va">STATISTIC</span> <span class="op">==</span> <span class="st">"mean"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">ARM</span>, <span class="va">METRIC</span>, <span class="va">VALUE</span>, <span class="va">MC_SE</span><span class="op">)</span></span>
+<span><span class="co">#&gt;          ARM                 METRIC        VALUE        MC_SE</span></span>
+<span><span class="co">#&gt; 1   adaptive               CUM_DOSE 1.566391e+04 151.13629966</span></span>
+<span><span class="co">#&gt; 2   adaptive PCT_READINGS_IN_WINDOW 4.066667e-01   0.02902353</span></span>
+<span><span class="co">#&gt; 3  reference               CUM_DOSE 9.000000e+03   0.00000000</span></span>
+<span><span class="co">#&gt; 4  reference PCT_READINGS_IN_WINDOW 6.222222e-02   0.02184475</span></span>
+<span><span class="co">#&gt; 5 difference               CUM_DOSE 6.663906e+03 151.13629966</span></span>
+<span><span class="co">#&gt; 6 difference PCT_READINGS_IN_WINDOW 3.444444e-01   0.03056751</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Titration raises the mean fraction of decisions in the window by 0.34 and costs 6664 mg more drug per patient, both well beyond twice their paired Monte Carlo error. Because both arms share every random number, the difference is the controller’s effect, not noise. A start-dose-throughout reference is no fair comparison for a protocol with a loading dose; say so in <code>arm_labels</code>.</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Needs ferx-r newer than 0.4.0
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The <code>uncertainty</code>, <code>n_reps</code>, <code>decompose</code>, <code>summary_probs</code>, <code>summary_thresholds</code>, <code>reference</code> and <code>arm_labels</code> arguments of <code><a href="https://ferx-nlme.org/reference/ferx_simulate_adaptive.html">ferx_simulate_adaptive()</a></code>, and the <code>summary_rows</code>, <code>summary_bands</code>, <code>prediction_intervals</code>, <code>variance_components</code> and <code>parameters</code> tables, are not in ferx-r 0.4.0.</p>
+</div>
+</div>
 </section></section><section id="pitfalls" class="level2"><h2 class="anchored" data-anchor-id="pitfalls">Pitfalls</h2>
 <ul>
 <li><p><strong>The dose ledger excludes base doses.</strong> <code>doses</code>, <code>CUM_DOSE</code> and <code>N_DOSES</code> count controller doses only. Add the dose rows of your dataset to get the full regimen.</p></li>
-<li><p><strong>Signals are read before the dose; trajectories at the same time include a bolus.</strong> The controller reads the level <em>before</em> the dose given at that decision time. A <code>trajectories</code> row at the same time already includes a bolus given then. In the loading-dose run the first signal is 5.65 mg/L, while the trajectory at 24 h is 17.37 mg/L. The difference is the 937.5 mg bolus divided by the volume of 80 L. Use <code>decisions$SIGNAL</code> for trough-based attainment.</p></li>
-<li><p><strong><code>PCT_TIME_IN_WINDOW</code> is a fraction of decisions.</strong> Despite its name, it is a proportion between 0 and 1 of the signal-bearing decisions, not a percentage of time.</p></li>
+<li><p><strong>Signals are read before the dose; trajectories at the same time include a bolus.</strong> The controller reads the level <em>before</em> the dose given at that decision time. A <code>trajectories</code> row at the same time already includes a bolus given then. In the loading-dose run the first signal is 5.65 mg/L, while the trajectory at 24 h is 17.37 mg/L. The difference is the 937.5 mg bolus divided by the volume of 80 L. <code>decisions$SIGNAL</code> is the reading the controller saw, assay error included; use <code>decisions$LATENT</code> for the patient’s true trough, as the outcome metrics do.</p></li>
+<li><p><strong><code>PCT_READINGS_IN_WINDOW</code> is a fraction of decisions.</strong> Despite the <code>PCT</code>, it is a proportion between 0 and 1 of the signal-bearing decisions, scored on the noise-free concentration, not a percentage of time.</p></li>
 <li><p><strong><code>target_window</code> does not steer dosing.</strong> Only the <code>when</code> rules change doses. The window only feeds the attainment metric.</p></li>
 <li>
 <p><strong>Scope.</strong> The controller runs on ODE models, titrates on one signal per block, and rejects stochastic (<code>[diffusion]</code>) models. A steady-state, lag-timed or modelled-rate (<code>RATE</code>) base dose under a time-varying covariate or IOV is rejected with an error; base doses with system resets (<code>EVID = 3</code>/<code>4</code>) run on every path. <code><a href="https://ferx-nlme.org/reference/ferx_simulate_adaptive.html">?ferx_simulate_adaptive</a></code> and the ferx-core page list the rest.</p>
