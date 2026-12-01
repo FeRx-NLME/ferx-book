@@ -51,7 +51,13 @@ Anything marked "predicted" is not measured yet.
 76/76 run (smoke). Three OFVs moved compared with the smoke at the old pin:
 `per_route_lag_absorption` −733.35 → −514.28 (warnings 1 → 2), and `warfarin_saem` and
 `warfarin_iov_saem`. The SAEM moves come from SAEM now reporting its own objective
-(SAEMOBJ, #757). The lag example's move is not explained yet.
+(SAEMOBJ, #757). The lag example's move is characterised, not explained (the engine change that moved the default fit's path is not identified): the model is multimodal on its own (mis-specified)
+data, and from the model file's start the default fit now stops at another converged
+optimum. `settings = list(n_starts = 8L)` at `1881dec` finds three converged optima,
+−514.28 (starts 0 and 7), −733.34 (starts 1, 3–6) and −985.94 (start 2, `TVKA1` on its
+lower bound 0.05). No chapter quotes this fit on its own data (ch15 fits the model to the
+shared data), so nothing in the book changes; not filed upstream (a local optimum on a
+mis-specified demo is not an isolated defect).
 
 ### Render from an empty cache: 20 of 27 files pass; 7 chapters fail
 Rerun with errors allowed so every failing check is listed, not only the first:
@@ -114,7 +120,7 @@ confirm.
    `FERX_R_SHA`, `vpc` in the CI install list, regenerated `features.csv`/`-pin.yml`,
    `homes.csv`, `settings-docs.csv`, `example-status.csv`, `26-reference.qmd`, and
    `block_pages` entries for `count_model`/`eta_shape` in `tools/make-reference.R`.
-2. **Fix the 7 failing chapters** (06, 14, 15, 16, 20, 23, 24): confirm each cause by a
+2. **Fix the 7 failing chapters** (done in PR into `book/pin-1881dec`, branch `fix/pin-1881dec-checks`; also fixed ch18:284 and the ch23 metric rename from step 3) (06, 14, 15, 16, 20, 23, 24): confirm each cause by a
    run, then rewrite the prose and the check for the behaviour as it is now. Add a
    "Changed after ferx-r 0.4.0" callout where a reader on 0.4.0 sees the old behaviour.
    Explain the `per_route_lag_absorption` OFV move before ch15 quotes it.
