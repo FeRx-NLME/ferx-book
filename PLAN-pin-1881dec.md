@@ -124,7 +124,7 @@ confirm.
    run, then rewrite the prose and the check for the behaviour as it is now. Add a
    "Changed after ferx-r 0.4.0" callout where a reader on 0.4.0 sees the old behaviour.
    Explain the `per_route_lag_absorption` OFV move before ch15 quotes it.
-3. **Fix the false statements:** ch06:875, ch08:19, ch18:284, ch21:16/247, ch23
+3. **Fix the false statements** (done with step 5 on branch `fix/pin-1881dec-statements`; open: VI `fit$vi$eta_means` differs from `fit$ebe_etas` by about 1% relative although `print()` says the EBEs are the posterior means — investigate before claiming either way): ch06:875, ch08:19, ch18:284, ch21:16/247, ch23
    `PCT_READINGS_IN_WINDOW`.
 4. **ch06 new rows:** `saem_ofv*`, `imp_adapt_samples`, `mstep_optimizer` +
    `mstep_optimizer_used`, `saem_objective`, `inner_kick`, `fit$starts`.
