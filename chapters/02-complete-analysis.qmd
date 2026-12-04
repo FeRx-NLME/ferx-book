@@ -149,39 +149,29 @@ sim <- ferx_simulate(ex$model, ex$data, n_sim = 200, seed = 42, fit = fit)
 head(sim)
 ```
 
-Comparing percentiles of the observed data with the spread of the same percentiles across simulated replicates gives a visual predictive check. ferx supplies the simulations, and the plot is a few lines of dplyr and ggplot2. The warfarin samples fall on shared nominal times, so no binning is needed here:
+Comparing percentiles of the observed data with the spread of the same percentiles across simulated replicates gives a visual predictive check (VPC). `ferx_vpc()` does both steps: it simulates the study at the fit's estimates and draws the VPC with the [vpc](https://CRAN.R-project.org/package=vpc) package, which must be installed (`install.packages("vpc")`). Further arguments, here the axis labels, go to `vpc::vpc()`. `ferx_vpc()` is newer than ferx-r {{< var ferx_r_release >}}; with that release, build the plot from `ferx_simulate()` as in @sec-vpc.
 
 ```{r}
 #| label: fig-vpc
-#| fig-cap: "Visual predictive check: observed 10th, 50th and 90th percentiles (lines) against 90% intervals of the simulated percentiles (bands)."
-pct <- function(df, value) {
-  df |>
-    summarise(
-      p10 = quantile({{ value }}, 0.10),
-      p50 = quantile({{ value }}, 0.50),
-      p90 = quantile({{ value }}, 0.90),
-      .groups = "drop"
-    ) |>
-    tidyr::pivot_longer(c(p10, p50, p90), names_to = "percentile")
-}
-sim_bands <- sim |>
-  group_by(SIM, TIME) |>
-  pct(DV_SIM) |>
-  group_by(TIME, percentile) |>
-  summarise(lo = quantile(value, 0.05), hi = quantile(value, 0.95), .groups = "drop")
-obs_lines <- obs |>
-  filter(EVID == 0) |>
-  group_by(TIME) |>
-  pct(DV)
-
-ggplot() +
-  geom_ribbon(data = sim_bands, aes(TIME, ymin = lo, ymax = hi, fill = percentile), alpha = 0.3) +
-  geom_point(data = filter(obs, EVID == 0), aes(TIME, DV), size = 0.8, alpha = 0.4) +
-  geom_line(data = obs_lines, aes(TIME, value, linetype = percentile), linewidth = 0.7) +
-  labs(x = "Time (h)", y = "Concentration", fill = "Simulated", linetype = "Observed")
+#| fig-cap: "Visual predictive check from ferx_vpc(): observed median and 5th/95th percentiles (lines) with 90% confidence intervals of the same percentiles across 200 simulated replicates (bands)."
+ferx_vpc(fit, n_sim = 200, seed = 42, xlab = "Time (h)", ylab = "Concentration")
 ```
 
-➜ VPCs, including binning and matched simulation: @sec-vpc. Simulating new scenarios: @sec-simulation.
+```{r}
+#| label: check-fig-vpc
+#| include: false
+# The caption: observed 5th, 50th and 95th percentiles, 90% intervals of the same percentiles,
+# 200 replicates.
+vpc_check <- ferx_vpc(fit, n_sim = 200, seed = 42, vpcdb = TRUE)
+stopifnot(all(c("obs5", "obs50", "obs95") %in% names(vpc_check$aggr_obs)),
+          all(c("q5.low", "q5.up", "q50.low", "q50.up", "q95.low", "q95.up") %in% names(vpc_check$vpc_dat)),
+          # vpc::vpc() dispatches to vpc's internal vpc_vpc(), which holds the defaults
+          identical(eval(formals(get("vpc_vpc", asNamespace("vpc")))$pi), c(0.05, 0.95)),
+          identical(eval(formals(get("vpc_vpc", asNamespace("vpc")))$ci), c(0.05, 0.95)),
+          length(unique(vpc_check$sim$sim)) == 200)
+```
+
+➜ How a VPC is built, binning, prediction correction and censored data: @sec-vpc. Simulating new scenarios: @sec-simulation.
 
 ## Reporting
 
@@ -217,6 +207,6 @@ The rest of the book repeats this loop in depth. Part II walks through each work
 
 ::: {.callout-tip}
 ## Reference
-- R help: `?ferx_example`, `?ferx_model_show`, `?ferx_fit`, `?ferx_get_warnings`, `?ferx_simulate`, `?ferx_save_fit`
+- R help: `?ferx_example`, `?ferx_model_show`, `?ferx_fit`, `?ferx_get_warnings`, `?ferx_simulate`, `?ferx_vpc`, `?ferx_save_fit`
 - ferx-core: [model file reference](https://ferx-nlme.org/ferx-core/model-file/index.html), [data format](https://ferx-nlme.org/ferx-core/data-format.html)
 :::
