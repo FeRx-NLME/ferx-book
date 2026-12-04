@@ -18,7 +18,7 @@ Binary endpoints are the first of ferx-core's categorical endpoints; an ordinal 
 
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
-Count endpoints (the `count_model` block), fitting a `[markov_model]` from R (ferx-r {{< var ferx_r_release >}} refuses it with `E_BLOCK_FEATURE_DISABLED`), and the bundled examples `count_poisson`, `count_negbin`, `ctmm_2state` and `dtmm_2state` need the pinned build.
+Count endpoints (the `count_model` block), fitting a `[markov_model]` from R (ferx-r {{< var ferx_r_release >}} refuses it with `E_BLOCK_FEATURE_DISABLED`), the bundled examples `count_poisson`, `count_negbin`, `ctmm_2state` and `dtmm_2state`, and `ferx_vpc()` (@sec-vpc) need the pinned build.
 :::
 
 ## The data
@@ -273,6 +273,68 @@ ggplot(simulated_fraction, aes(TIME)) +
   labs(x = "Time", y = "Fraction with DV = 1")
 ```
 
+`ferx_vpc()` (@sec-vpc, newer than ferx-r {{< var ferx_r_release >}}) draws continuous observations only. On a binary fit it stops and points to the categorical VPC of the [vpc](https://CRAN.R-project.org/package=vpc) package (`install.packages("vpc")`):
+
+```{r}
+#| label: binary-ferx-vpc
+binary_vpc_error <- tryCatch(ferx_vpc(fit_binary, n_sim = 5), error = function(e) e)
+conditionMessage(binary_vpc_error)
+```
+
+```{r}
+#| label: check-binary-ferx-vpc
+#| include: false
+stopifnot(inherits(binary_vpc_error, "error"),
+          grepl("vpc::vpc_cat()", conditionMessage(binary_vpc_error), fixed = TRUE))
+```
+
+`vpc::vpc_cat()` takes the same simulation. For each outcome category it draws the observed fraction of records in that category per time bin, against the median and a 90% interval of the same fraction across the replicates. `obs_cols` and `sim_cols` name the subject, outcome and time columns, and the replicate column of the simulation:
+
+```{r}
+#| label: fig-binary-vpc-cat
+#| fig-cap: "Categorical VPC from vpc::vpc_cat(): observed fraction of each outcome (solid line), median of 500 simulated fractions (dashed line) and their 90% interval (band), by time."
+vpc::vpc_cat(sim = simulated, obs = binary_data,
+             obs_cols = list(id = "ID", dv = "DV", idv = "TIME"),
+             sim_cols = list(id = "ID", dv = "DV_SIM", idv = "TIME", sim = "SIM"),
+             xlab = "Time", ylab = "Fraction of outcomes",
+             labeller = labeller(strat = c("0" = "DV = 0", "1" = "DV = 1")))
+```
+
+```{r}
+#| label: check-fig-binary-vpc-cat
+#| include: false
+# The caption and the paragraph below: one bin per time; observed fraction of each outcome (solid),
+# median of the 500 simulated fractions (dashed) and their 90% interval (band), recomputed from
+# vpc's data; every observed fraction inside its interval; vpc_cat() has no stratify argument.
+binary_vpc_data <- vpc::vpc_cat(sim = simulated, obs = binary_data,
+                                obs_cols = list(id = "ID", dv = "DV", idv = "TIME"),
+                                sim_cols = list(id = "ID", dv = "DV_SIM", idv = "TIME", sim = "SIM"),
+                                vpcdb = TRUE)
+binary_vpc_sim <- binary_vpc_data$sim |>
+  group_by(sim, bin) |>
+  summarise(fraction_1 = mean(dv == 1), .groups = "drop") |>
+  group_by(bin) |>
+  summarise(med = median(fraction_1), lo = quantile(fraction_1, 0.05, names = FALSE), hi = quantile(fraction_1, 0.95, names = FALSE)) |>
+  inner_join(filter(binary_vpc_data$vpc_dat, strat == "1"), by = "bin")
+binary_vpc_band <- inner_join(binary_vpc_data$aggr_obs, binary_vpc_data$vpc_dat, by = c("strat", "bin"))
+binary_vpc_obs <- binary_data |> group_by(TIME) |> summarise(fraction_1 = mean(DV))
+binary_vpc_show <- get("show_default", asNamespace("vpc"))$categorical
+binary_vpc_theme <- vpc::new_vpc_theme()
+stopifnot(length(unique(binary_vpc_data$sim$sim)) == 500,
+          nrow(binary_vpc_band) == 6, setequal(binary_vpc_band$bin_mid.x, c(0, 1, 2)),
+          isTRUE(all.equal(arrange(filter(binary_vpc_band, strat == "1"), bin)$obs50, binary_vpc_obs$fraction_1)),
+          isTRUE(all.equal(binary_vpc_sim$med, unname(binary_vpc_sim$q50.med))),
+          isTRUE(all.equal(binary_vpc_sim$lo, unname(binary_vpc_sim$q50.low))),
+          isTRUE(all.equal(binary_vpc_sim$hi, unname(binary_vpc_sim$q50.up))),
+          all(binary_vpc_band$obs50 >= binary_vpc_band$q50.low & binary_vpc_band$obs50 <= binary_vpc_band$q50.up),
+          binary_vpc_show$obs_median, binary_vpc_show$sim_median, binary_vpc_show$sim_median_ci,
+          !binary_vpc_show$pi, !binary_vpc_show$obs_ci,
+          binary_vpc_theme$obs_median_linetype == "solid", binary_vpc_theme$sim_median_linetype == "dashed",
+          !"stratify" %in% names(formals(vpc::vpc_cat)))
+```
+
+With three sampling times, each time is its own bin. The two panels mirror each other, as the fractions of zeros and ones add up to one, and at every time the observed fraction lies inside the simulated interval. `vpc_cat()` has no `stratify` argument, so the split by `X` above stays hand-built.
+
 ### Binary endpoints with a PK model
 
 `logit` can use individual parameters from `[individual_parameters]`, so a binary endpoint can be combined with other model parts. No bundled example links a binary outcome to a PK model; see the ferx-core [categorical endpoints](https://ferx-nlme.org/ferx-core/model-file/categorical.html) page for the namespace `logit` can read. The related `[markov_model]` block models transitions between observed states (below).
@@ -443,12 +505,12 @@ stopifnot(inherits(markov_sim, "error"), grepl("E_CTMM_UNSUPPORTED", conditionMe
 - Observed state sequences take `[markov_model]`, continuous (`ctmm`, intensities) or discrete in time (`dtmm`, one-step probabilities). At this build they can be fitted but not simulated.
 - Without random effects the fit equals logistic regression; the OFV is the deviance.
 - Add random effects to the log-odds for a mixed-effects model, and check whether the data support them.
-- `sdtab` holds probabilities and Pearson residuals; simulations give 0/1 outcomes for predictive checks.
+- `sdtab` holds probabilities and Pearson residuals; simulations give 0/1 outcomes for predictive checks, and `vpc::vpc_cat()` draws a categorical VPC from them.
 
 Next: @sec-time-to-event models times to events.
 
 ::: {.callout-tip}
 ## Reference
-- R help: `?ferx_fit`, `?ferx_simulate`
+- R help: `?ferx_fit`, `?ferx_simulate`, `?ferx_vpc`, `?vpc::vpc_cat`
 - ferx-core: [categorical endpoints](https://ferx-nlme.org/ferx-core/model-file/categorical.html), [categorical estimation](https://ferx-nlme.org/ferx-core/estimation/categorical.html), [count endpoints](https://ferx-nlme.org/ferx-core/model-file/count.html), [Markov models](https://ferx-nlme.org/ferx-core/model-file/markov-model.html)
 :::

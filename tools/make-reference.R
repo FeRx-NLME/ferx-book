@@ -350,6 +350,9 @@ sf <- inv[inv$kind == "searchfile", ]
 out <- c(out, "## Bundled examples", "",
   "Every example is available with `ferx_example()` and its name, which returns the paths of its model and data (and `$search` for a search configuration).", "",
   md_table(data.frame(Example = code(eg$name), Chapter = chapter_link(eg$home), check.names = FALSE)),
+  # The one bundled dataset outside the package's MIT license (ferx-r inst/COPYRIGHTS section 3).
+  if ("mbma_naproxen" %in% eg$name) c(
+    "The data of `mbma_naproxen` are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), not MIT: they are derived from the supplementary file of Boucher and Bennetts 2018 ([doi:10.1002/psp4.12299](https://doi.org/10.1002/psp4.12299)), and ferx ships them by the authors' permission, which grants no commercial use (@sec-licenses, @sec-mbma-naproxen).", ""),
   "### Search configurations", "",
   md_table(data.frame(`Example with $search` = code(sf$name), Chapter = chapter_link(sf$home), check.names = FALSE)))
 
