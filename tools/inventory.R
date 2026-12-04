@@ -99,9 +99,8 @@ for (line in grep('^\\s+WarningCode::[A-Za-z]+ => "[a-z_]+",', types_rs, value =
 # A slot that is NULL on a fit drops out of names(), so one fit misses slots that
 # only some fits fill. The union adds a VI fit (`vi`) of a model whose data
 # carries numeric covariates (`eta_cov`), and a SIR run (below). VI is set in a
-# copy's [fit_options]
-# rather than with `method = "vi"`, which ferx-r 0.4.0 rejects, so the same code
-# also builds tools/features-release.csv at the release.
+# copy's [fit_options] rather than with `method = "vi"`, which ferx-r 0.4.0
+# rejects, so the same code also builds tools/features-release.csv at the release.
 ex <- ferx_example("warfarin")
 fit <- suppressMessages(ferx_fit(ex$model, ex$data, verbose = FALSE))
 base <- ferx_example("two_cpt_oral_base")
