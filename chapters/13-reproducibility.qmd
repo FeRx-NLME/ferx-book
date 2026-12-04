@@ -84,6 +84,14 @@ table(covtab$USED)
 # The paragraph above: the covtab echoes every input row, with USED = 1 here (no selection).
 cov_rows <- read.csv(cov$data, na.strings = ".")
 stopifnot("USED" %in% names(covtab), nrow(covtab) == nrow(cov_rows), all(covtab$USED == 1))
+# ... and USED is 0 exactly on the records an `ignore` rule removed.
+fit_ignored <- suppressWarnings(ferx_fit(cov$model, cov$data, ignore = "ID == 1", covariance = FALSE, verbose = FALSE))
+ignored_bundle <- file.path(run_dir, "run1_ignored.fitrx")
+ferx_save_fit(fit_ignored, ignored_bundle)
+ignored_dir <- file.path(run_dir, "run1_ignored_unzipped")
+unzip(ignored_bundle, exdir = ignored_dir)
+ignored_covtab <- read.csv(file.path(ignored_dir, "covtab.csv"))
+stopifnot(nrow(ignored_covtab) == nrow(cov_rows), all((ignored_covtab$USED == 0) == (ignored_covtab$ID == 1)))
 ```
 
 ::: {.callout-note}
