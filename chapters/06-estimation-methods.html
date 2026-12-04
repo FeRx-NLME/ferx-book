@@ -719,10 +719,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Posterior summaries in <code>fit$bayes</code> instead of a covariance step</td>
 </tr>
 <tr class="odd">
-<td>
-<code>vi</code> (model file only)</td>
+<td><code>"vi"</code></td>
 <td>Variational inference</td>
-<td>Set in <code>[fit_options]</code>; not accepted by the <code>method</code> argument (see below)</td>
+<td>The bound and the posterior summaries are in <code>fit$vi</code> (see below)</td>
 </tr>
 </tbody>
 </table>
@@ -756,14 +755,14 @@ Table&nbsp;6.1: Warfarin fitted with every estimation method.
 <span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="va">method_fits</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      method converged     ofv   TVCL seconds</span></span>
 <span><span class="co">#&gt; 1      foce      TRUE -280.36 0.1330     0.1</span></span>
-<span><span class="co">#&gt; 2     focei      TRUE -286.00 0.1327     0.0</span></span>
+<span><span class="co">#&gt; 2     focei      TRUE -286.00 0.1327     0.1</span></span>
 <span><span class="co">#&gt; 3   laplace      TRUE -285.97 0.1327     0.1</span></span>
-<span><span class="co">#&gt; 4        gn      TRUE -286.00 0.1327     0.0</span></span>
+<span><span class="co">#&gt; 4        gn      TRUE -286.00 0.1327     0.1</span></span>
 <span><span class="co">#&gt; 5 gn_hybrid      TRUE -286.00 0.1327     0.1</span></span>
 <span><span class="co">#&gt; 6      saem      TRUE -573.58 0.1327     0.1</span></span>
-<span><span class="co">#&gt; 7       imp      TRUE -286.00 0.1327     3.1</span></span>
-<span><span class="co">#&gt; 8    impmap      TRUE -286.00 0.1327     1.3</span></span>
-<span><span class="co">#&gt; 9     bayes      TRUE -593.77 0.1328     1.2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; 7       imp      TRUE -286.00 0.1327     4.0</span></span>
+<span><span class="co">#&gt; 8    impmap      TRUE -286.00 0.1327     1.6</span></span>
+<span><span class="co">#&gt; 9     bayes      TRUE -593.77 0.1328     1.6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </figure>
 </div>
@@ -790,12 +789,12 @@ Table&nbsp;6.1: Warfarin fitted with every estimation method.
 <span><span class="co">#&gt; [1] 353  39</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="va">trace</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"iter"</span>, <span class="st">"method"</span>, <span class="st">"ofv"</span>, <span class="st">"wall_ms"</span>, <span class="st">"grad_norm"</span>, <span class="st">"step_norm"</span>, <span class="st">"optimizer"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   iter method        ofv wall_ms grad_norm step_norm optimizer</span></span>
-<span><span class="co">#&gt; 1    1  focei -1171.8824      32        NA        NA    bobyqa</span></span>
-<span><span class="co">#&gt; 2    2  focei -1060.5261      38        NA  0.500000    bobyqa</span></span>
-<span><span class="co">#&gt; 3    3  focei  2221.3810      42        NA  0.707107    bobyqa</span></span>
-<span><span class="co">#&gt; 4    4  focei  -976.6897      44        NA  0.707107    bobyqa</span></span>
-<span><span class="co">#&gt; 5    5  focei  -991.9928      48        NA  0.707107    bobyqa</span></span>
-<span><span class="co">#&gt; 6    6  focei -1132.8166      50        NA  0.707107    bobyqa</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; 1    1  focei -1171.8824      40        NA        NA    bobyqa</span></span>
+<span><span class="co">#&gt; 2    2  focei -1060.5261      48        NA  0.500000    bobyqa</span></span>
+<span><span class="co">#&gt; 3    3  focei  2221.3810      53        NA  0.707107    bobyqa</span></span>
+<span><span class="co">#&gt; 4    4  focei  -976.6897      56        NA  0.707107    bobyqa</span></span>
+<span><span class="co">#&gt; 5    5  focei  -991.9928      60        NA  0.707107    bobyqa</span></span>
+<span><span class="co">#&gt; 6    6  focei -1132.8166      62        NA  0.707107    bobyqa</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code><a href="https://rdrr.io/r/graphics/plot.default.html">plot()</a></code> on a fit draws the trace. By default (<code>monotonic = TRUE</code>) the OFV panel shows the running minimum for FOCE/FOCEI, because their traces include rejected line-search trial points. <code>log_ofv = TRUE</code> shifts the OFV by its minimum; despite the name, it is not a log transform:</p>
 <div class="cell" data-layout-align="center">
@@ -1065,23 +1064,23 @@ Figure&nbsp;6.1: Optimizer trace of the base model fit.
 Table&nbsp;6.2: Run control settings.
 </figcaption><div aria-describedby="tbl-settings-run-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="kbcgktwfmt" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#kbcgktwfmt table {
+<div id="uhiabpapsz" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#uhiabpapsz table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#kbcgktwfmt thead, #kbcgktwfmt tbody, #kbcgktwfmt tfoot, #kbcgktwfmt tr, #kbcgktwfmt td, #kbcgktwfmt th {
+#uhiabpapsz thead, #uhiabpapsz tbody, #uhiabpapsz tfoot, #uhiabpapsz tr, #uhiabpapsz td, #uhiabpapsz th {
   border-style: none;
 }
 
-#kbcgktwfmt p {
+#uhiabpapsz p {
   margin: 0;
   padding: 0;
 }
 
-#kbcgktwfmt .gt_table {
+#uhiabpapsz .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -1107,12 +1106,12 @@ Table&nbsp;6.2: Run control settings.
   border-left-color: #D3D3D3;
 }
 
-#kbcgktwfmt .gt_caption {
+#uhiabpapsz .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#kbcgktwfmt .gt_title {
+#uhiabpapsz .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -1124,7 +1123,7 @@ Table&nbsp;6.2: Run control settings.
   border-bottom-width: 0;
 }
 
-#kbcgktwfmt .gt_subtitle {
+#uhiabpapsz .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -1136,7 +1135,7 @@ Table&nbsp;6.2: Run control settings.
   border-top-width: 0;
 }
 
-#kbcgktwfmt .gt_heading {
+#uhiabpapsz .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -1148,13 +1147,13 @@ Table&nbsp;6.2: Run control settings.
   border-right-color: #D3D3D3;
 }
 
-#kbcgktwfmt .gt_bottom_border {
+#uhiabpapsz .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#kbcgktwfmt .gt_col_headings {
+#uhiabpapsz .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1169,7 +1168,7 @@ Table&nbsp;6.2: Run control settings.
   border-right-color: #D3D3D3;
 }
 
-#kbcgktwfmt .gt_col_heading {
+#uhiabpapsz .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1189,7 +1188,7 @@ Table&nbsp;6.2: Run control settings.
   overflow-x: hidden;
 }
 
-#kbcgktwfmt .gt_column_spanner_outer {
+#uhiabpapsz .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1201,15 +1200,15 @@ Table&nbsp;6.2: Run control settings.
   padding-right: 4px;
 }
 
-#kbcgktwfmt .gt_column_spanner_outer:first-child {
+#uhiabpapsz .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#kbcgktwfmt .gt_column_spanner_outer:last-child {
+#uhiabpapsz .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#kbcgktwfmt .gt_column_spanner {
+#uhiabpapsz .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -1221,11 +1220,11 @@ Table&nbsp;6.2: Run control settings.
   width: 100%;
 }
 
-#kbcgktwfmt .gt_spanner_row {
+#uhiabpapsz .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#kbcgktwfmt .gt_group_heading {
+#uhiabpapsz .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1251,7 +1250,7 @@ Table&nbsp;6.2: Run control settings.
   text-align: left;
 }
 
-#kbcgktwfmt .gt_empty_group_heading {
+#uhiabpapsz .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -1266,15 +1265,15 @@ Table&nbsp;6.2: Run control settings.
   vertical-align: middle;
 }
 
-#kbcgktwfmt .gt_from_md > :first-child {
+#uhiabpapsz .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#kbcgktwfmt .gt_from_md > :last-child {
+#uhiabpapsz .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#kbcgktwfmt .gt_row {
+#uhiabpapsz .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1293,7 +1292,7 @@ Table&nbsp;6.2: Run control settings.
   overflow-x: hidden;
 }
 
-#kbcgktwfmt .gt_stub {
+#uhiabpapsz .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1306,7 +1305,7 @@ Table&nbsp;6.2: Run control settings.
   padding-right: 5px;
 }
 
-#kbcgktwfmt .gt_stub_row_group {
+#uhiabpapsz .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1320,15 +1319,15 @@ Table&nbsp;6.2: Run control settings.
   vertical-align: top;
 }
 
-#kbcgktwfmt .gt_row_group_first td {
+#uhiabpapsz .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#kbcgktwfmt .gt_row_group_first th {
+#uhiabpapsz .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#kbcgktwfmt .gt_summary_row {
+#uhiabpapsz .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1338,16 +1337,16 @@ Table&nbsp;6.2: Run control settings.
   padding-right: 5px;
 }
 
-#kbcgktwfmt .gt_first_summary_row {
+#uhiabpapsz .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#kbcgktwfmt .gt_first_summary_row.thick {
+#uhiabpapsz .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#kbcgktwfmt .gt_last_summary_row {
+#uhiabpapsz .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1357,7 +1356,7 @@ Table&nbsp;6.2: Run control settings.
   border-bottom-color: #D3D3D3;
 }
 
-#kbcgktwfmt .gt_grand_summary_row {
+#uhiabpapsz .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1367,7 +1366,7 @@ Table&nbsp;6.2: Run control settings.
   padding-right: 5px;
 }
 
-#kbcgktwfmt .gt_first_grand_summary_row {
+#uhiabpapsz .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1377,7 +1376,7 @@ Table&nbsp;6.2: Run control settings.
   border-top-color: #D3D3D3;
 }
 
-#kbcgktwfmt .gt_last_grand_summary_row_top {
+#uhiabpapsz .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1387,11 +1386,11 @@ Table&nbsp;6.2: Run control settings.
   border-bottom-color: #D3D3D3;
 }
 
-#kbcgktwfmt .gt_striped {
+#uhiabpapsz .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#kbcgktwfmt .gt_table_body {
+#uhiabpapsz .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1400,7 +1399,7 @@ Table&nbsp;6.2: Run control settings.
   border-bottom-color: #D3D3D3;
 }
 
-#kbcgktwfmt .gt_footnotes {
+#uhiabpapsz .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1414,7 +1413,7 @@ Table&nbsp;6.2: Run control settings.
   border-right-color: #D3D3D3;
 }
 
-#kbcgktwfmt .gt_footnote {
+#uhiabpapsz .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -1423,7 +1422,7 @@ Table&nbsp;6.2: Run control settings.
   padding-right: 5px;
 }
 
-#kbcgktwfmt .gt_sourcenotes {
+#uhiabpapsz .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1437,7 +1436,7 @@ Table&nbsp;6.2: Run control settings.
   border-right-color: #D3D3D3;
 }
 
-#kbcgktwfmt .gt_sourcenote {
+#uhiabpapsz .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -1445,72 +1444,72 @@ Table&nbsp;6.2: Run control settings.
   padding-right: 5px;
 }
 
-#kbcgktwfmt .gt_left {
+#uhiabpapsz .gt_left {
   text-align: left;
 }
 
-#kbcgktwfmt .gt_center {
+#uhiabpapsz .gt_center {
   text-align: center;
 }
 
-#kbcgktwfmt .gt_right {
+#uhiabpapsz .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#kbcgktwfmt .gt_font_normal {
+#uhiabpapsz .gt_font_normal {
   font-weight: normal;
 }
 
-#kbcgktwfmt .gt_font_bold {
+#uhiabpapsz .gt_font_bold {
   font-weight: bold;
 }
 
-#kbcgktwfmt .gt_font_italic {
+#uhiabpapsz .gt_font_italic {
   font-style: italic;
 }
 
-#kbcgktwfmt .gt_super {
+#uhiabpapsz .gt_super {
   font-size: 65%;
 }
 
-#kbcgktwfmt .gt_footnote_marks {
+#uhiabpapsz .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#kbcgktwfmt .gt_asterisk {
+#uhiabpapsz .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#kbcgktwfmt .gt_indent_1 {
+#uhiabpapsz .gt_indent_1 {
   text-indent: 5px;
 }
 
-#kbcgktwfmt .gt_indent_2 {
+#uhiabpapsz .gt_indent_2 {
   text-indent: 10px;
 }
 
-#kbcgktwfmt .gt_indent_3 {
+#uhiabpapsz .gt_indent_3 {
   text-indent: 15px;
 }
 
-#kbcgktwfmt .gt_indent_4 {
+#uhiabpapsz .gt_indent_4 {
   text-indent: 20px;
 }
 
-#kbcgktwfmt .gt_indent_5 {
+#uhiabpapsz .gt_indent_5 {
   text-indent: 25px;
 }
 
-#kbcgktwfmt .katex-display {
+#uhiabpapsz .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#kbcgktwfmt div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#uhiabpapsz div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -1570,23 +1569,23 @@ Table&nbsp;6.2: Run control settings.
 Table&nbsp;6.3: Outer optimizer settings.
 </figcaption><div aria-describedby="tbl-settings-outer-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="jvoyibahsr" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#jvoyibahsr table {
+<div id="jngcpbzlxo" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#jngcpbzlxo table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#jvoyibahsr thead, #jvoyibahsr tbody, #jvoyibahsr tfoot, #jvoyibahsr tr, #jvoyibahsr td, #jvoyibahsr th {
+#jngcpbzlxo thead, #jngcpbzlxo tbody, #jngcpbzlxo tfoot, #jngcpbzlxo tr, #jngcpbzlxo td, #jngcpbzlxo th {
   border-style: none;
 }
 
-#jvoyibahsr p {
+#jngcpbzlxo p {
   margin: 0;
   padding: 0;
 }
 
-#jvoyibahsr .gt_table {
+#jngcpbzlxo .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -1612,12 +1611,12 @@ Table&nbsp;6.3: Outer optimizer settings.
   border-left-color: #D3D3D3;
 }
 
-#jvoyibahsr .gt_caption {
+#jngcpbzlxo .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#jvoyibahsr .gt_title {
+#jngcpbzlxo .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -1629,7 +1628,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   border-bottom-width: 0;
 }
 
-#jvoyibahsr .gt_subtitle {
+#jngcpbzlxo .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -1641,7 +1640,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   border-top-width: 0;
 }
 
-#jvoyibahsr .gt_heading {
+#jngcpbzlxo .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -1653,13 +1652,13 @@ Table&nbsp;6.3: Outer optimizer settings.
   border-right-color: #D3D3D3;
 }
 
-#jvoyibahsr .gt_bottom_border {
+#jngcpbzlxo .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#jvoyibahsr .gt_col_headings {
+#jngcpbzlxo .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1674,7 +1673,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   border-right-color: #D3D3D3;
 }
 
-#jvoyibahsr .gt_col_heading {
+#jngcpbzlxo .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1694,7 +1693,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   overflow-x: hidden;
 }
 
-#jvoyibahsr .gt_column_spanner_outer {
+#jngcpbzlxo .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1706,15 +1705,15 @@ Table&nbsp;6.3: Outer optimizer settings.
   padding-right: 4px;
 }
 
-#jvoyibahsr .gt_column_spanner_outer:first-child {
+#jngcpbzlxo .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#jvoyibahsr .gt_column_spanner_outer:last-child {
+#jngcpbzlxo .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#jvoyibahsr .gt_column_spanner {
+#jngcpbzlxo .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -1726,11 +1725,11 @@ Table&nbsp;6.3: Outer optimizer settings.
   width: 100%;
 }
 
-#jvoyibahsr .gt_spanner_row {
+#jngcpbzlxo .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#jvoyibahsr .gt_group_heading {
+#jngcpbzlxo .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1756,7 +1755,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   text-align: left;
 }
 
-#jvoyibahsr .gt_empty_group_heading {
+#jngcpbzlxo .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -1771,15 +1770,15 @@ Table&nbsp;6.3: Outer optimizer settings.
   vertical-align: middle;
 }
 
-#jvoyibahsr .gt_from_md > :first-child {
+#jngcpbzlxo .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#jvoyibahsr .gt_from_md > :last-child {
+#jngcpbzlxo .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#jvoyibahsr .gt_row {
+#jngcpbzlxo .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1798,7 +1797,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   overflow-x: hidden;
 }
 
-#jvoyibahsr .gt_stub {
+#jngcpbzlxo .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1811,7 +1810,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   padding-right: 5px;
 }
 
-#jvoyibahsr .gt_stub_row_group {
+#jngcpbzlxo .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1825,15 +1824,15 @@ Table&nbsp;6.3: Outer optimizer settings.
   vertical-align: top;
 }
 
-#jvoyibahsr .gt_row_group_first td {
+#jngcpbzlxo .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#jvoyibahsr .gt_row_group_first th {
+#jngcpbzlxo .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#jvoyibahsr .gt_summary_row {
+#jngcpbzlxo .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1843,16 +1842,16 @@ Table&nbsp;6.3: Outer optimizer settings.
   padding-right: 5px;
 }
 
-#jvoyibahsr .gt_first_summary_row {
+#jngcpbzlxo .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#jvoyibahsr .gt_first_summary_row.thick {
+#jngcpbzlxo .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#jvoyibahsr .gt_last_summary_row {
+#jngcpbzlxo .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1862,7 +1861,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   border-bottom-color: #D3D3D3;
 }
 
-#jvoyibahsr .gt_grand_summary_row {
+#jngcpbzlxo .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1872,7 +1871,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   padding-right: 5px;
 }
 
-#jvoyibahsr .gt_first_grand_summary_row {
+#jngcpbzlxo .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1882,7 +1881,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   border-top-color: #D3D3D3;
 }
 
-#jvoyibahsr .gt_last_grand_summary_row_top {
+#jngcpbzlxo .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1892,11 +1891,11 @@ Table&nbsp;6.3: Outer optimizer settings.
   border-bottom-color: #D3D3D3;
 }
 
-#jvoyibahsr .gt_striped {
+#jngcpbzlxo .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#jvoyibahsr .gt_table_body {
+#jngcpbzlxo .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1905,7 +1904,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   border-bottom-color: #D3D3D3;
 }
 
-#jvoyibahsr .gt_footnotes {
+#jngcpbzlxo .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1919,7 +1918,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   border-right-color: #D3D3D3;
 }
 
-#jvoyibahsr .gt_footnote {
+#jngcpbzlxo .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -1928,7 +1927,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   padding-right: 5px;
 }
 
-#jvoyibahsr .gt_sourcenotes {
+#jngcpbzlxo .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1942,7 +1941,7 @@ Table&nbsp;6.3: Outer optimizer settings.
   border-right-color: #D3D3D3;
 }
 
-#jvoyibahsr .gt_sourcenote {
+#jngcpbzlxo .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -1950,72 +1949,72 @@ Table&nbsp;6.3: Outer optimizer settings.
   padding-right: 5px;
 }
 
-#jvoyibahsr .gt_left {
+#jngcpbzlxo .gt_left {
   text-align: left;
 }
 
-#jvoyibahsr .gt_center {
+#jngcpbzlxo .gt_center {
   text-align: center;
 }
 
-#jvoyibahsr .gt_right {
+#jngcpbzlxo .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#jvoyibahsr .gt_font_normal {
+#jngcpbzlxo .gt_font_normal {
   font-weight: normal;
 }
 
-#jvoyibahsr .gt_font_bold {
+#jngcpbzlxo .gt_font_bold {
   font-weight: bold;
 }
 
-#jvoyibahsr .gt_font_italic {
+#jngcpbzlxo .gt_font_italic {
   font-style: italic;
 }
 
-#jvoyibahsr .gt_super {
+#jngcpbzlxo .gt_super {
   font-size: 65%;
 }
 
-#jvoyibahsr .gt_footnote_marks {
+#jngcpbzlxo .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#jvoyibahsr .gt_asterisk {
+#jngcpbzlxo .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#jvoyibahsr .gt_indent_1 {
+#jngcpbzlxo .gt_indent_1 {
   text-indent: 5px;
 }
 
-#jvoyibahsr .gt_indent_2 {
+#jngcpbzlxo .gt_indent_2 {
   text-indent: 10px;
 }
 
-#jvoyibahsr .gt_indent_3 {
+#jngcpbzlxo .gt_indent_3 {
   text-indent: 15px;
 }
 
-#jvoyibahsr .gt_indent_4 {
+#jngcpbzlxo .gt_indent_4 {
   text-indent: 20px;
 }
 
-#jvoyibahsr .gt_indent_5 {
+#jngcpbzlxo .gt_indent_5 {
   text-indent: 25px;
 }
 
-#jvoyibahsr .katex-display {
+#jngcpbzlxo .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#jvoyibahsr div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#jngcpbzlxo div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -2107,23 +2106,23 @@ Table&nbsp;6.3: Outer optimizer settings.
 Table&nbsp;6.4: Inner loop settings (individual random effects).
 </figcaption><div aria-describedby="tbl-settings-inner-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="amkqhvzksh" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#amkqhvzksh table {
+<div id="vvzzhmymsf" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#vvzzhmymsf table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#amkqhvzksh thead, #amkqhvzksh tbody, #amkqhvzksh tfoot, #amkqhvzksh tr, #amkqhvzksh td, #amkqhvzksh th {
+#vvzzhmymsf thead, #vvzzhmymsf tbody, #vvzzhmymsf tfoot, #vvzzhmymsf tr, #vvzzhmymsf td, #vvzzhmymsf th {
   border-style: none;
 }
 
-#amkqhvzksh p {
+#vvzzhmymsf p {
   margin: 0;
   padding: 0;
 }
 
-#amkqhvzksh .gt_table {
+#vvzzhmymsf .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -2149,12 +2148,12 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   border-left-color: #D3D3D3;
 }
 
-#amkqhvzksh .gt_caption {
+#vvzzhmymsf .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#amkqhvzksh .gt_title {
+#vvzzhmymsf .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -2166,7 +2165,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   border-bottom-width: 0;
 }
 
-#amkqhvzksh .gt_subtitle {
+#vvzzhmymsf .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -2178,7 +2177,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   border-top-width: 0;
 }
 
-#amkqhvzksh .gt_heading {
+#vvzzhmymsf .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -2190,13 +2189,13 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   border-right-color: #D3D3D3;
 }
 
-#amkqhvzksh .gt_bottom_border {
+#vvzzhmymsf .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#amkqhvzksh .gt_col_headings {
+#vvzzhmymsf .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -2211,7 +2210,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   border-right-color: #D3D3D3;
 }
 
-#amkqhvzksh .gt_col_heading {
+#vvzzhmymsf .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -2231,7 +2230,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   overflow-x: hidden;
 }
 
-#amkqhvzksh .gt_column_spanner_outer {
+#vvzzhmymsf .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -2243,15 +2242,15 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   padding-right: 4px;
 }
 
-#amkqhvzksh .gt_column_spanner_outer:first-child {
+#vvzzhmymsf .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#amkqhvzksh .gt_column_spanner_outer:last-child {
+#vvzzhmymsf .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#amkqhvzksh .gt_column_spanner {
+#vvzzhmymsf .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -2263,11 +2262,11 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   width: 100%;
 }
 
-#amkqhvzksh .gt_spanner_row {
+#vvzzhmymsf .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#amkqhvzksh .gt_group_heading {
+#vvzzhmymsf .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2293,7 +2292,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   text-align: left;
 }
 
-#amkqhvzksh .gt_empty_group_heading {
+#vvzzhmymsf .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -2308,15 +2307,15 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   vertical-align: middle;
 }
 
-#amkqhvzksh .gt_from_md > :first-child {
+#vvzzhmymsf .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#amkqhvzksh .gt_from_md > :last-child {
+#vvzzhmymsf .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#amkqhvzksh .gt_row {
+#vvzzhmymsf .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2335,7 +2334,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   overflow-x: hidden;
 }
 
-#amkqhvzksh .gt_stub {
+#vvzzhmymsf .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -2348,7 +2347,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   padding-right: 5px;
 }
 
-#amkqhvzksh .gt_stub_row_group {
+#vvzzhmymsf .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -2362,15 +2361,15 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   vertical-align: top;
 }
 
-#amkqhvzksh .gt_row_group_first td {
+#vvzzhmymsf .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#amkqhvzksh .gt_row_group_first th {
+#vvzzhmymsf .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#amkqhvzksh .gt_summary_row {
+#vvzzhmymsf .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -2380,16 +2379,16 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   padding-right: 5px;
 }
 
-#amkqhvzksh .gt_first_summary_row {
+#vvzzhmymsf .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#amkqhvzksh .gt_first_summary_row.thick {
+#vvzzhmymsf .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#amkqhvzksh .gt_last_summary_row {
+#vvzzhmymsf .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2399,7 +2398,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   border-bottom-color: #D3D3D3;
 }
 
-#amkqhvzksh .gt_grand_summary_row {
+#vvzzhmymsf .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -2409,7 +2408,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   padding-right: 5px;
 }
 
-#amkqhvzksh .gt_first_grand_summary_row {
+#vvzzhmymsf .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2419,7 +2418,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   border-top-color: #D3D3D3;
 }
 
-#amkqhvzksh .gt_last_grand_summary_row_top {
+#vvzzhmymsf .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2429,11 +2428,11 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   border-bottom-color: #D3D3D3;
 }
 
-#amkqhvzksh .gt_striped {
+#vvzzhmymsf .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#amkqhvzksh .gt_table_body {
+#vvzzhmymsf .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -2442,7 +2441,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   border-bottom-color: #D3D3D3;
 }
 
-#amkqhvzksh .gt_footnotes {
+#vvzzhmymsf .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -2456,7 +2455,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   border-right-color: #D3D3D3;
 }
 
-#amkqhvzksh .gt_footnote {
+#vvzzhmymsf .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -2465,7 +2464,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   padding-right: 5px;
 }
 
-#amkqhvzksh .gt_sourcenotes {
+#vvzzhmymsf .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -2479,7 +2478,7 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   border-right-color: #D3D3D3;
 }
 
-#amkqhvzksh .gt_sourcenote {
+#vvzzhmymsf .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -2487,72 +2486,72 @@ Table&nbsp;6.4: Inner loop settings (individual random effects).
   padding-right: 5px;
 }
 
-#amkqhvzksh .gt_left {
+#vvzzhmymsf .gt_left {
   text-align: left;
 }
 
-#amkqhvzksh .gt_center {
+#vvzzhmymsf .gt_center {
   text-align: center;
 }
 
-#amkqhvzksh .gt_right {
+#vvzzhmymsf .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#amkqhvzksh .gt_font_normal {
+#vvzzhmymsf .gt_font_normal {
   font-weight: normal;
 }
 
-#amkqhvzksh .gt_font_bold {
+#vvzzhmymsf .gt_font_bold {
   font-weight: bold;
 }
 
-#amkqhvzksh .gt_font_italic {
+#vvzzhmymsf .gt_font_italic {
   font-style: italic;
 }
 
-#amkqhvzksh .gt_super {
+#vvzzhmymsf .gt_super {
   font-size: 65%;
 }
 
-#amkqhvzksh .gt_footnote_marks {
+#vvzzhmymsf .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#amkqhvzksh .gt_asterisk {
+#vvzzhmymsf .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#amkqhvzksh .gt_indent_1 {
+#vvzzhmymsf .gt_indent_1 {
   text-indent: 5px;
 }
 
-#amkqhvzksh .gt_indent_2 {
+#vvzzhmymsf .gt_indent_2 {
   text-indent: 10px;
 }
 
-#amkqhvzksh .gt_indent_3 {
+#vvzzhmymsf .gt_indent_3 {
   text-indent: 15px;
 }
 
-#amkqhvzksh .gt_indent_4 {
+#vvzzhmymsf .gt_indent_4 {
   text-indent: 20px;
 }
 
-#amkqhvzksh .gt_indent_5 {
+#vvzzhmymsf .gt_indent_5 {
   text-indent: 25px;
 }
 
-#amkqhvzksh .katex-display {
+#vvzzhmymsf .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#amkqhvzksh div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#vvzzhmymsf div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -2809,23 +2808,23 @@ Table&nbsp;6.5: The outer optimizers on warfarin.
 Table&nbsp;6.6: Multi-start settings.
 </figcaption><div aria-describedby="tbl-settings-multistart-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="udnriddkde" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#udnriddkde table {
+<div id="cbhizctdcy" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#cbhizctdcy table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#udnriddkde thead, #udnriddkde tbody, #udnriddkde tfoot, #udnriddkde tr, #udnriddkde td, #udnriddkde th {
+#cbhizctdcy thead, #cbhizctdcy tbody, #cbhizctdcy tfoot, #cbhizctdcy tr, #cbhizctdcy td, #cbhizctdcy th {
   border-style: none;
 }
 
-#udnriddkde p {
+#cbhizctdcy p {
   margin: 0;
   padding: 0;
 }
 
-#udnriddkde .gt_table {
+#cbhizctdcy .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -2851,12 +2850,12 @@ Table&nbsp;6.6: Multi-start settings.
   border-left-color: #D3D3D3;
 }
 
-#udnriddkde .gt_caption {
+#cbhizctdcy .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#udnriddkde .gt_title {
+#cbhizctdcy .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -2868,7 +2867,7 @@ Table&nbsp;6.6: Multi-start settings.
   border-bottom-width: 0;
 }
 
-#udnriddkde .gt_subtitle {
+#cbhizctdcy .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -2880,7 +2879,7 @@ Table&nbsp;6.6: Multi-start settings.
   border-top-width: 0;
 }
 
-#udnriddkde .gt_heading {
+#cbhizctdcy .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -2892,13 +2891,13 @@ Table&nbsp;6.6: Multi-start settings.
   border-right-color: #D3D3D3;
 }
 
-#udnriddkde .gt_bottom_border {
+#cbhizctdcy .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#udnriddkde .gt_col_headings {
+#cbhizctdcy .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -2913,7 +2912,7 @@ Table&nbsp;6.6: Multi-start settings.
   border-right-color: #D3D3D3;
 }
 
-#udnriddkde .gt_col_heading {
+#cbhizctdcy .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -2933,7 +2932,7 @@ Table&nbsp;6.6: Multi-start settings.
   overflow-x: hidden;
 }
 
-#udnriddkde .gt_column_spanner_outer {
+#cbhizctdcy .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -2945,15 +2944,15 @@ Table&nbsp;6.6: Multi-start settings.
   padding-right: 4px;
 }
 
-#udnriddkde .gt_column_spanner_outer:first-child {
+#cbhizctdcy .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#udnriddkde .gt_column_spanner_outer:last-child {
+#cbhizctdcy .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#udnriddkde .gt_column_spanner {
+#cbhizctdcy .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -2965,11 +2964,11 @@ Table&nbsp;6.6: Multi-start settings.
   width: 100%;
 }
 
-#udnriddkde .gt_spanner_row {
+#cbhizctdcy .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#udnriddkde .gt_group_heading {
+#cbhizctdcy .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2995,7 +2994,7 @@ Table&nbsp;6.6: Multi-start settings.
   text-align: left;
 }
 
-#udnriddkde .gt_empty_group_heading {
+#cbhizctdcy .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -3010,15 +3009,15 @@ Table&nbsp;6.6: Multi-start settings.
   vertical-align: middle;
 }
 
-#udnriddkde .gt_from_md > :first-child {
+#cbhizctdcy .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#udnriddkde .gt_from_md > :last-child {
+#cbhizctdcy .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#udnriddkde .gt_row {
+#cbhizctdcy .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3037,7 +3036,7 @@ Table&nbsp;6.6: Multi-start settings.
   overflow-x: hidden;
 }
 
-#udnriddkde .gt_stub {
+#cbhizctdcy .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -3050,7 +3049,7 @@ Table&nbsp;6.6: Multi-start settings.
   padding-right: 5px;
 }
 
-#udnriddkde .gt_stub_row_group {
+#cbhizctdcy .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -3064,15 +3063,15 @@ Table&nbsp;6.6: Multi-start settings.
   vertical-align: top;
 }
 
-#udnriddkde .gt_row_group_first td {
+#cbhizctdcy .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#udnriddkde .gt_row_group_first th {
+#cbhizctdcy .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#udnriddkde .gt_summary_row {
+#cbhizctdcy .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -3082,16 +3081,16 @@ Table&nbsp;6.6: Multi-start settings.
   padding-right: 5px;
 }
 
-#udnriddkde .gt_first_summary_row {
+#cbhizctdcy .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#udnriddkde .gt_first_summary_row.thick {
+#cbhizctdcy .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#udnriddkde .gt_last_summary_row {
+#cbhizctdcy .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3101,7 +3100,7 @@ Table&nbsp;6.6: Multi-start settings.
   border-bottom-color: #D3D3D3;
 }
 
-#udnriddkde .gt_grand_summary_row {
+#cbhizctdcy .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -3111,7 +3110,7 @@ Table&nbsp;6.6: Multi-start settings.
   padding-right: 5px;
 }
 
-#udnriddkde .gt_first_grand_summary_row {
+#cbhizctdcy .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3121,7 +3120,7 @@ Table&nbsp;6.6: Multi-start settings.
   border-top-color: #D3D3D3;
 }
 
-#udnriddkde .gt_last_grand_summary_row_top {
+#cbhizctdcy .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3131,11 +3130,11 @@ Table&nbsp;6.6: Multi-start settings.
   border-bottom-color: #D3D3D3;
 }
 
-#udnriddkde .gt_striped {
+#cbhizctdcy .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#udnriddkde .gt_table_body {
+#cbhizctdcy .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -3144,7 +3143,7 @@ Table&nbsp;6.6: Multi-start settings.
   border-bottom-color: #D3D3D3;
 }
 
-#udnriddkde .gt_footnotes {
+#cbhizctdcy .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -3158,7 +3157,7 @@ Table&nbsp;6.6: Multi-start settings.
   border-right-color: #D3D3D3;
 }
 
-#udnriddkde .gt_footnote {
+#cbhizctdcy .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -3167,7 +3166,7 @@ Table&nbsp;6.6: Multi-start settings.
   padding-right: 5px;
 }
 
-#udnriddkde .gt_sourcenotes {
+#cbhizctdcy .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -3181,7 +3180,7 @@ Table&nbsp;6.6: Multi-start settings.
   border-right-color: #D3D3D3;
 }
 
-#udnriddkde .gt_sourcenote {
+#cbhizctdcy .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -3189,72 +3188,72 @@ Table&nbsp;6.6: Multi-start settings.
   padding-right: 5px;
 }
 
-#udnriddkde .gt_left {
+#cbhizctdcy .gt_left {
   text-align: left;
 }
 
-#udnriddkde .gt_center {
+#cbhizctdcy .gt_center {
   text-align: center;
 }
 
-#udnriddkde .gt_right {
+#cbhizctdcy .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#udnriddkde .gt_font_normal {
+#cbhizctdcy .gt_font_normal {
   font-weight: normal;
 }
 
-#udnriddkde .gt_font_bold {
+#cbhizctdcy .gt_font_bold {
   font-weight: bold;
 }
 
-#udnriddkde .gt_font_italic {
+#cbhizctdcy .gt_font_italic {
   font-style: italic;
 }
 
-#udnriddkde .gt_super {
+#cbhizctdcy .gt_super {
   font-size: 65%;
 }
 
-#udnriddkde .gt_footnote_marks {
+#cbhizctdcy .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#udnriddkde .gt_asterisk {
+#cbhizctdcy .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#udnriddkde .gt_indent_1 {
+#cbhizctdcy .gt_indent_1 {
   text-indent: 5px;
 }
 
-#udnriddkde .gt_indent_2 {
+#cbhizctdcy .gt_indent_2 {
   text-indent: 10px;
 }
 
-#udnriddkde .gt_indent_3 {
+#cbhizctdcy .gt_indent_3 {
   text-indent: 15px;
 }
 
-#udnriddkde .gt_indent_4 {
+#cbhizctdcy .gt_indent_4 {
   text-indent: 20px;
 }
 
-#udnriddkde .gt_indent_5 {
+#cbhizctdcy .gt_indent_5 {
   text-indent: 25px;
 }
 
-#udnriddkde .katex-display {
+#cbhizctdcy .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#udnriddkde div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#cbhizctdcy div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -3321,8 +3320,8 @@ Table&nbsp;6.6: Multi-start settings.
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html">data.frame</a></span><span class="op">(</span>fit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"single start"</span>, <span class="st">"8 starts"</span><span class="op">)</span>, ofv <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">fit_single</span><span class="op">$</span><span class="va">ofv</span>, <span class="va">fit_multi</span><span class="op">$</span><span class="va">ofv</span><span class="op">)</span>,</span>
 <span>           seconds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">single_s</span>, <span class="va">multi_s</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;            fit       ofv seconds</span></span>
-<span><span class="co">#&gt; 1 single start -453.3985     0.5</span></span>
-<span><span class="co">#&gt; 2     8 starts -453.3985     3.2</span></span>
+<span><span class="co">#&gt; 1 single start -453.3985     0.6</span></span>
+<span><span class="co">#&gt; 2     8 starts -453.3985     4.1</span></span>
 <span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_get_warnings.html">ferx_get_warnings</a></span><span class="op">(</span><span class="va">fit_multi</span>, as_df <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"severity"</span>, <span class="st">"category"</span>, <span class="st">"message"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   severity    category</span></span>
 <span><span class="co">#&gt; 1     info multi_start</span></span>
@@ -3417,23 +3416,23 @@ Table&nbsp;6.6: Multi-start settings.
 Table&nbsp;6.7: SAEM settings.
 </figcaption><div aria-describedby="tbl-settings-saem-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="xhsnspgjji" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#xhsnspgjji table {
+<div id="gbzgnckgwk" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#gbzgnckgwk table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#xhsnspgjji thead, #xhsnspgjji tbody, #xhsnspgjji tfoot, #xhsnspgjji tr, #xhsnspgjji td, #xhsnspgjji th {
+#gbzgnckgwk thead, #gbzgnckgwk tbody, #gbzgnckgwk tfoot, #gbzgnckgwk tr, #gbzgnckgwk td, #gbzgnckgwk th {
   border-style: none;
 }
 
-#xhsnspgjji p {
+#gbzgnckgwk p {
   margin: 0;
   padding: 0;
 }
 
-#xhsnspgjji .gt_table {
+#gbzgnckgwk .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -3459,12 +3458,12 @@ Table&nbsp;6.7: SAEM settings.
   border-left-color: #D3D3D3;
 }
 
-#xhsnspgjji .gt_caption {
+#gbzgnckgwk .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#xhsnspgjji .gt_title {
+#gbzgnckgwk .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -3476,7 +3475,7 @@ Table&nbsp;6.7: SAEM settings.
   border-bottom-width: 0;
 }
 
-#xhsnspgjji .gt_subtitle {
+#gbzgnckgwk .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -3488,7 +3487,7 @@ Table&nbsp;6.7: SAEM settings.
   border-top-width: 0;
 }
 
-#xhsnspgjji .gt_heading {
+#gbzgnckgwk .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -3500,13 +3499,13 @@ Table&nbsp;6.7: SAEM settings.
   border-right-color: #D3D3D3;
 }
 
-#xhsnspgjji .gt_bottom_border {
+#gbzgnckgwk .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#xhsnspgjji .gt_col_headings {
+#gbzgnckgwk .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -3521,7 +3520,7 @@ Table&nbsp;6.7: SAEM settings.
   border-right-color: #D3D3D3;
 }
 
-#xhsnspgjji .gt_col_heading {
+#gbzgnckgwk .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -3541,7 +3540,7 @@ Table&nbsp;6.7: SAEM settings.
   overflow-x: hidden;
 }
 
-#xhsnspgjji .gt_column_spanner_outer {
+#gbzgnckgwk .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -3553,15 +3552,15 @@ Table&nbsp;6.7: SAEM settings.
   padding-right: 4px;
 }
 
-#xhsnspgjji .gt_column_spanner_outer:first-child {
+#gbzgnckgwk .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#xhsnspgjji .gt_column_spanner_outer:last-child {
+#gbzgnckgwk .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#xhsnspgjji .gt_column_spanner {
+#gbzgnckgwk .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -3573,11 +3572,11 @@ Table&nbsp;6.7: SAEM settings.
   width: 100%;
 }
 
-#xhsnspgjji .gt_spanner_row {
+#gbzgnckgwk .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#xhsnspgjji .gt_group_heading {
+#gbzgnckgwk .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3603,7 +3602,7 @@ Table&nbsp;6.7: SAEM settings.
   text-align: left;
 }
 
-#xhsnspgjji .gt_empty_group_heading {
+#gbzgnckgwk .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -3618,15 +3617,15 @@ Table&nbsp;6.7: SAEM settings.
   vertical-align: middle;
 }
 
-#xhsnspgjji .gt_from_md > :first-child {
+#gbzgnckgwk .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#xhsnspgjji .gt_from_md > :last-child {
+#gbzgnckgwk .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#xhsnspgjji .gt_row {
+#gbzgnckgwk .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3645,7 +3644,7 @@ Table&nbsp;6.7: SAEM settings.
   overflow-x: hidden;
 }
 
-#xhsnspgjji .gt_stub {
+#gbzgnckgwk .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -3658,7 +3657,7 @@ Table&nbsp;6.7: SAEM settings.
   padding-right: 5px;
 }
 
-#xhsnspgjji .gt_stub_row_group {
+#gbzgnckgwk .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -3672,15 +3671,15 @@ Table&nbsp;6.7: SAEM settings.
   vertical-align: top;
 }
 
-#xhsnspgjji .gt_row_group_first td {
+#gbzgnckgwk .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#xhsnspgjji .gt_row_group_first th {
+#gbzgnckgwk .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#xhsnspgjji .gt_summary_row {
+#gbzgnckgwk .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -3690,16 +3689,16 @@ Table&nbsp;6.7: SAEM settings.
   padding-right: 5px;
 }
 
-#xhsnspgjji .gt_first_summary_row {
+#gbzgnckgwk .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#xhsnspgjji .gt_first_summary_row.thick {
+#gbzgnckgwk .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#xhsnspgjji .gt_last_summary_row {
+#gbzgnckgwk .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3709,7 +3708,7 @@ Table&nbsp;6.7: SAEM settings.
   border-bottom-color: #D3D3D3;
 }
 
-#xhsnspgjji .gt_grand_summary_row {
+#gbzgnckgwk .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -3719,7 +3718,7 @@ Table&nbsp;6.7: SAEM settings.
   padding-right: 5px;
 }
 
-#xhsnspgjji .gt_first_grand_summary_row {
+#gbzgnckgwk .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3729,7 +3728,7 @@ Table&nbsp;6.7: SAEM settings.
   border-top-color: #D3D3D3;
 }
 
-#xhsnspgjji .gt_last_grand_summary_row_top {
+#gbzgnckgwk .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3739,11 +3738,11 @@ Table&nbsp;6.7: SAEM settings.
   border-bottom-color: #D3D3D3;
 }
 
-#xhsnspgjji .gt_striped {
+#gbzgnckgwk .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#xhsnspgjji .gt_table_body {
+#gbzgnckgwk .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -3752,7 +3751,7 @@ Table&nbsp;6.7: SAEM settings.
   border-bottom-color: #D3D3D3;
 }
 
-#xhsnspgjji .gt_footnotes {
+#gbzgnckgwk .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -3766,7 +3765,7 @@ Table&nbsp;6.7: SAEM settings.
   border-right-color: #D3D3D3;
 }
 
-#xhsnspgjji .gt_footnote {
+#gbzgnckgwk .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -3775,7 +3774,7 @@ Table&nbsp;6.7: SAEM settings.
   padding-right: 5px;
 }
 
-#xhsnspgjji .gt_sourcenotes {
+#gbzgnckgwk .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -3789,7 +3788,7 @@ Table&nbsp;6.7: SAEM settings.
   border-right-color: #D3D3D3;
 }
 
-#xhsnspgjji .gt_sourcenote {
+#gbzgnckgwk .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -3797,72 +3796,72 @@ Table&nbsp;6.7: SAEM settings.
   padding-right: 5px;
 }
 
-#xhsnspgjji .gt_left {
+#gbzgnckgwk .gt_left {
   text-align: left;
 }
 
-#xhsnspgjji .gt_center {
+#gbzgnckgwk .gt_center {
   text-align: center;
 }
 
-#xhsnspgjji .gt_right {
+#gbzgnckgwk .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#xhsnspgjji .gt_font_normal {
+#gbzgnckgwk .gt_font_normal {
   font-weight: normal;
 }
 
-#xhsnspgjji .gt_font_bold {
+#gbzgnckgwk .gt_font_bold {
   font-weight: bold;
 }
 
-#xhsnspgjji .gt_font_italic {
+#gbzgnckgwk .gt_font_italic {
   font-style: italic;
 }
 
-#xhsnspgjji .gt_super {
+#gbzgnckgwk .gt_super {
   font-size: 65%;
 }
 
-#xhsnspgjji .gt_footnote_marks {
+#gbzgnckgwk .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#xhsnspgjji .gt_asterisk {
+#gbzgnckgwk .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#xhsnspgjji .gt_indent_1 {
+#gbzgnckgwk .gt_indent_1 {
   text-indent: 5px;
 }
 
-#xhsnspgjji .gt_indent_2 {
+#gbzgnckgwk .gt_indent_2 {
   text-indent: 10px;
 }
 
-#xhsnspgjji .gt_indent_3 {
+#gbzgnckgwk .gt_indent_3 {
   text-indent: 15px;
 }
 
-#xhsnspgjji .gt_indent_4 {
+#gbzgnckgwk .gt_indent_4 {
   text-indent: 20px;
 }
 
-#xhsnspgjji .gt_indent_5 {
+#gbzgnckgwk .gt_indent_5 {
   text-indent: 25px;
 }
 
-#xhsnspgjji .katex-display {
+#gbzgnckgwk .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#xhsnspgjji div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#gbzgnckgwk div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -4120,23 +4119,23 @@ Table&nbsp;6.7: SAEM settings.
 Table&nbsp;6.8: SAEM objective settings.
 </figcaption><div aria-describedby="tbl-settings-saem-ofv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="vtlbmjkfrl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#vtlbmjkfrl table {
+<div id="wspjjxdukj" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#wspjjxdukj table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#vtlbmjkfrl thead, #vtlbmjkfrl tbody, #vtlbmjkfrl tfoot, #vtlbmjkfrl tr, #vtlbmjkfrl td, #vtlbmjkfrl th {
+#wspjjxdukj thead, #wspjjxdukj tbody, #wspjjxdukj tfoot, #wspjjxdukj tr, #wspjjxdukj td, #wspjjxdukj th {
   border-style: none;
 }
 
-#vtlbmjkfrl p {
+#wspjjxdukj p {
   margin: 0;
   padding: 0;
 }
 
-#vtlbmjkfrl .gt_table {
+#wspjjxdukj .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -4162,12 +4161,12 @@ Table&nbsp;6.8: SAEM objective settings.
   border-left-color: #D3D3D3;
 }
 
-#vtlbmjkfrl .gt_caption {
+#wspjjxdukj .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#vtlbmjkfrl .gt_title {
+#wspjjxdukj .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -4179,7 +4178,7 @@ Table&nbsp;6.8: SAEM objective settings.
   border-bottom-width: 0;
 }
 
-#vtlbmjkfrl .gt_subtitle {
+#wspjjxdukj .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -4191,7 +4190,7 @@ Table&nbsp;6.8: SAEM objective settings.
   border-top-width: 0;
 }
 
-#vtlbmjkfrl .gt_heading {
+#wspjjxdukj .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -4203,13 +4202,13 @@ Table&nbsp;6.8: SAEM objective settings.
   border-right-color: #D3D3D3;
 }
 
-#vtlbmjkfrl .gt_bottom_border {
+#wspjjxdukj .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#vtlbmjkfrl .gt_col_headings {
+#wspjjxdukj .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -4224,7 +4223,7 @@ Table&nbsp;6.8: SAEM objective settings.
   border-right-color: #D3D3D3;
 }
 
-#vtlbmjkfrl .gt_col_heading {
+#wspjjxdukj .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -4244,7 +4243,7 @@ Table&nbsp;6.8: SAEM objective settings.
   overflow-x: hidden;
 }
 
-#vtlbmjkfrl .gt_column_spanner_outer {
+#wspjjxdukj .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -4256,15 +4255,15 @@ Table&nbsp;6.8: SAEM objective settings.
   padding-right: 4px;
 }
 
-#vtlbmjkfrl .gt_column_spanner_outer:first-child {
+#wspjjxdukj .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#vtlbmjkfrl .gt_column_spanner_outer:last-child {
+#wspjjxdukj .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#vtlbmjkfrl .gt_column_spanner {
+#wspjjxdukj .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -4276,11 +4275,11 @@ Table&nbsp;6.8: SAEM objective settings.
   width: 100%;
 }
 
-#vtlbmjkfrl .gt_spanner_row {
+#wspjjxdukj .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#vtlbmjkfrl .gt_group_heading {
+#wspjjxdukj .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -4306,7 +4305,7 @@ Table&nbsp;6.8: SAEM objective settings.
   text-align: left;
 }
 
-#vtlbmjkfrl .gt_empty_group_heading {
+#wspjjxdukj .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -4321,15 +4320,15 @@ Table&nbsp;6.8: SAEM objective settings.
   vertical-align: middle;
 }
 
-#vtlbmjkfrl .gt_from_md > :first-child {
+#wspjjxdukj .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#vtlbmjkfrl .gt_from_md > :last-child {
+#wspjjxdukj .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#vtlbmjkfrl .gt_row {
+#wspjjxdukj .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -4348,7 +4347,7 @@ Table&nbsp;6.8: SAEM objective settings.
   overflow-x: hidden;
 }
 
-#vtlbmjkfrl .gt_stub {
+#wspjjxdukj .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -4361,7 +4360,7 @@ Table&nbsp;6.8: SAEM objective settings.
   padding-right: 5px;
 }
 
-#vtlbmjkfrl .gt_stub_row_group {
+#wspjjxdukj .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -4375,15 +4374,15 @@ Table&nbsp;6.8: SAEM objective settings.
   vertical-align: top;
 }
 
-#vtlbmjkfrl .gt_row_group_first td {
+#wspjjxdukj .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#vtlbmjkfrl .gt_row_group_first th {
+#wspjjxdukj .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#vtlbmjkfrl .gt_summary_row {
+#wspjjxdukj .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -4393,16 +4392,16 @@ Table&nbsp;6.8: SAEM objective settings.
   padding-right: 5px;
 }
 
-#vtlbmjkfrl .gt_first_summary_row {
+#wspjjxdukj .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#vtlbmjkfrl .gt_first_summary_row.thick {
+#wspjjxdukj .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#vtlbmjkfrl .gt_last_summary_row {
+#wspjjxdukj .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -4412,7 +4411,7 @@ Table&nbsp;6.8: SAEM objective settings.
   border-bottom-color: #D3D3D3;
 }
 
-#vtlbmjkfrl .gt_grand_summary_row {
+#wspjjxdukj .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -4422,7 +4421,7 @@ Table&nbsp;6.8: SAEM objective settings.
   padding-right: 5px;
 }
 
-#vtlbmjkfrl .gt_first_grand_summary_row {
+#wspjjxdukj .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -4432,7 +4431,7 @@ Table&nbsp;6.8: SAEM objective settings.
   border-top-color: #D3D3D3;
 }
 
-#vtlbmjkfrl .gt_last_grand_summary_row_top {
+#wspjjxdukj .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -4442,11 +4441,11 @@ Table&nbsp;6.8: SAEM objective settings.
   border-bottom-color: #D3D3D3;
 }
 
-#vtlbmjkfrl .gt_striped {
+#wspjjxdukj .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#vtlbmjkfrl .gt_table_body {
+#wspjjxdukj .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -4455,7 +4454,7 @@ Table&nbsp;6.8: SAEM objective settings.
   border-bottom-color: #D3D3D3;
 }
 
-#vtlbmjkfrl .gt_footnotes {
+#wspjjxdukj .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -4469,7 +4468,7 @@ Table&nbsp;6.8: SAEM objective settings.
   border-right-color: #D3D3D3;
 }
 
-#vtlbmjkfrl .gt_footnote {
+#wspjjxdukj .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -4478,7 +4477,7 @@ Table&nbsp;6.8: SAEM objective settings.
   padding-right: 5px;
 }
 
-#vtlbmjkfrl .gt_sourcenotes {
+#wspjjxdukj .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -4492,7 +4491,7 @@ Table&nbsp;6.8: SAEM objective settings.
   border-right-color: #D3D3D3;
 }
 
-#vtlbmjkfrl .gt_sourcenote {
+#wspjjxdukj .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -4500,72 +4499,72 @@ Table&nbsp;6.8: SAEM objective settings.
   padding-right: 5px;
 }
 
-#vtlbmjkfrl .gt_left {
+#wspjjxdukj .gt_left {
   text-align: left;
 }
 
-#vtlbmjkfrl .gt_center {
+#wspjjxdukj .gt_center {
   text-align: center;
 }
 
-#vtlbmjkfrl .gt_right {
+#wspjjxdukj .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#vtlbmjkfrl .gt_font_normal {
+#wspjjxdukj .gt_font_normal {
   font-weight: normal;
 }
 
-#vtlbmjkfrl .gt_font_bold {
+#wspjjxdukj .gt_font_bold {
   font-weight: bold;
 }
 
-#vtlbmjkfrl .gt_font_italic {
+#wspjjxdukj .gt_font_italic {
   font-style: italic;
 }
 
-#vtlbmjkfrl .gt_super {
+#wspjjxdukj .gt_super {
   font-size: 65%;
 }
 
-#vtlbmjkfrl .gt_footnote_marks {
+#wspjjxdukj .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#vtlbmjkfrl .gt_asterisk {
+#wspjjxdukj .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#vtlbmjkfrl .gt_indent_1 {
+#wspjjxdukj .gt_indent_1 {
   text-indent: 5px;
 }
 
-#vtlbmjkfrl .gt_indent_2 {
+#wspjjxdukj .gt_indent_2 {
   text-indent: 10px;
 }
 
-#vtlbmjkfrl .gt_indent_3 {
+#wspjjxdukj .gt_indent_3 {
   text-indent: 15px;
 }
 
-#vtlbmjkfrl .gt_indent_4 {
+#wspjjxdukj .gt_indent_4 {
   text-indent: 20px;
 }
 
-#vtlbmjkfrl .gt_indent_5 {
+#wspjjxdukj .gt_indent_5 {
   text-indent: 25px;
 }
 
-#vtlbmjkfrl .katex-display {
+#wspjjxdukj .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#vtlbmjkfrl div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#wspjjxdukj div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -4732,23 +4731,23 @@ Table&nbsp;6.8: SAEM objective settings.
 Table&nbsp;6.9: Laplace and adaptive quadrature settings.
 </figcaption><div aria-describedby="tbl-settings-agq-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="akanzypqag" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#akanzypqag table {
+<div id="etndsbpnvb" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#etndsbpnvb table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#akanzypqag thead, #akanzypqag tbody, #akanzypqag tfoot, #akanzypqag tr, #akanzypqag td, #akanzypqag th {
+#etndsbpnvb thead, #etndsbpnvb tbody, #etndsbpnvb tfoot, #etndsbpnvb tr, #etndsbpnvb td, #etndsbpnvb th {
   border-style: none;
 }
 
-#akanzypqag p {
+#etndsbpnvb p {
   margin: 0;
   padding: 0;
 }
 
-#akanzypqag .gt_table {
+#etndsbpnvb .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -4774,12 +4773,12 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   border-left-color: #D3D3D3;
 }
 
-#akanzypqag .gt_caption {
+#etndsbpnvb .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#akanzypqag .gt_title {
+#etndsbpnvb .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -4791,7 +4790,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   border-bottom-width: 0;
 }
 
-#akanzypqag .gt_subtitle {
+#etndsbpnvb .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -4803,7 +4802,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   border-top-width: 0;
 }
 
-#akanzypqag .gt_heading {
+#etndsbpnvb .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -4815,13 +4814,13 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   border-right-color: #D3D3D3;
 }
 
-#akanzypqag .gt_bottom_border {
+#etndsbpnvb .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#akanzypqag .gt_col_headings {
+#etndsbpnvb .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -4836,7 +4835,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   border-right-color: #D3D3D3;
 }
 
-#akanzypqag .gt_col_heading {
+#etndsbpnvb .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -4856,7 +4855,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   overflow-x: hidden;
 }
 
-#akanzypqag .gt_column_spanner_outer {
+#etndsbpnvb .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -4868,15 +4867,15 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   padding-right: 4px;
 }
 
-#akanzypqag .gt_column_spanner_outer:first-child {
+#etndsbpnvb .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#akanzypqag .gt_column_spanner_outer:last-child {
+#etndsbpnvb .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#akanzypqag .gt_column_spanner {
+#etndsbpnvb .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -4888,11 +4887,11 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   width: 100%;
 }
 
-#akanzypqag .gt_spanner_row {
+#etndsbpnvb .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#akanzypqag .gt_group_heading {
+#etndsbpnvb .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -4918,7 +4917,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   text-align: left;
 }
 
-#akanzypqag .gt_empty_group_heading {
+#etndsbpnvb .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -4933,15 +4932,15 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   vertical-align: middle;
 }
 
-#akanzypqag .gt_from_md > :first-child {
+#etndsbpnvb .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#akanzypqag .gt_from_md > :last-child {
+#etndsbpnvb .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#akanzypqag .gt_row {
+#etndsbpnvb .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -4960,7 +4959,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   overflow-x: hidden;
 }
 
-#akanzypqag .gt_stub {
+#etndsbpnvb .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -4973,7 +4972,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   padding-right: 5px;
 }
 
-#akanzypqag .gt_stub_row_group {
+#etndsbpnvb .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -4987,15 +4986,15 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   vertical-align: top;
 }
 
-#akanzypqag .gt_row_group_first td {
+#etndsbpnvb .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#akanzypqag .gt_row_group_first th {
+#etndsbpnvb .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#akanzypqag .gt_summary_row {
+#etndsbpnvb .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -5005,16 +5004,16 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   padding-right: 5px;
 }
 
-#akanzypqag .gt_first_summary_row {
+#etndsbpnvb .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#akanzypqag .gt_first_summary_row.thick {
+#etndsbpnvb .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#akanzypqag .gt_last_summary_row {
+#etndsbpnvb .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5024,7 +5023,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   border-bottom-color: #D3D3D3;
 }
 
-#akanzypqag .gt_grand_summary_row {
+#etndsbpnvb .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -5034,7 +5033,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   padding-right: 5px;
 }
 
-#akanzypqag .gt_first_grand_summary_row {
+#etndsbpnvb .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5044,7 +5043,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   border-top-color: #D3D3D3;
 }
 
-#akanzypqag .gt_last_grand_summary_row_top {
+#etndsbpnvb .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5054,11 +5053,11 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   border-bottom-color: #D3D3D3;
 }
 
-#akanzypqag .gt_striped {
+#etndsbpnvb .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#akanzypqag .gt_table_body {
+#etndsbpnvb .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -5067,7 +5066,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   border-bottom-color: #D3D3D3;
 }
 
-#akanzypqag .gt_footnotes {
+#etndsbpnvb .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -5081,7 +5080,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   border-right-color: #D3D3D3;
 }
 
-#akanzypqag .gt_footnote {
+#etndsbpnvb .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -5090,7 +5089,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   padding-right: 5px;
 }
 
-#akanzypqag .gt_sourcenotes {
+#etndsbpnvb .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -5104,7 +5103,7 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   border-right-color: #D3D3D3;
 }
 
-#akanzypqag .gt_sourcenote {
+#etndsbpnvb .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -5112,72 +5111,72 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
   padding-right: 5px;
 }
 
-#akanzypqag .gt_left {
+#etndsbpnvb .gt_left {
   text-align: left;
 }
 
-#akanzypqag .gt_center {
+#etndsbpnvb .gt_center {
   text-align: center;
 }
 
-#akanzypqag .gt_right {
+#etndsbpnvb .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#akanzypqag .gt_font_normal {
+#etndsbpnvb .gt_font_normal {
   font-weight: normal;
 }
 
-#akanzypqag .gt_font_bold {
+#etndsbpnvb .gt_font_bold {
   font-weight: bold;
 }
 
-#akanzypqag .gt_font_italic {
+#etndsbpnvb .gt_font_italic {
   font-style: italic;
 }
 
-#akanzypqag .gt_super {
+#etndsbpnvb .gt_super {
   font-size: 65%;
 }
 
-#akanzypqag .gt_footnote_marks {
+#etndsbpnvb .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#akanzypqag .gt_asterisk {
+#etndsbpnvb .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#akanzypqag .gt_indent_1 {
+#etndsbpnvb .gt_indent_1 {
   text-indent: 5px;
 }
 
-#akanzypqag .gt_indent_2 {
+#etndsbpnvb .gt_indent_2 {
   text-indent: 10px;
 }
 
-#akanzypqag .gt_indent_3 {
+#etndsbpnvb .gt_indent_3 {
   text-indent: 15px;
 }
 
-#akanzypqag .gt_indent_4 {
+#etndsbpnvb .gt_indent_4 {
   text-indent: 20px;
 }
 
-#akanzypqag .gt_indent_5 {
+#etndsbpnvb .gt_indent_5 {
   text-indent: 25px;
 }
 
-#akanzypqag .katex-display {
+#etndsbpnvb .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#akanzypqag div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#etndsbpnvb div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -5235,23 +5234,23 @@ Table&nbsp;6.9: Laplace and adaptive quadrature settings.
 Table&nbsp;6.10: Gauss-Newton settings.
 </figcaption><div aria-describedby="tbl-settings-gn-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="lmuspptklm" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#lmuspptklm table {
+<div id="jakgwvopjj" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#jakgwvopjj table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#lmuspptklm thead, #lmuspptklm tbody, #lmuspptklm tfoot, #lmuspptklm tr, #lmuspptklm td, #lmuspptklm th {
+#jakgwvopjj thead, #jakgwvopjj tbody, #jakgwvopjj tfoot, #jakgwvopjj tr, #jakgwvopjj td, #jakgwvopjj th {
   border-style: none;
 }
 
-#lmuspptklm p {
+#jakgwvopjj p {
   margin: 0;
   padding: 0;
 }
 
-#lmuspptklm .gt_table {
+#jakgwvopjj .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -5277,12 +5276,12 @@ Table&nbsp;6.10: Gauss-Newton settings.
   border-left-color: #D3D3D3;
 }
 
-#lmuspptklm .gt_caption {
+#jakgwvopjj .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#lmuspptklm .gt_title {
+#jakgwvopjj .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -5294,7 +5293,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   border-bottom-width: 0;
 }
 
-#lmuspptklm .gt_subtitle {
+#jakgwvopjj .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -5306,7 +5305,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   border-top-width: 0;
 }
 
-#lmuspptklm .gt_heading {
+#jakgwvopjj .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -5318,13 +5317,13 @@ Table&nbsp;6.10: Gauss-Newton settings.
   border-right-color: #D3D3D3;
 }
 
-#lmuspptklm .gt_bottom_border {
+#jakgwvopjj .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#lmuspptklm .gt_col_headings {
+#jakgwvopjj .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -5339,7 +5338,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   border-right-color: #D3D3D3;
 }
 
-#lmuspptklm .gt_col_heading {
+#jakgwvopjj .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -5359,7 +5358,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   overflow-x: hidden;
 }
 
-#lmuspptklm .gt_column_spanner_outer {
+#jakgwvopjj .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -5371,15 +5370,15 @@ Table&nbsp;6.10: Gauss-Newton settings.
   padding-right: 4px;
 }
 
-#lmuspptklm .gt_column_spanner_outer:first-child {
+#jakgwvopjj .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#lmuspptklm .gt_column_spanner_outer:last-child {
+#jakgwvopjj .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#lmuspptklm .gt_column_spanner {
+#jakgwvopjj .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -5391,11 +5390,11 @@ Table&nbsp;6.10: Gauss-Newton settings.
   width: 100%;
 }
 
-#lmuspptklm .gt_spanner_row {
+#jakgwvopjj .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#lmuspptklm .gt_group_heading {
+#jakgwvopjj .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5421,7 +5420,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   text-align: left;
 }
 
-#lmuspptklm .gt_empty_group_heading {
+#jakgwvopjj .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -5436,15 +5435,15 @@ Table&nbsp;6.10: Gauss-Newton settings.
   vertical-align: middle;
 }
 
-#lmuspptklm .gt_from_md > :first-child {
+#jakgwvopjj .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#lmuspptklm .gt_from_md > :last-child {
+#jakgwvopjj .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#lmuspptklm .gt_row {
+#jakgwvopjj .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5463,7 +5462,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   overflow-x: hidden;
 }
 
-#lmuspptklm .gt_stub {
+#jakgwvopjj .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -5476,7 +5475,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   padding-right: 5px;
 }
 
-#lmuspptklm .gt_stub_row_group {
+#jakgwvopjj .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -5490,15 +5489,15 @@ Table&nbsp;6.10: Gauss-Newton settings.
   vertical-align: top;
 }
 
-#lmuspptklm .gt_row_group_first td {
+#jakgwvopjj .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#lmuspptklm .gt_row_group_first th {
+#jakgwvopjj .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#lmuspptklm .gt_summary_row {
+#jakgwvopjj .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -5508,16 +5507,16 @@ Table&nbsp;6.10: Gauss-Newton settings.
   padding-right: 5px;
 }
 
-#lmuspptklm .gt_first_summary_row {
+#jakgwvopjj .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#lmuspptklm .gt_first_summary_row.thick {
+#jakgwvopjj .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#lmuspptklm .gt_last_summary_row {
+#jakgwvopjj .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5527,7 +5526,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   border-bottom-color: #D3D3D3;
 }
 
-#lmuspptklm .gt_grand_summary_row {
+#jakgwvopjj .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -5537,7 +5536,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   padding-right: 5px;
 }
 
-#lmuspptklm .gt_first_grand_summary_row {
+#jakgwvopjj .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5547,7 +5546,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   border-top-color: #D3D3D3;
 }
 
-#lmuspptklm .gt_last_grand_summary_row_top {
+#jakgwvopjj .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5557,11 +5556,11 @@ Table&nbsp;6.10: Gauss-Newton settings.
   border-bottom-color: #D3D3D3;
 }
 
-#lmuspptklm .gt_striped {
+#jakgwvopjj .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#lmuspptklm .gt_table_body {
+#jakgwvopjj .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -5570,7 +5569,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   border-bottom-color: #D3D3D3;
 }
 
-#lmuspptklm .gt_footnotes {
+#jakgwvopjj .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -5584,7 +5583,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   border-right-color: #D3D3D3;
 }
 
-#lmuspptklm .gt_footnote {
+#jakgwvopjj .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -5593,7 +5592,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   padding-right: 5px;
 }
 
-#lmuspptklm .gt_sourcenotes {
+#jakgwvopjj .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -5607,7 +5606,7 @@ Table&nbsp;6.10: Gauss-Newton settings.
   border-right-color: #D3D3D3;
 }
 
-#lmuspptklm .gt_sourcenote {
+#jakgwvopjj .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -5615,72 +5614,72 @@ Table&nbsp;6.10: Gauss-Newton settings.
   padding-right: 5px;
 }
 
-#lmuspptklm .gt_left {
+#jakgwvopjj .gt_left {
   text-align: left;
 }
 
-#lmuspptklm .gt_center {
+#jakgwvopjj .gt_center {
   text-align: center;
 }
 
-#lmuspptklm .gt_right {
+#jakgwvopjj .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#lmuspptklm .gt_font_normal {
+#jakgwvopjj .gt_font_normal {
   font-weight: normal;
 }
 
-#lmuspptklm .gt_font_bold {
+#jakgwvopjj .gt_font_bold {
   font-weight: bold;
 }
 
-#lmuspptklm .gt_font_italic {
+#jakgwvopjj .gt_font_italic {
   font-style: italic;
 }
 
-#lmuspptklm .gt_super {
+#jakgwvopjj .gt_super {
   font-size: 65%;
 }
 
-#lmuspptklm .gt_footnote_marks {
+#jakgwvopjj .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#lmuspptklm .gt_asterisk {
+#jakgwvopjj .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#lmuspptklm .gt_indent_1 {
+#jakgwvopjj .gt_indent_1 {
   text-indent: 5px;
 }
 
-#lmuspptklm .gt_indent_2 {
+#jakgwvopjj .gt_indent_2 {
   text-indent: 10px;
 }
 
-#lmuspptklm .gt_indent_3 {
+#jakgwvopjj .gt_indent_3 {
   text-indent: 15px;
 }
 
-#lmuspptklm .gt_indent_4 {
+#jakgwvopjj .gt_indent_4 {
   text-indent: 20px;
 }
 
-#lmuspptklm .gt_indent_5 {
+#jakgwvopjj .gt_indent_5 {
   text-indent: 25px;
 }
 
-#lmuspptklm .katex-display {
+#jakgwvopjj .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#lmuspptklm div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#jakgwvopjj div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -5759,23 +5758,23 @@ Table&nbsp;6.10: Gauss-Newton settings.
 Table&nbsp;6.11: Importance sampling settings.
 </figcaption><div aria-describedby="tbl-settings-imp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="iamwhsgfik" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#iamwhsgfik table {
+<div id="wohujiepem" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#wohujiepem table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#iamwhsgfik thead, #iamwhsgfik tbody, #iamwhsgfik tfoot, #iamwhsgfik tr, #iamwhsgfik td, #iamwhsgfik th {
+#wohujiepem thead, #wohujiepem tbody, #wohujiepem tfoot, #wohujiepem tr, #wohujiepem td, #wohujiepem th {
   border-style: none;
 }
 
-#iamwhsgfik p {
+#wohujiepem p {
   margin: 0;
   padding: 0;
 }
 
-#iamwhsgfik .gt_table {
+#wohujiepem .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -5801,12 +5800,12 @@ Table&nbsp;6.11: Importance sampling settings.
   border-left-color: #D3D3D3;
 }
 
-#iamwhsgfik .gt_caption {
+#wohujiepem .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#iamwhsgfik .gt_title {
+#wohujiepem .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -5818,7 +5817,7 @@ Table&nbsp;6.11: Importance sampling settings.
   border-bottom-width: 0;
 }
 
-#iamwhsgfik .gt_subtitle {
+#wohujiepem .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -5830,7 +5829,7 @@ Table&nbsp;6.11: Importance sampling settings.
   border-top-width: 0;
 }
 
-#iamwhsgfik .gt_heading {
+#wohujiepem .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -5842,13 +5841,13 @@ Table&nbsp;6.11: Importance sampling settings.
   border-right-color: #D3D3D3;
 }
 
-#iamwhsgfik .gt_bottom_border {
+#wohujiepem .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#iamwhsgfik .gt_col_headings {
+#wohujiepem .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -5863,7 +5862,7 @@ Table&nbsp;6.11: Importance sampling settings.
   border-right-color: #D3D3D3;
 }
 
-#iamwhsgfik .gt_col_heading {
+#wohujiepem .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -5883,7 +5882,7 @@ Table&nbsp;6.11: Importance sampling settings.
   overflow-x: hidden;
 }
 
-#iamwhsgfik .gt_column_spanner_outer {
+#wohujiepem .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -5895,15 +5894,15 @@ Table&nbsp;6.11: Importance sampling settings.
   padding-right: 4px;
 }
 
-#iamwhsgfik .gt_column_spanner_outer:first-child {
+#wohujiepem .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#iamwhsgfik .gt_column_spanner_outer:last-child {
+#wohujiepem .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#iamwhsgfik .gt_column_spanner {
+#wohujiepem .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -5915,11 +5914,11 @@ Table&nbsp;6.11: Importance sampling settings.
   width: 100%;
 }
 
-#iamwhsgfik .gt_spanner_row {
+#wohujiepem .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#iamwhsgfik .gt_group_heading {
+#wohujiepem .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5945,7 +5944,7 @@ Table&nbsp;6.11: Importance sampling settings.
   text-align: left;
 }
 
-#iamwhsgfik .gt_empty_group_heading {
+#wohujiepem .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -5960,15 +5959,15 @@ Table&nbsp;6.11: Importance sampling settings.
   vertical-align: middle;
 }
 
-#iamwhsgfik .gt_from_md > :first-child {
+#wohujiepem .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#iamwhsgfik .gt_from_md > :last-child {
+#wohujiepem .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#iamwhsgfik .gt_row {
+#wohujiepem .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5987,7 +5986,7 @@ Table&nbsp;6.11: Importance sampling settings.
   overflow-x: hidden;
 }
 
-#iamwhsgfik .gt_stub {
+#wohujiepem .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -6000,7 +5999,7 @@ Table&nbsp;6.11: Importance sampling settings.
   padding-right: 5px;
 }
 
-#iamwhsgfik .gt_stub_row_group {
+#wohujiepem .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -6014,15 +6013,15 @@ Table&nbsp;6.11: Importance sampling settings.
   vertical-align: top;
 }
 
-#iamwhsgfik .gt_row_group_first td {
+#wohujiepem .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#iamwhsgfik .gt_row_group_first th {
+#wohujiepem .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#iamwhsgfik .gt_summary_row {
+#wohujiepem .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -6032,16 +6031,16 @@ Table&nbsp;6.11: Importance sampling settings.
   padding-right: 5px;
 }
 
-#iamwhsgfik .gt_first_summary_row {
+#wohujiepem .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#iamwhsgfik .gt_first_summary_row.thick {
+#wohujiepem .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#iamwhsgfik .gt_last_summary_row {
+#wohujiepem .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -6051,7 +6050,7 @@ Table&nbsp;6.11: Importance sampling settings.
   border-bottom-color: #D3D3D3;
 }
 
-#iamwhsgfik .gt_grand_summary_row {
+#wohujiepem .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -6061,7 +6060,7 @@ Table&nbsp;6.11: Importance sampling settings.
   padding-right: 5px;
 }
 
-#iamwhsgfik .gt_first_grand_summary_row {
+#wohujiepem .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -6071,7 +6070,7 @@ Table&nbsp;6.11: Importance sampling settings.
   border-top-color: #D3D3D3;
 }
 
-#iamwhsgfik .gt_last_grand_summary_row_top {
+#wohujiepem .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -6081,11 +6080,11 @@ Table&nbsp;6.11: Importance sampling settings.
   border-bottom-color: #D3D3D3;
 }
 
-#iamwhsgfik .gt_striped {
+#wohujiepem .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#iamwhsgfik .gt_table_body {
+#wohujiepem .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -6094,7 +6093,7 @@ Table&nbsp;6.11: Importance sampling settings.
   border-bottom-color: #D3D3D3;
 }
 
-#iamwhsgfik .gt_footnotes {
+#wohujiepem .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -6108,7 +6107,7 @@ Table&nbsp;6.11: Importance sampling settings.
   border-right-color: #D3D3D3;
 }
 
-#iamwhsgfik .gt_footnote {
+#wohujiepem .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -6117,7 +6116,7 @@ Table&nbsp;6.11: Importance sampling settings.
   padding-right: 5px;
 }
 
-#iamwhsgfik .gt_sourcenotes {
+#wohujiepem .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -6131,7 +6130,7 @@ Table&nbsp;6.11: Importance sampling settings.
   border-right-color: #D3D3D3;
 }
 
-#iamwhsgfik .gt_sourcenote {
+#wohujiepem .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -6139,72 +6138,72 @@ Table&nbsp;6.11: Importance sampling settings.
   padding-right: 5px;
 }
 
-#iamwhsgfik .gt_left {
+#wohujiepem .gt_left {
   text-align: left;
 }
 
-#iamwhsgfik .gt_center {
+#wohujiepem .gt_center {
   text-align: center;
 }
 
-#iamwhsgfik .gt_right {
+#wohujiepem .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#iamwhsgfik .gt_font_normal {
+#wohujiepem .gt_font_normal {
   font-weight: normal;
 }
 
-#iamwhsgfik .gt_font_bold {
+#wohujiepem .gt_font_bold {
   font-weight: bold;
 }
 
-#iamwhsgfik .gt_font_italic {
+#wohujiepem .gt_font_italic {
   font-style: italic;
 }
 
-#iamwhsgfik .gt_super {
+#wohujiepem .gt_super {
   font-size: 65%;
 }
 
-#iamwhsgfik .gt_footnote_marks {
+#wohujiepem .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#iamwhsgfik .gt_asterisk {
+#wohujiepem .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#iamwhsgfik .gt_indent_1 {
+#wohujiepem .gt_indent_1 {
   text-indent: 5px;
 }
 
-#iamwhsgfik .gt_indent_2 {
+#wohujiepem .gt_indent_2 {
   text-indent: 10px;
 }
 
-#iamwhsgfik .gt_indent_3 {
+#wohujiepem .gt_indent_3 {
   text-indent: 15px;
 }
 
-#iamwhsgfik .gt_indent_4 {
+#wohujiepem .gt_indent_4 {
   text-indent: 20px;
 }
 
-#iamwhsgfik .gt_indent_5 {
+#wohujiepem .gt_indent_5 {
   text-indent: 25px;
 }
 
-#iamwhsgfik .katex-display {
+#wohujiepem .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#iamwhsgfik div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#wohujiepem div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -6353,23 +6352,23 @@ Table&nbsp;6.11: Importance sampling settings.
 Table&nbsp;6.12: IMPMAP settings.
 </figcaption><div aria-describedby="tbl-settings-impmap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="lkjyzynyfb" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#lkjyzynyfb table {
+<div id="fczyzgmjyp" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#fczyzgmjyp table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#lkjyzynyfb thead, #lkjyzynyfb tbody, #lkjyzynyfb tfoot, #lkjyzynyfb tr, #lkjyzynyfb td, #lkjyzynyfb th {
+#fczyzgmjyp thead, #fczyzgmjyp tbody, #fczyzgmjyp tfoot, #fczyzgmjyp tr, #fczyzgmjyp td, #fczyzgmjyp th {
   border-style: none;
 }
 
-#lkjyzynyfb p {
+#fczyzgmjyp p {
   margin: 0;
   padding: 0;
 }
 
-#lkjyzynyfb .gt_table {
+#fczyzgmjyp .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -6395,12 +6394,12 @@ Table&nbsp;6.12: IMPMAP settings.
   border-left-color: #D3D3D3;
 }
 
-#lkjyzynyfb .gt_caption {
+#fczyzgmjyp .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#lkjyzynyfb .gt_title {
+#fczyzgmjyp .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -6412,7 +6411,7 @@ Table&nbsp;6.12: IMPMAP settings.
   border-bottom-width: 0;
 }
 
-#lkjyzynyfb .gt_subtitle {
+#fczyzgmjyp .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -6424,7 +6423,7 @@ Table&nbsp;6.12: IMPMAP settings.
   border-top-width: 0;
 }
 
-#lkjyzynyfb .gt_heading {
+#fczyzgmjyp .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -6436,13 +6435,13 @@ Table&nbsp;6.12: IMPMAP settings.
   border-right-color: #D3D3D3;
 }
 
-#lkjyzynyfb .gt_bottom_border {
+#fczyzgmjyp .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#lkjyzynyfb .gt_col_headings {
+#fczyzgmjyp .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -6457,7 +6456,7 @@ Table&nbsp;6.12: IMPMAP settings.
   border-right-color: #D3D3D3;
 }
 
-#lkjyzynyfb .gt_col_heading {
+#fczyzgmjyp .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -6477,7 +6476,7 @@ Table&nbsp;6.12: IMPMAP settings.
   overflow-x: hidden;
 }
 
-#lkjyzynyfb .gt_column_spanner_outer {
+#fczyzgmjyp .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -6489,15 +6488,15 @@ Table&nbsp;6.12: IMPMAP settings.
   padding-right: 4px;
 }
 
-#lkjyzynyfb .gt_column_spanner_outer:first-child {
+#fczyzgmjyp .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#lkjyzynyfb .gt_column_spanner_outer:last-child {
+#fczyzgmjyp .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#lkjyzynyfb .gt_column_spanner {
+#fczyzgmjyp .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -6509,11 +6508,11 @@ Table&nbsp;6.12: IMPMAP settings.
   width: 100%;
 }
 
-#lkjyzynyfb .gt_spanner_row {
+#fczyzgmjyp .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#lkjyzynyfb .gt_group_heading {
+#fczyzgmjyp .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -6539,7 +6538,7 @@ Table&nbsp;6.12: IMPMAP settings.
   text-align: left;
 }
 
-#lkjyzynyfb .gt_empty_group_heading {
+#fczyzgmjyp .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -6554,15 +6553,15 @@ Table&nbsp;6.12: IMPMAP settings.
   vertical-align: middle;
 }
 
-#lkjyzynyfb .gt_from_md > :first-child {
+#fczyzgmjyp .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#lkjyzynyfb .gt_from_md > :last-child {
+#fczyzgmjyp .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#lkjyzynyfb .gt_row {
+#fczyzgmjyp .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -6581,7 +6580,7 @@ Table&nbsp;6.12: IMPMAP settings.
   overflow-x: hidden;
 }
 
-#lkjyzynyfb .gt_stub {
+#fczyzgmjyp .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -6594,7 +6593,7 @@ Table&nbsp;6.12: IMPMAP settings.
   padding-right: 5px;
 }
 
-#lkjyzynyfb .gt_stub_row_group {
+#fczyzgmjyp .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -6608,15 +6607,15 @@ Table&nbsp;6.12: IMPMAP settings.
   vertical-align: top;
 }
 
-#lkjyzynyfb .gt_row_group_first td {
+#fczyzgmjyp .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#lkjyzynyfb .gt_row_group_first th {
+#fczyzgmjyp .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#lkjyzynyfb .gt_summary_row {
+#fczyzgmjyp .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -6626,16 +6625,16 @@ Table&nbsp;6.12: IMPMAP settings.
   padding-right: 5px;
 }
 
-#lkjyzynyfb .gt_first_summary_row {
+#fczyzgmjyp .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#lkjyzynyfb .gt_first_summary_row.thick {
+#fczyzgmjyp .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#lkjyzynyfb .gt_last_summary_row {
+#fczyzgmjyp .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -6645,7 +6644,7 @@ Table&nbsp;6.12: IMPMAP settings.
   border-bottom-color: #D3D3D3;
 }
 
-#lkjyzynyfb .gt_grand_summary_row {
+#fczyzgmjyp .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -6655,7 +6654,7 @@ Table&nbsp;6.12: IMPMAP settings.
   padding-right: 5px;
 }
 
-#lkjyzynyfb .gt_first_grand_summary_row {
+#fczyzgmjyp .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -6665,7 +6664,7 @@ Table&nbsp;6.12: IMPMAP settings.
   border-top-color: #D3D3D3;
 }
 
-#lkjyzynyfb .gt_last_grand_summary_row_top {
+#fczyzgmjyp .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -6675,11 +6674,11 @@ Table&nbsp;6.12: IMPMAP settings.
   border-bottom-color: #D3D3D3;
 }
 
-#lkjyzynyfb .gt_striped {
+#fczyzgmjyp .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#lkjyzynyfb .gt_table_body {
+#fczyzgmjyp .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -6688,7 +6687,7 @@ Table&nbsp;6.12: IMPMAP settings.
   border-bottom-color: #D3D3D3;
 }
 
-#lkjyzynyfb .gt_footnotes {
+#fczyzgmjyp .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -6702,7 +6701,7 @@ Table&nbsp;6.12: IMPMAP settings.
   border-right-color: #D3D3D3;
 }
 
-#lkjyzynyfb .gt_footnote {
+#fczyzgmjyp .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -6711,7 +6710,7 @@ Table&nbsp;6.12: IMPMAP settings.
   padding-right: 5px;
 }
 
-#lkjyzynyfb .gt_sourcenotes {
+#fczyzgmjyp .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -6725,7 +6724,7 @@ Table&nbsp;6.12: IMPMAP settings.
   border-right-color: #D3D3D3;
 }
 
-#lkjyzynyfb .gt_sourcenote {
+#fczyzgmjyp .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -6733,72 +6732,72 @@ Table&nbsp;6.12: IMPMAP settings.
   padding-right: 5px;
 }
 
-#lkjyzynyfb .gt_left {
+#fczyzgmjyp .gt_left {
   text-align: left;
 }
 
-#lkjyzynyfb .gt_center {
+#fczyzgmjyp .gt_center {
   text-align: center;
 }
 
-#lkjyzynyfb .gt_right {
+#fczyzgmjyp .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#lkjyzynyfb .gt_font_normal {
+#fczyzgmjyp .gt_font_normal {
   font-weight: normal;
 }
 
-#lkjyzynyfb .gt_font_bold {
+#fczyzgmjyp .gt_font_bold {
   font-weight: bold;
 }
 
-#lkjyzynyfb .gt_font_italic {
+#fczyzgmjyp .gt_font_italic {
   font-style: italic;
 }
 
-#lkjyzynyfb .gt_super {
+#fczyzgmjyp .gt_super {
   font-size: 65%;
 }
 
-#lkjyzynyfb .gt_footnote_marks {
+#fczyzgmjyp .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#lkjyzynyfb .gt_asterisk {
+#fczyzgmjyp .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#lkjyzynyfb .gt_indent_1 {
+#fczyzgmjyp .gt_indent_1 {
   text-indent: 5px;
 }
 
-#lkjyzynyfb .gt_indent_2 {
+#fczyzgmjyp .gt_indent_2 {
   text-indent: 10px;
 }
 
-#lkjyzynyfb .gt_indent_3 {
+#fczyzgmjyp .gt_indent_3 {
   text-indent: 15px;
 }
 
-#lkjyzynyfb .gt_indent_4 {
+#fczyzgmjyp .gt_indent_4 {
   text-indent: 20px;
 }
 
-#lkjyzynyfb .gt_indent_5 {
+#fczyzgmjyp .gt_indent_5 {
   text-indent: 25px;
 }
 
-#lkjyzynyfb .katex-display {
+#fczyzgmjyp .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#lkjyzynyfb div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#fczyzgmjyp div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -6903,23 +6902,23 @@ Table&nbsp;6.12: IMPMAP settings.
 Table&nbsp;6.13: Bayesian estimation settings.
 </figcaption><div aria-describedby="tbl-settings-bayes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="lbhecawvlh" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#lbhecawvlh table {
+<div id="chpbjdwbcb" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#chpbjdwbcb table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#lbhecawvlh thead, #lbhecawvlh tbody, #lbhecawvlh tfoot, #lbhecawvlh tr, #lbhecawvlh td, #lbhecawvlh th {
+#chpbjdwbcb thead, #chpbjdwbcb tbody, #chpbjdwbcb tfoot, #chpbjdwbcb tr, #chpbjdwbcb td, #chpbjdwbcb th {
   border-style: none;
 }
 
-#lbhecawvlh p {
+#chpbjdwbcb p {
   margin: 0;
   padding: 0;
 }
 
-#lbhecawvlh .gt_table {
+#chpbjdwbcb .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -6945,12 +6944,12 @@ Table&nbsp;6.13: Bayesian estimation settings.
   border-left-color: #D3D3D3;
 }
 
-#lbhecawvlh .gt_caption {
+#chpbjdwbcb .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#lbhecawvlh .gt_title {
+#chpbjdwbcb .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -6962,7 +6961,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   border-bottom-width: 0;
 }
 
-#lbhecawvlh .gt_subtitle {
+#chpbjdwbcb .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -6974,7 +6973,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   border-top-width: 0;
 }
 
-#lbhecawvlh .gt_heading {
+#chpbjdwbcb .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -6986,13 +6985,13 @@ Table&nbsp;6.13: Bayesian estimation settings.
   border-right-color: #D3D3D3;
 }
 
-#lbhecawvlh .gt_bottom_border {
+#chpbjdwbcb .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#lbhecawvlh .gt_col_headings {
+#chpbjdwbcb .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -7007,7 +7006,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   border-right-color: #D3D3D3;
 }
 
-#lbhecawvlh .gt_col_heading {
+#chpbjdwbcb .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -7027,7 +7026,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   overflow-x: hidden;
 }
 
-#lbhecawvlh .gt_column_spanner_outer {
+#chpbjdwbcb .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -7039,15 +7038,15 @@ Table&nbsp;6.13: Bayesian estimation settings.
   padding-right: 4px;
 }
 
-#lbhecawvlh .gt_column_spanner_outer:first-child {
+#chpbjdwbcb .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#lbhecawvlh .gt_column_spanner_outer:last-child {
+#chpbjdwbcb .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#lbhecawvlh .gt_column_spanner {
+#chpbjdwbcb .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -7059,11 +7058,11 @@ Table&nbsp;6.13: Bayesian estimation settings.
   width: 100%;
 }
 
-#lbhecawvlh .gt_spanner_row {
+#chpbjdwbcb .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#lbhecawvlh .gt_group_heading {
+#chpbjdwbcb .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7089,7 +7088,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   text-align: left;
 }
 
-#lbhecawvlh .gt_empty_group_heading {
+#chpbjdwbcb .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -7104,15 +7103,15 @@ Table&nbsp;6.13: Bayesian estimation settings.
   vertical-align: middle;
 }
 
-#lbhecawvlh .gt_from_md > :first-child {
+#chpbjdwbcb .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#lbhecawvlh .gt_from_md > :last-child {
+#chpbjdwbcb .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#lbhecawvlh .gt_row {
+#chpbjdwbcb .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7131,7 +7130,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   overflow-x: hidden;
 }
 
-#lbhecawvlh .gt_stub {
+#chpbjdwbcb .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -7144,7 +7143,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   padding-right: 5px;
 }
 
-#lbhecawvlh .gt_stub_row_group {
+#chpbjdwbcb .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -7158,15 +7157,15 @@ Table&nbsp;6.13: Bayesian estimation settings.
   vertical-align: top;
 }
 
-#lbhecawvlh .gt_row_group_first td {
+#chpbjdwbcb .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#lbhecawvlh .gt_row_group_first th {
+#chpbjdwbcb .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#lbhecawvlh .gt_summary_row {
+#chpbjdwbcb .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -7176,16 +7175,16 @@ Table&nbsp;6.13: Bayesian estimation settings.
   padding-right: 5px;
 }
 
-#lbhecawvlh .gt_first_summary_row {
+#chpbjdwbcb .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#lbhecawvlh .gt_first_summary_row.thick {
+#chpbjdwbcb .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#lbhecawvlh .gt_last_summary_row {
+#chpbjdwbcb .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7195,7 +7194,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   border-bottom-color: #D3D3D3;
 }
 
-#lbhecawvlh .gt_grand_summary_row {
+#chpbjdwbcb .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -7205,7 +7204,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   padding-right: 5px;
 }
 
-#lbhecawvlh .gt_first_grand_summary_row {
+#chpbjdwbcb .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7215,7 +7214,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   border-top-color: #D3D3D3;
 }
 
-#lbhecawvlh .gt_last_grand_summary_row_top {
+#chpbjdwbcb .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7225,11 +7224,11 @@ Table&nbsp;6.13: Bayesian estimation settings.
   border-bottom-color: #D3D3D3;
 }
 
-#lbhecawvlh .gt_striped {
+#chpbjdwbcb .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#lbhecawvlh .gt_table_body {
+#chpbjdwbcb .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -7238,7 +7237,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   border-bottom-color: #D3D3D3;
 }
 
-#lbhecawvlh .gt_footnotes {
+#chpbjdwbcb .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -7252,7 +7251,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   border-right-color: #D3D3D3;
 }
 
-#lbhecawvlh .gt_footnote {
+#chpbjdwbcb .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -7261,7 +7260,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   padding-right: 5px;
 }
 
-#lbhecawvlh .gt_sourcenotes {
+#chpbjdwbcb .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -7275,7 +7274,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
   border-right-color: #D3D3D3;
 }
 
-#lbhecawvlh .gt_sourcenote {
+#chpbjdwbcb .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -7283,72 +7282,72 @@ Table&nbsp;6.13: Bayesian estimation settings.
   padding-right: 5px;
 }
 
-#lbhecawvlh .gt_left {
+#chpbjdwbcb .gt_left {
   text-align: left;
 }
 
-#lbhecawvlh .gt_center {
+#chpbjdwbcb .gt_center {
   text-align: center;
 }
 
-#lbhecawvlh .gt_right {
+#chpbjdwbcb .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#lbhecawvlh .gt_font_normal {
+#chpbjdwbcb .gt_font_normal {
   font-weight: normal;
 }
 
-#lbhecawvlh .gt_font_bold {
+#chpbjdwbcb .gt_font_bold {
   font-weight: bold;
 }
 
-#lbhecawvlh .gt_font_italic {
+#chpbjdwbcb .gt_font_italic {
   font-style: italic;
 }
 
-#lbhecawvlh .gt_super {
+#chpbjdwbcb .gt_super {
   font-size: 65%;
 }
 
-#lbhecawvlh .gt_footnote_marks {
+#chpbjdwbcb .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#lbhecawvlh .gt_asterisk {
+#chpbjdwbcb .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#lbhecawvlh .gt_indent_1 {
+#chpbjdwbcb .gt_indent_1 {
   text-indent: 5px;
 }
 
-#lbhecawvlh .gt_indent_2 {
+#chpbjdwbcb .gt_indent_2 {
   text-indent: 10px;
 }
 
-#lbhecawvlh .gt_indent_3 {
+#chpbjdwbcb .gt_indent_3 {
   text-indent: 15px;
 }
 
-#lbhecawvlh .gt_indent_4 {
+#chpbjdwbcb .gt_indent_4 {
   text-indent: 20px;
 }
 
-#lbhecawvlh .gt_indent_5 {
+#chpbjdwbcb .gt_indent_5 {
   text-indent: 25px;
 }
 
-#lbhecawvlh .katex-display {
+#chpbjdwbcb .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#lbhecawvlh div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#chpbjdwbcb div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -7463,85 +7462,15 @@ Table&nbsp;6.13: Bayesian estimation settings.
 </div>
 </div>
 </section><section id="variational-inference" class="level3"><h3 class="anchored" data-anchor-id="variational-inference">Variational inference</h3>
-<p>Variational inference fits an approximate posterior of each subject’s random effects jointly with the population parameters, by maximizing a lower bound on the likelihood (the ELBO). <code><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit()</a></code>’s <code>method</code> argument does not accept it:</p>
+<p>Variational inference fits an approximate posterior of each subject’s random effects jointly with the population parameters, by maximizing a lower bound on the likelihood (the ELBO). <code><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit()</a></code>’s <code>method</code> argument accepts it. The base model’s <code>[fit_options]</code> sets <code>method = focei</code>, so ferx warns that the argument overrides it:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html">try</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">base</span><span class="op">$</span><span class="va">model</span>, <span class="va">base</span><span class="op">$</span><span class="va">data</span>, method <span class="op">=</span> <span class="st">"vi"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fit_vi_arg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">base</span><span class="op">$</span><span class="va">model</span>, <span class="va">base</span><span class="op">$</span><span class="va">data</span>, method <span class="op">=</span> <span class="st">"vi"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: Model file [fit_options] sets `method = focei` but ferx_fit() argument</span></span>
 <span><span class="co">#&gt; overrides it with `vi`. The call-time value will be used.</span></span>
-<span><span class="co">#&gt; ============================================================</span></span>
-<span><span class="co">#&gt;  NONLINEAR MIXED EFFECTS MODEL ESTIMATION</span></span>
-<span><span class="co">#&gt; ============================================================</span></span>
-<span><span class="co">#&gt;  Model: two_cpt_oral_base        Dataset: two_cpt_oral_cov</span></span>
-<span><span class="co">#&gt;  Method: VI | Gradient: FD | Subjects: 30 | Obs: 300</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  STATUS: CONVERGED   7250 iterations   19.6s</span></span>
-<span><span class="co">#&gt;  OFV: NaN    AIC: n/a    BIC: n/a</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; VARIATIONAL INFERENCE</span></span>
-<span><span class="co">#&gt; ------------------------------------------------------------</span></span>
-<span><span class="co">#&gt;  -2*ELBO: -1178.6551  (a bound, not an OFV; data term -954.8811, KL term 365.5536)</span></span>
-<span><span class="co">#&gt;  Converged: YES    Iterations: 7250    Family: full_rank    MC samples: 32    KL: analytic</span></span>
-<span><span class="co">#&gt;  ELBO tightness ratio: 0.95</span></span>
-<span><span class="co">#&gt;  EBEs, sdtab ETAs and shrinkage are the VI posterior means, not modes.</span></span>
-<span><span class="co">#&gt;  OFV is NaN because VI estimates a bound (-2*ELBO) rather than an</span></span>
-<span><span class="co">#&gt;  objective value, so the fit has no OFV, AIC or BIC. For a comparable</span></span>
-<span><span class="co">#&gt;  OFV, set vi_final_ofv = "laplace", or chain method = c("vi", "laplace")</span></span>
-<span><span class="co">#&gt;  with agq_eval_only = TRUE.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; MODEL STRUCTURE (auto-derived)</span></span>
-<span><span class="co">#&gt; ------------------------------------------------------------</span></span>
-<span><span class="co">#&gt;   Structural:  2-cpt oral  (TVCL, TVV1, TVQ, TVV2, TVKA)</span></span>
-<span><span class="co">#&gt;   IIV:         ETA_CL, ETA_V1, ETA_Q, ETA_V2, ETA_KA</span></span>
-<span><span class="co">#&gt;   IOV:         none</span></span>
-<span><span class="co">#&gt;   Residual:    proportional</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; THETA</span></span>
-<span><span class="co">#&gt; ------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; Parameter            Estimate           SE       %RSE</span></span>
-<span><span class="co">#&gt; ----------------------------------------------------</span></span>
-<span><span class="co">#&gt; TVCL                 4.415773     0.319978        7.2</span></span>
-<span><span class="co">#&gt; TVV1                48.316831     3.056096        6.3</span></span>
-<span><span class="co">#&gt; TVQ                  9.555969     0.410550        4.3</span></span>
-<span><span class="co">#&gt; TVV2                94.292579     3.435420        3.6</span></span>
-<span><span class="co">#&gt; TVKA                 1.259738     0.096844        7.7</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; OMEGA  (between-subject variability)</span></span>
-<span><span class="co">#&gt; ------------------------------------------------------------</span></span>
-<span><span class="co">#&gt;   ETA_CL               [log-normal] = 0.156940  (CV% = 41.2)  SE = 0.040919</span></span>
-<span><span class="co">#&gt;   ETA_V1               [log-normal] = 0.115303  (CV% = 35.0)  SE = 0.031057</span></span>
-<span><span class="co">#&gt;   ETA_Q                [log-normal] = 0.051665  (CV% = 23.0)  SE = 0.014252</span></span>
-<span><span class="co">#&gt;   ETA_V2               [log-normal] = 0.037733  (CV% = 19.6)  SE = 0.010368</span></span>
-<span><span class="co">#&gt;   ETA_KA               [log-normal] = 0.168987  (CV% = 42.9)  SE = 0.046492</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; SIGMA  (residual error)</span></span>
-<span><span class="co">#&gt; ------------------------------------------------------------</span></span>
-<span><span class="co">#&gt;   PROP_ERR         [proportional] = 0.021700  (var = 0.000471, CV% = 2.2)  SE = 0.001372  [initial specified as SD]</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; SHRINKAGE</span></span>
-<span><span class="co">#&gt; ------------------------------------------------------------</span></span>
-<span><span class="co">#&gt;  ETA_CL: 0.5%   ETA_V1: 2.5%   ETA_Q: 2.6%   ETA_V2: 2.3%   ETA_KA: 3.1%   EPS: 34.4% [!]</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; DIAGNOSTICS</span></span>
-<span><span class="co">#&gt; ------------------------------------------------------------</span></span>
-<span><span class="co">#&gt;  Covariance: computed   Cond: 1.2   DW: 3.04 [negative autocorrelation]   IWRES lag-1 r: -0.523</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; RUN INFO</span></span>
-<span><span class="co">#&gt; ------------------------------------------------------------</span></span>
-<span><span class="co">#&gt;  Gradient (requested): fd   (used: fd)</span></span>
-<span><span class="co">#&gt;  ferx v0.4.0.9000 (core v0.5.0)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; SETTINGS  (model file / call-time override)</span></span>
-<span><span class="co">#&gt; ------------------------------------------------------------</span></span>
-<span><span class="co">#&gt;   method                       focei  [model only]</span></span>
-<span><span class="co">#&gt;   maxiter                      500  [model only]</span></span>
-<span><span class="co">#&gt;   covariance                   true  [model only]</span></span>
-<span><span class="co">#&gt;   gradient                     fd  [model only]</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ------------------------------------------------------------</span></span>
-<span><span class="co">#&gt;  4 warning  --  call ferx_get_warnings(fit) for details</span></span>
-<span><span class="co">#&gt; ============================================================</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="va">fit_vi_arg</span><span class="op">$</span><span class="va">method</span></span>
+<span><span class="co">#&gt; [1] "VI"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>It runs when the model file sets it. A copy of the base model with <code>method = vi</code> in <code>[fit_options]</code>:</p>
+<p>The model file can set it instead, which needs no override. A copy of the base model with <code>method = vi</code> in <code>[fit_options]</code>:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">vi_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">estimation_dir</span>, <span class="st">"two_cpt_oral_base_vi.ferx"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html">sub</a></span><span class="op">(</span><span class="st">"^  method     = focei"</span>, <span class="st">"  method     = vi"</span>, <span class="fu"><a href="https://rdrr.io/r/base/readLines.html">readLines</a></span><span class="op">(</span><span class="va">base</span><span class="op">$</span><span class="va">model</span><span class="op">)</span><span class="op">)</span>, <span class="va">vi_model</span><span class="op">)</span></span>
@@ -7601,6 +7530,19 @@ Table&nbsp;6.13: Bayesian estimation settings.
 <span><span class="co">#&gt; aic bic </span></span>
 <span><span class="co">#&gt;  NA  NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Needs ferx-r newer than 0.4.0
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>fit$vi</code> is not in ferx-r 0.4.0: a VI fit there returns no <code>vi</code> element.</p>
+</div>
+</div>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -7611,7 +7553,7 @@ Table&nbsp;6.13: Bayesian estimation settings.
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>ferx-r 0.4.0 has no <code>fit$vi</code>, prints no VI block, and reports <code>NaN</code> rather than <code>NA</code> for a VI fit’s <code>aic</code> and <code>bic</code>.</p>
+<p>In ferx-r 0.4.0, the <code>method</code> argument rejects <code>"vi"</code>; set <code>method = vi</code> in the model’s <code>[fit_options]</code> there. A VI fit prints no VI block, and its <code>aic</code> and <code>bic</code> are <code>NaN</code> rather than <code>NA</code>.</p>
 </div>
 </div>
 <div class="cell" data-layout-align="center">
@@ -7620,23 +7562,23 @@ Table&nbsp;6.13: Bayesian estimation settings.
 Table&nbsp;6.14: Variational inference settings.
 </figcaption><div aria-describedby="tbl-settings-vi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="dmhposgwqu" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#dmhposgwqu table {
+<div id="hvdkbyufxz" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#hvdkbyufxz table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#dmhposgwqu thead, #dmhposgwqu tbody, #dmhposgwqu tfoot, #dmhposgwqu tr, #dmhposgwqu td, #dmhposgwqu th {
+#hvdkbyufxz thead, #hvdkbyufxz tbody, #hvdkbyufxz tfoot, #hvdkbyufxz tr, #hvdkbyufxz td, #hvdkbyufxz th {
   border-style: none;
 }
 
-#dmhposgwqu p {
+#hvdkbyufxz p {
   margin: 0;
   padding: 0;
 }
 
-#dmhposgwqu .gt_table {
+#hvdkbyufxz .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -7662,12 +7604,12 @@ Table&nbsp;6.14: Variational inference settings.
   border-left-color: #D3D3D3;
 }
 
-#dmhposgwqu .gt_caption {
+#hvdkbyufxz .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#dmhposgwqu .gt_title {
+#hvdkbyufxz .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -7679,7 +7621,7 @@ Table&nbsp;6.14: Variational inference settings.
   border-bottom-width: 0;
 }
 
-#dmhposgwqu .gt_subtitle {
+#hvdkbyufxz .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -7691,7 +7633,7 @@ Table&nbsp;6.14: Variational inference settings.
   border-top-width: 0;
 }
 
-#dmhposgwqu .gt_heading {
+#hvdkbyufxz .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -7703,13 +7645,13 @@ Table&nbsp;6.14: Variational inference settings.
   border-right-color: #D3D3D3;
 }
 
-#dmhposgwqu .gt_bottom_border {
+#hvdkbyufxz .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#dmhposgwqu .gt_col_headings {
+#hvdkbyufxz .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -7724,7 +7666,7 @@ Table&nbsp;6.14: Variational inference settings.
   border-right-color: #D3D3D3;
 }
 
-#dmhposgwqu .gt_col_heading {
+#hvdkbyufxz .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -7744,7 +7686,7 @@ Table&nbsp;6.14: Variational inference settings.
   overflow-x: hidden;
 }
 
-#dmhposgwqu .gt_column_spanner_outer {
+#hvdkbyufxz .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -7756,15 +7698,15 @@ Table&nbsp;6.14: Variational inference settings.
   padding-right: 4px;
 }
 
-#dmhposgwqu .gt_column_spanner_outer:first-child {
+#hvdkbyufxz .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#dmhposgwqu .gt_column_spanner_outer:last-child {
+#hvdkbyufxz .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#dmhposgwqu .gt_column_spanner {
+#hvdkbyufxz .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -7776,11 +7718,11 @@ Table&nbsp;6.14: Variational inference settings.
   width: 100%;
 }
 
-#dmhposgwqu .gt_spanner_row {
+#hvdkbyufxz .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#dmhposgwqu .gt_group_heading {
+#hvdkbyufxz .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7806,7 +7748,7 @@ Table&nbsp;6.14: Variational inference settings.
   text-align: left;
 }
 
-#dmhposgwqu .gt_empty_group_heading {
+#hvdkbyufxz .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -7821,15 +7763,15 @@ Table&nbsp;6.14: Variational inference settings.
   vertical-align: middle;
 }
 
-#dmhposgwqu .gt_from_md > :first-child {
+#hvdkbyufxz .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#dmhposgwqu .gt_from_md > :last-child {
+#hvdkbyufxz .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#dmhposgwqu .gt_row {
+#hvdkbyufxz .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7848,7 +7790,7 @@ Table&nbsp;6.14: Variational inference settings.
   overflow-x: hidden;
 }
 
-#dmhposgwqu .gt_stub {
+#hvdkbyufxz .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -7861,7 +7803,7 @@ Table&nbsp;6.14: Variational inference settings.
   padding-right: 5px;
 }
 
-#dmhposgwqu .gt_stub_row_group {
+#hvdkbyufxz .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -7875,15 +7817,15 @@ Table&nbsp;6.14: Variational inference settings.
   vertical-align: top;
 }
 
-#dmhposgwqu .gt_row_group_first td {
+#hvdkbyufxz .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#dmhposgwqu .gt_row_group_first th {
+#hvdkbyufxz .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#dmhposgwqu .gt_summary_row {
+#hvdkbyufxz .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -7893,16 +7835,16 @@ Table&nbsp;6.14: Variational inference settings.
   padding-right: 5px;
 }
 
-#dmhposgwqu .gt_first_summary_row {
+#hvdkbyufxz .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#dmhposgwqu .gt_first_summary_row.thick {
+#hvdkbyufxz .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#dmhposgwqu .gt_last_summary_row {
+#hvdkbyufxz .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7912,7 +7854,7 @@ Table&nbsp;6.14: Variational inference settings.
   border-bottom-color: #D3D3D3;
 }
 
-#dmhposgwqu .gt_grand_summary_row {
+#hvdkbyufxz .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -7922,7 +7864,7 @@ Table&nbsp;6.14: Variational inference settings.
   padding-right: 5px;
 }
 
-#dmhposgwqu .gt_first_grand_summary_row {
+#hvdkbyufxz .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7932,7 +7874,7 @@ Table&nbsp;6.14: Variational inference settings.
   border-top-color: #D3D3D3;
 }
 
-#dmhposgwqu .gt_last_grand_summary_row_top {
+#hvdkbyufxz .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7942,11 +7884,11 @@ Table&nbsp;6.14: Variational inference settings.
   border-bottom-color: #D3D3D3;
 }
 
-#dmhposgwqu .gt_striped {
+#hvdkbyufxz .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#dmhposgwqu .gt_table_body {
+#hvdkbyufxz .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -7955,7 +7897,7 @@ Table&nbsp;6.14: Variational inference settings.
   border-bottom-color: #D3D3D3;
 }
 
-#dmhposgwqu .gt_footnotes {
+#hvdkbyufxz .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -7969,7 +7911,7 @@ Table&nbsp;6.14: Variational inference settings.
   border-right-color: #D3D3D3;
 }
 
-#dmhposgwqu .gt_footnote {
+#hvdkbyufxz .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -7978,7 +7920,7 @@ Table&nbsp;6.14: Variational inference settings.
   padding-right: 5px;
 }
 
-#dmhposgwqu .gt_sourcenotes {
+#hvdkbyufxz .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -7992,7 +7934,7 @@ Table&nbsp;6.14: Variational inference settings.
   border-right-color: #D3D3D3;
 }
 
-#dmhposgwqu .gt_sourcenote {
+#hvdkbyufxz .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -8000,72 +7942,72 @@ Table&nbsp;6.14: Variational inference settings.
   padding-right: 5px;
 }
 
-#dmhposgwqu .gt_left {
+#hvdkbyufxz .gt_left {
   text-align: left;
 }
 
-#dmhposgwqu .gt_center {
+#hvdkbyufxz .gt_center {
   text-align: center;
 }
 
-#dmhposgwqu .gt_right {
+#hvdkbyufxz .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#dmhposgwqu .gt_font_normal {
+#hvdkbyufxz .gt_font_normal {
   font-weight: normal;
 }
 
-#dmhposgwqu .gt_font_bold {
+#hvdkbyufxz .gt_font_bold {
   font-weight: bold;
 }
 
-#dmhposgwqu .gt_font_italic {
+#hvdkbyufxz .gt_font_italic {
   font-style: italic;
 }
 
-#dmhposgwqu .gt_super {
+#hvdkbyufxz .gt_super {
   font-size: 65%;
 }
 
-#dmhposgwqu .gt_footnote_marks {
+#hvdkbyufxz .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#dmhposgwqu .gt_asterisk {
+#hvdkbyufxz .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#dmhposgwqu .gt_indent_1 {
+#hvdkbyufxz .gt_indent_1 {
   text-indent: 5px;
 }
 
-#dmhposgwqu .gt_indent_2 {
+#hvdkbyufxz .gt_indent_2 {
   text-indent: 10px;
 }
 
-#dmhposgwqu .gt_indent_3 {
+#hvdkbyufxz .gt_indent_3 {
   text-indent: 15px;
 }
 
-#dmhposgwqu .gt_indent_4 {
+#hvdkbyufxz .gt_indent_4 {
   text-indent: 20px;
 }
 
-#dmhposgwqu .gt_indent_5 {
+#hvdkbyufxz .gt_indent_5 {
   text-indent: 25px;
 }
 
-#dmhposgwqu .katex-display {
+#hvdkbyufxz .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#dmhposgwqu div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#hvdkbyufxz div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
