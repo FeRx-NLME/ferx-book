@@ -99,13 +99,21 @@ ferx_vpc(fit_bloq, n_sim = 500, seed = 1)
 #| label: check-vpc-bloq
 #| include: false
 bloq_rows <- read.csv(bloq$data, na.strings = ".")
-# The prose: a censored observation goes to vpc as a value below the limit (ferx's own coding,
-# read from its helper since vpc 1.2.4 then blanks those rows in vpcdb), vpc counts them as
-# censored, and a pcVPC with a limit is refused with vpc older than 1.2.9.
-coded <- ferx:::.ferx_vpc_censor(data.frame(DV = c(3, 0.5), CENS = c(0, 1)), NULL, NULL)
+# The prose: a censored observation goes to vpc as a value below the limit (read from the obs
+# argument vpc::vpc() receives, since vpc 1.2.4 then blanks those rows in vpcdb), vpc counts them
+# as censored, and a pcVPC with a limit is refused with vpc older than 1.2.9.
+vpc_obs <- new.env()
+trace("vpc", tracer = bquote(assign("obs", list(...)$obs, envir = .(vpc_obs))),
+      where = asNamespace("vpc"), print = FALSE)
+invisible(ferx_vpc(fit_bloq, n_sim = 5, seed = 1, vpcdb = TRUE))
+untrace("vpc", where = asNamespace("vpc"))
+cens_keys <- with(bloq_rows[bloq_rows$CENS == 1 & bloq_rows$EVID == 0, ], paste(ID, TIME))
+handed <- vpc_obs$obs
+handed_cens <- handed$DV[paste(handed$ID, handed$TIME) %in% cens_keys]
 bloq_pc <- tryCatch(ferx_vpc(fit_bloq, n_sim = 5, seed = 1, pred_corr = TRUE), error = function(e) e)
 stopifnot(any(bloq_rows$CENS == 1), bloq_data$lloq == unique(bloq_rows$DV[bloq_rows$CENS == 1]),
-          coded$lloq == 0.5, coded$obs$DV[1] == 3, coded$obs$DV[2] < 0.5,
+          length(handed_cens) == length(cens_keys), all(handed_cens < bloq_data$lloq),
+          all(handed$DV[!paste(handed$ID, handed$TIME) %in% cens_keys] >= bloq_data$lloq),
           sum(is.na(bloq_data$obs$dv) | bloq_data$obs$dv < bloq_data$lloq) ==
             sum(bloq_rows$CENS == 1 & bloq_rows$EVID == 0),
           inherits(bloq_pc, "ferx_vpc_error") == (packageVersion("vpc") < "1.2.9"))
