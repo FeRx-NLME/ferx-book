@@ -117,7 +117,7 @@ stopifnot(any(bloq_rows$CENS == 1), bloq_data$lloq == unique(bloq_rows$DV[bloq_r
           all(handed$DV[!paste(handed$ID, handed$TIME) %in% cens_keys] >= bloq_data$lloq),
           sum(is.na(bloq_data$obs$dv) | bloq_data$obs$dv < bloq_data$lloq) ==
             sum(bloq_rows$CENS == 1 & bloq_rows$EVID == 0),
-          inherits(bloq_pc, "ferx_vpc_error") == (packageVersion("vpc") < "1.2.9"))
+          if (packageVersion("vpc") < "1.2.9") inherits(bloq_pc, "ferx_vpc_error") else !inherits(bloq_pc, "error"))
 ```
 
 A pcVPC with a limit is refused with vpc older than 1.2.9, which fails on it, and drawn by later versions. This book is rendered with vpc `r packageVersion("vpc")`, where `ferx_vpc(fit_bloq, pred_corr = TRUE)` `r if (packageVersion("vpc") < "1.2.9") "stops with an error" else "draws it"`. `?ferx_vpc` also says that a fit censored on both sides is refused: vpc takes one limit.
@@ -136,7 +136,12 @@ table(TAD_zero_at_TIME = addl_sdtab$TIME[addl_sdtab$TAD == 0])
 ferx_vpc(fit_addl, n_sim = 500, seed = 1, idv = "TAD", pred_corr = TRUE, xlab = "Time after dose (h)")
 ```
 
-A trough drawn just before a dose reads `TAD` 0: `fit$sdtab` counts a dose at the observation's own time as the most recent one. The troughs before the doses at 24, 72, 120 and 144 hours therefore sit at the left edge with the first samples after a dose, and only the last one, at 168 hours, sits at 24. The bins also pool the first dose with the seventh, by which time the drug has accumulated. For doses that differ like that, `?ferx_vpc` advises `pred_corr = TRUE`, used here, or `stratify` for one panel per occasion.
+::: {.callout-warning}
+## At this build: troughs at a dose time read `TAD` 0
+A trough drawn just before a dose should read the time since the previous dose. At the pinned build `fit$sdtab` counts the dose at the observation's own time as the most recent one, so it reads `TAD` 0 ([ferx-core #3422](https://github.com/FeRx-NLME/ferx-core/issues/3422), open). The troughs before the doses at 24, 72, 120 and 144 hours therefore sit at the left edge with the first samples after a dose, and only the last one, at 168 hours, sits at 24. The fit itself is not affected.
+:::
+
+The bins also pool the first dose with the seventh, by which time the drug has accumulated. For doses that differ like that, `?ferx_vpc` advises `pred_corr = TRUE`, used here, or `stratify` for one panel per occasion.
 
 ```{r}
 #| label: check-vpc-tad
