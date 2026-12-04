@@ -446,7 +446,7 @@ With one parameter set, `summary_bands` has nothing to span: its `STATUS` is `"n
 
 ### Parameter uncertainty
 
-The runs above treat the fitted estimates as exact. `uncertainty = list(method = "asymptotic", n_draws = )`, together with `fit`, draws parameter sets from the fit's covariance matrix and simulates every patient and replicate under each (`method = "sir"` takes the fit's kept SIR samples instead). Every row is tagged with its `DRAW`, `parameters` holds each draw's values, and `summary_bands` now spans the draws:
+The runs above treat the fitted estimates as exact. `uncertainty = list(method = "asymptotic", n_draws = )`, together with `fit`, draws parameter sets from the fit's covariance matrix and simulates every patient and replicate under each (`method = "sir"` takes them from the fit's SIR instead, as shown below). Every row is tagged with its `DRAW`, `parameters` holds each draw's values, and `summary_bands` now spans the draws:
 
 ```{r}
 #| label: adaptive-uncertainty
@@ -467,6 +467,66 @@ stopifnot(nrow(ub) == 2, n_distinct(res_uncertain$metrics$DRAW) == 20, nrow(res_
 ```
 
 The band of the mean window fraction, `r sprintf("%.2f", ub$LO[ub$METRIC == "PCT_READINGS_IN_WINDOW"])` to `r sprintf("%.2f", ub$HI[ub$METRIC == "PCT_READINGS_IN_WINDOW"])`, is how far the fit to 20 patients' TDM data leaves the protocol's expected performance open, together with the Monte Carlo error of 20 runs per draw; more `n_sim` narrows that part.
+
+`method = "sir"` takes each parameter set from the fit's sampling importance resampling (SIR, @sec-uncertainty) rather than from a normal approximation. The draws come from the resampled vectors that SIR keeps on the fit, and SIR keeps them only when asked: run `ferx_sir(fit, sir_keep_samples = TRUE)` first, or fit with `sir = TRUE` and `settings = list(sir_keep_samples = TRUE)`. `tdm_fit` has run no SIR, so the call is refused:
+
+```{r}
+#| label: adaptive-uncertainty-sir-refused
+sir_refused <- tryCatch(ferx_simulate_adaptive(ex$model, ex$data, n_sim = 20, seed = 1, fit = tdm_fit,
+                                               uncertainty = list(method = "sir", n_draws = 20)),
+                        error = conditionMessage)
+cat(strwrap(sir_refused, 90), sep = "\n")
+```
+
+```{r}
+#| label: check-adaptive-uncertainty-sir-refused
+#| include: false
+# ... and SIR keeps its vectors only when asked: without sir_keep_samples the call is refused too.
+sir_unkept <- tryCatch(ferx_simulate_adaptive(ex$model, ex$data, n_sim = 2, seed = 1,
+                                              fit = ferx_sir(tdm_fit, sir_samples = 300, sir_resamples = 100),
+                                              uncertainty = list(method = "sir", n_draws = 2)),
+                       error = conditionMessage)
+stopifnot(is.null(tdm_fit$sir_settings), is.character(sir_refused),
+          grepl("sir_keep_samples = TRUE", sir_refused, fixed = TRUE),
+          is.character(sir_unkept), grepl("sir_resamples` is empty", sir_unkept, fixed = TRUE))
+```
+
+With the samples kept, the same call runs:
+
+```{r}
+#| label: adaptive-uncertainty-sir
+tdm_fit_sir <- ferx_sir(tdm_fit, sir_samples = 1000, sir_resamples = 250, sir_keep_samples = TRUE)
+tdm_fit_sir$sir_ess
+res_sir <- ferx_simulate_adaptive(ex$model, ex$data, n_sim = 20, seed = 1, fit = tdm_fit_sir,
+                                  uncertainty = list(method = "sir", n_draws = 20))
+head(res_sir$parameters, 3)
+res_sir$summary_bands |>
+  filter(METRIC %in% key_metrics, STATISTIC == "mean") |>
+  select(METRIC, STATUS, LO, MED, HI)
+```
+
+```{r}
+#| label: check-adaptive-uncertainty-sir
+#| include: false
+# The prose: every row of `parameters` is one of the vectors SIR kept. They are kept on the
+# packed scale, one row per resample: log for TVCL and TVV, the log SD for the omega and the
+# (sd) sigma; `parameters` reports TVCL, TVV, the omega as a variance and PROP as an SD.
+kept <- matrix(tdm_fit_sir$sir_resamples, nrow = tdm_fit_sir$sir_resamples_n, byrow = TRUE)
+kept <- cbind(exp(kept[, 1]), exp(kept[, 2]), exp(2 * kept[, 3]), exp(kept[, 4]))
+drawn <- as.matrix(res_sir$parameters[, c("TVCL", "TVV", "ETA_CL", "PROP")])
+from_kept <- apply(drawn, 1, function(x) any(rowSums(abs(sweep(kept, 2, x) / rep(x, each = nrow(kept)))) < 1e-8))
+n_sir_sets <- nrow(distinct(select(res_sir$parameters, -DRAW)))
+n_kept_sets <- nrow(unique(kept))
+ub_sir <- filter(res_sir$summary_bands, METRIC %in% key_metrics, STATISTIC == "mean")
+stopifnot(tdm_fit_sir$sir_resamples_n == 250, tdm_fit_sir$sir_resamples_dim == 4,
+          identical(tdm_fit_sir$theta, tdm_fit$theta), identical(tdm_fit_sir$omega, tdm_fit$omega),
+          identical(tdm_fit_sir$sigma, tdm_fit$sigma),
+          nrow(res_sir$parameters) == 20, n_distinct(res_sir$metrics$DRAW) == 20, all(from_kept),
+          n_sir_sets < 20, n_kept_sets < tdm_fit_sir$sir_resamples_n,
+          nrow(ub_sir) == 2, all(ub_sir$STATUS == "quantiles"), all(ub_sir$HI > ub_sir$LO))
+```
+
+`sir_ess` is the effective sample size of the 1000 weighted samples (@sec-uncertainty). Each of the 20 rows of `parameters` is one of the `r tdm_fit_sir$sir_resamples_n` resampled vectors SIR kept (`r n_kept_sets` distinct, since SIR's own resampling repeats some), and a set can come up more than once among the draws too: the 20 draws here hold `r n_sir_sets` distinct sets. `parameters` reports them on the model's scale (the omega as a variance, the `(sd)` sigma as a standard deviation); `fit$sir_resamples` holds them on the estimator's internal scale. `tdm_fit_sir` keeps the point estimates of `tdm_fit`. Here the band of the mean window fraction is `r sprintf("%.2f", ub_sir$LO[ub_sir$METRIC == "PCT_READINGS_IN_WINDOW"])` to `r sprintf("%.2f", ub_sir$HI[ub_sir$METRIC == "PCT_READINGS_IN_WINDOW"])`, against `r sprintf("%.2f", ub$LO[ub$METRIC == "PCT_READINGS_IN_WINDOW"])` to `r sprintf("%.2f", ub$HI[ub$METRIC == "PCT_READINGS_IN_WINDOW"])` from the asymptotic draws. With 20 draws, both bands also carry the Monte Carlo error of the draws themselves.
 
 ### Replicates and where the variability comes from
 
@@ -559,6 +619,6 @@ The `uncertainty`, `n_reps`, `decompose`, `summary_probs`, `summary_thresholds`,
 
 ::: {.callout-tip}
 ## Reference
-- R help: `?ferx_simulate_adaptive`, `?ferx_model_get_section`, `?ferx_model_set_section`
+- R help: `?ferx_simulate_adaptive`, `?ferx_sir`, `?ferx_model_get_section`, `?ferx_model_set_section`
 - ferx-core: [adaptive (feedback) dosing](https://ferx-nlme.org/ferx-core/model-file/adaptive-dosing.html): all block keys, rule actions, verification and current limits
 :::
