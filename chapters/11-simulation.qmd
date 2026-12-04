@@ -233,6 +233,27 @@ sim_sir <- ferx_simulate_with_uncertainty(cov$model, single_file, fit_sir,
 length(unique(sim_sir$DRAW))
 ```
 
+The kept draws are on the fit. `fit_sir$sir_resamples` holds `sir_resamples_n` draws of `sir_resamples_dim` values each, one draw after another in one numeric vector. The values are on the packed scale the optimizer works on, not the scale of the reported `theta`, `omega` and `sigma`: for the typical values, which are positive, a draw holds `log(theta)`. One row per draw, and the typical-value columns averaged over the draws next to `log(theta)`:
+
+```{r}
+#| label: sir-resamples
+c(n = fit_sir$sir_resamples_n, dim = fit_sir$sir_resamples_dim, length = length(fit_sir$sir_resamples))
+draws <- matrix(fit_sir$sir_resamples, ncol = fit_sir$sir_resamples_dim, byrow = TRUE)
+dim(draws)
+tv <- grep("^TV", names(fit_sir$theta))
+rbind(draw_mean = colMeans(draws)[tv], log_theta = log(fit_sir$theta[tv]))
+```
+
+```{r}
+#| label: check-sir-resamples
+#| include: false
+# The prose: n draws of dim values in one numeric vector (and the fit kept some).
+stopifnot(is.numeric(fit_sir$sir_resamples), is.null(dim(fit_sir$sir_resamples)), fit_sir$sir_resamples_n > 0,
+          length(fit_sir$sir_resamples) == fit_sir$sir_resamples_n * fit_sir$sir_resamples_dim,
+          length(tv) == 5, max(abs(colMeans(draws)[tv] - log(fit_sir$theta[tv]))) < 0.1,
+          max(abs(colMeans(draws)[tv] - fit_sir$theta[tv])) > 1)
+```
+
 ### Matched simulation of observed data
 
 In real-world data, dosing often depends on the patient: higher clearance, more frequent dosing. A plain simulation assigns random effects to subjects at random, which breaks that link. It can then make a VPC look wrong even when the model is right. `match` reassigns each replicate's simulated random effects to the observed subjects by propensity-score matching against their estimated random effects. The options are `TRUE` or `"optimal"` (recommended), `"nearest"` and `"rank"`. Simulating the observed dataset with and without matching, and comparing each subject's typical simulated concentration with its observed one, shows what changes:

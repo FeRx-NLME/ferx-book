@@ -11,7 +11,7 @@ This chapter lists every ferx-r function, setting, model file block, data column
 
 ## Newer than ferx-r 0.4.0 {#sec-reference-newer}
 
-ferx-r 0.4.0 is the last release. The pinned build is newer, and these 209 entries are not in 0.4.0 (for a fit slot: not on the result of 0.4.0's `ferx_fit()`). Each chapter that uses one says so in a callout. Behaviour that changed after 0.4.0 without a new name is marked where the book relies on it.
+ferx-r 0.4.0 is the last release. The pinned build is newer, and these 211 entries are not in 0.4.0 (for a fit slot: not on 0.4.0's result for the fits listed under *Fit object slots*). Each chapter that uses one says so in a callout. Behaviour that changed after 0.4.0 without a new name is marked where the book relies on it.
 
 | Kind | Name | Chapter |
 |---|---|---|
@@ -156,6 +156,7 @@ ferx-r 0.4.0 is the last release. The pinned build is newer, and these 209 entri
 | fit slot | `fit$interaction` | @sec-reference |
 | fit slot | `fit$iov_occasion` | @sec-reference |
 | fit slot | `fit$kappa_fixed` | @sec-reference |
+| fit slot | `fit$kappa_param_types` | @sec-reference |
 | fit slot | `fit$mixture_override_params` | @sec-reference |
 | fit slot | `fit$mixture_overrides` | @sec-reference |
 | fit slot | `fit$mstep_optimizer_used` | @sec-estimation-methods |
@@ -171,6 +172,7 @@ ferx-r 0.4.0 is the last release. The pinned build is newer, and these 209 entri
 | fit slot | `fit$se_mixture_overrides` | @sec-reference |
 | fit slot | `fit$sigma_fixed` | @sec-reference |
 | fit slot | `fit$sigma_log_scale` | @sec-reference |
+| fit slot | `fit$sir_ci_kappa` | @sec-mbma |
 | fit slot | `fit$sir_settings` | @sec-reference |
 | fit slot | `fit$starts` | @sec-estimation-methods |
 | fit slot | `fit$stationary_start` | @sec-reference |
@@ -945,7 +947,7 @@ Stable identifiers from the model file parser and the pre-fit checks: `E_*` stop
 
 ## Fit object slots
 
-Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin example and a variational-inference fit of the `two_cpt_oral_base` example. Some slots are `NULL` unless the corresponding step or model feature is used. Descriptions are the first sentence of the entry in `?ferx_fit`, where it has one.
+Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin example, a variational-inference fit of the `two_cpt_oral_base` example, and `ferx_sir()` with kept resamples on a fit of the `warfarin_iov` example. Some slots are `NULL` unless the corresponding step or model feature is used. Descriptions are the first sentence of the entry in `?ferx_fit`, where it has one.
 
 | Slot | Description |
 |---|---|
@@ -976,6 +978,7 @@ Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin exam
 | `dw_statistic` | Pooled Durbin-Watson statistic for IWRES over pairs of consecutive rows of one subject, taken within each series: a subject's rows are split at parallel occasions (study arms, level cells) and, under a correlation ... by line, at each residual block, but not at occasions that follow one another in time. |
 | `ebe_convergence_warnings` | Number of outer iterations in which too many EBEs were unconverged (step was rejected by the guard). |
 | `ebe_etas` | Data frame with one row per subject containing the BSV empirical Bayes estimates: ID plus one column per eta named after the model's eta declarations (e.g. ETA_CL, ETA_V). |
+| `ebe_kappas` | Data frame with columns ID, OCC, and one column per kappa parameter containing per-subject per-occasion kappa EBEs. |
 | `eigenvalues` | Numeric vector of eigenvalues of the correlation matrix of estimated (non-fixed) parameters, sorted descending. |
 | `estimate_near_boundary` | TRUE when a theta is pinned to a declared bound - the predicate ferx_bootstrap applies as skip_estimate_near_boundary. |
 | `estimates` | Tidy data frame of all estimated parameters (theta, omega diagonal, sigma, - for IOV models - kappa diagonal, and - for a [mixture] model with omega(k) / sigma(k) overrides - one row per override), with columns param, transform, estimate, fixed, se, rse_pct, lower_95, upper_95, estimate_natural, lower_95_natural, upper_95_natural, init_as_sd, weight, scale, level, class. |
@@ -1008,6 +1011,10 @@ Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin exam
 | `kappa_fixed` | Logical FIX flag per kappa, parallel to kappa_names; empty when the model has no IOV. |
 | `kappa_init_as_sd` | Logical vector, one entry per IOV kappa parameter. Same semantics as omega_init_as_sd for inter-occasion variability. |
 | `kappa_is_diagonal` | The same flag for the IOV (KAPPA) block; NA when the model declares no IOV. |
+| `kappa_names` | Names of kappa (IOV) parameters (NULL if no IOV). |
+| `kappa_param_types` | Named character vector parallel to kappa_names: the scale each IOV kappa enters its parameter on, with the values of eta_param_types except "logit_probability". print() shows a CV% for a log-normal kappa, an SD for an additive or logit one (at weight 1 for a kappa listed in kappa_weights), and neither for a custom one. |
+| `kappa_weight_typical` | Named numeric vector parallel to kappa_weights: the median weight over this dataset's subject-occasions, i.e. the arm size the reported effective SD refers to. |
+| `kappa_weights` | Named character vector, one entry per IOV kappa, holding the sample-size weight expression written as kappa K ~ \<var\> weight = \<expr\> - the between-treatment-arm variability (BTAV) form of every longitudinal MBMA, in which kappa_ik ~ N(0, Omega_IOV / W_ik). |
 | `left_init` | The outer optimizer's own verdict on whether it left the initial estimates: TRUE, FALSE, or NA when the method recorded none. |
 | `max_abs_correlation` | Largest absolute off-diagonal of the covariance matrix in correlation form, on the natural theta / OMEGA / SIGMA scale. |
 | `max_unconverged_subjects` | Worst-case number of unconverged subjects in a single outer iteration. |
@@ -1042,6 +1049,7 @@ Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin exam
 | `omega_init` | Initial omega variance matrix, same layout as omega. A zero matrix for in-memory fits and older bundles. |
 | `omega_init_as_sd` | Logical vector, one entry per BSV eta. TRUE when the corresponding omega line in the model file was annotated with (sd), meaning the initial value was specified as a standard deviation rather than a variance. print.ferx_fit() appends [initial specified as SD] to those rows. |
 | `omega_init_dim` | Number of rows/columns of omega_init. |
+| `omega_iov` | IOV variance matrix for kappa parameters (NULL if no IOV). |
 | `omega_is_diagonal` | TRUE when the OMEGA block the fit was estimated under is diagonal, FALSE for a block_omega model, NA when the engine recorded no layout. |
 | `optimizer_label` | Human-readable label for the outer optimizer used (e.g. "LBFGS", "BOBYQA"). Mirrors the optimizer enum value from ferx-core. |
 | `outer_gtol` | Numeric. Gradient tolerance passed to the outer optimizer. |
@@ -1058,12 +1066,15 @@ Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin exam
 | `saem_seed` | Numeric scalar (or NULL) giving the SAEM stochastic seed. NULL for non-SAEM methods. |
 | `scoring_settings` | Named list of the inner-loop and ODE settings the stage that produced the estimates scored the objective under: inner_maxiter, inner_tol (as the stage ran it, after the tightening ferx applies for LTBS and quadrature), inner_restarts, inner_screen, inner_twin_seed, inner_kick, mu_referencing, n_agq, inner_optimizer, ebe_warm_start, ode_reltol, ode_abstol, ode_max_steps, ode_method, ode_stiff_abort_after (NA when off), ode_auto_switch, gradient_method (the gradient route the fit took, "auto" or "fd"), and nn_l2_lambda / nn_smooth_lambda (the [covariate_nn] penalty strengths the objective carried, ferx-core#1352; a recorded one is kept by ferx_covariance() whatever its arguments, NA when unrecorded), with the values [fit_options] spells. ferx_covariance scores under them, and ferx_save_fit keeps them. |
 | `sdtab` | Data frame with ID (character: the subject's ID text verbatim, as in the data and subject_ids; every ID column ferx returns is), TIME, DV, PRED, IPRED, CWRES, IWRES, EBE_OFV, N_OBS; OCC if any subject carries an occasion column; CENS if any rows are LOQ-censored; CMT if the dataset has more than one endpoint (any observation with CMT != 1). |
+| `se_kappa` | Standard errors of the kappa variances, one per kappa named by kappa_names - the diagonal only, for a block_kappa too (off-diagonal kappa SEs are not reported). |
 | `se_mixture_overrides` | Numeric vector: the standard errors of mixture_overrides, parallel to it, named like it and on its scales (a class variance, a class sigma; ferx-core #2833). |
 | `se_omega` | Standard errors for omega elements. For diagonal omega, a vector of length n_eta (one per variance). |
 | `se_sigma` | Standard errors for sigma (on the SD scale, like sigma itself). Named like sigma. |
 | `se_theta` | Standard errors for theta (NULL if covariance step failed) |
 | `shrinkage_eps` | EPS shrinkage: 1 - SD(IWRES). NA when fewer than 2 valid residuals. |
 | `shrinkage_eta` | Numeric vector of ETA shrinkage per random effect (1 - SD(eta_hat_k) / sqrt(omega_kk)). |
+| `shrinkage_kappa` | Named numeric vector of pooled shrinkage values for kappa EBEs (one entry per kappa parameter), over the occasions an observation informs. |
+| `shrinkage_kappa_by_occ` | Data frame with column occ (1-based occasion index) and one numeric column per kappa parameter giving the shrinkage at each occasion. |
 | `sigma` | Residual error parameter estimates on the standard-deviation scale. For a proportional component CV% = sigma * 100; for an additive component the value is in observation units. |
 | `sigma_fixed` | Logical FIX flags, one per theta, per eta (the omega diagonal; every eta of a fixed block is TRUE) and per sigma. |
 | `sigma_init` | Numeric vector of initial sigma values, parallel to sigma and sigma_names. |
@@ -1071,6 +1082,14 @@ Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin exam
 | `sigma_log_scale` | Logical, parallel to sigma: TRUE for an SD on the log scale under log-transform-both-sides (an additive sigma, or the proportional sigma of log_combined), whose CV% is sqrt(exp(sigma^2) - 1) * 100. |
 | `sigma_names` | Names of the sigma parameters as declared in the [parameters] block of the .ferx file. |
 | `sigma_types` | Per-component error type label, parallel to sigma: "proportional" or "additive". |
+| `sir_ci_kappa` | SIR 95% CI matrix for the IOV kappa variances, one row per kappa named by kappa_names, columns lower and upper (NULL if SIR not run or the model has no IOV) |
+| `sir_ci_omega` | SIR 95% CI matrices with columns lower and upper (NULL if SIR not run) |
+| `sir_ci_sigma` | SIR 95% CI matrices with columns lower and upper (NULL if SIR not run) |
+| `sir_ci_theta` | SIR 95% CI matrices with columns lower and upper (NULL if SIR not run) |
+| `sir_ess` | SIR effective sample size (NULL if SIR not run) |
+| `sir_resamples` |  |
+| `sir_resamples_dim` |  |
+| `sir_resamples_n` |  |
 | `sir_seed_used` | Numeric scalar giving the seed SIR resampled with: sir_seed, or the built-in default 12345 when sir_seed was unset. |
 | `sir_settings` | Named list of the settings the fit's SIR ran under: samples, resamples, seed (resolved: 12345 when sir_seed was unset), df, scale, keep_samples, and scoring, the inner-loop and ODE settings each draw was scored with, shaped as scoring_settings. ferx_sir repeats this SIR by default and records its own run here; ferx_save_fit keeps it. |
 | `stalled_at_init` | TRUE when no free parameter moved more than 1\% of its initial value, \code{NA} when the fit carries nothing to judge by. |

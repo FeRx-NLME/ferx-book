@@ -223,7 +223,7 @@ if (nrow(newer)) {
                   data_column = "data column", warning_code = "warning category", searchfile = "search file")
   out <- c(out, sprintf("## Newer than ferx-r %s {#sec-reference-newer}", release), "",
     sprintf(paste("ferx-r %s is the last release. The pinned build is newer, and these %d entries are not in %s",
-                  "(for a fit slot: not on the result of %s's `ferx_fit()`). Each chapter that uses one says so in a",
+                  "(for a fit slot: not on %s's result for the fits listed under *Fit object slots*). Each chapter that uses one says so in a",
                   "callout. Behaviour that changed after %s without a new name is marked where the book relies on it."),
             release, nrow(newer), release, release, release), "",
     md_table(data.frame(Kind = unname(kind_label[newer$kind]), Name = label,
@@ -391,7 +391,7 @@ out <- c(out, "## Check report codes", "",
 fs <- inv[inv$kind == "fit_slot", ]
 fs <- fs[order(tolower(fs$name)), ]
 out <- c(out, "## Fit object slots", "",
-  "Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin example and a variational-inference fit of the `two_cpt_oral_base` example. Some slots are `NULL` unless the corresponding step or model feature is used. Descriptions are the first sentence of the entry in `?ferx_fit`, where it has one.", "",
+  "Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin example, a variational-inference fit of the `two_cpt_oral_base` example, and `ferx_sir()` with kept resamples on a fit of the `warfarin_iov` example. Some slots are `NULL` unless the corresponding step or model feature is used. Descriptions are the first sentence of the entry in `?ferx_fit`, where it has one.", "",
   md_table(data.frame(Slot = code(fs$name),
                       Description = vapply(fs$name, function(n) if (is.null(value_items[[n]])) "" else first_sentence(value_items[[n]]), ""),
                       check.names = FALSE)))

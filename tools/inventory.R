@@ -98,9 +98,9 @@ for (line in grep('^\\s+WarningCode::[A-Za-z]+ => "[a-z_]+",', types_rs, value =
 # ---- fit object slots: names() of real fits on the pinned build --------------------
 # A slot that is NULL on a fit drops out of names(), so one fit misses slots that
 # only some fits fill. The union adds a VI fit (`vi`) of a model whose data
-# carries numeric covariates (`eta_cov`). VI is set in a copy's [fit_options]
-# rather than with `method = "vi"`, which ferx-r 0.4.0 rejects, so the same code
-# also builds tools/features-release.csv at the release.
+# carries numeric covariates (`eta_cov`), and a SIR run (below). VI is set in a
+# copy's [fit_options] rather than with `method = "vi"`, which ferx-r 0.4.0
+# rejects, so the same code also builds tools/features-release.csv at the release.
 ex <- ferx_example("warfarin")
 fit <- suppressMessages(ferx_fit(ex$model, ex$data, verbose = FALSE))
 base <- ferx_example("two_cpt_oral_base")
@@ -112,7 +112,18 @@ stopifnot("two_cpt_oral_base [fit_options] no longer has `  method     = focei`"
 writeLines(vi_lines, vi_model)
 fit_vi <- suppressWarnings(suppressMessages(ferx_fit(vi_model, base$data, verbose = FALSE)))
 stopifnot("the [fit_options] copy did not run a VI fit" = identical(fit_vi$method, "VI"))
-for (s in union(names(fit), names(fit_vi))) add("fit_slot", s, parent = "ferx_fit")
+# SIR slots (`sir_ess`, `sir_ci_*`, and the kept resamples) exist only after SIR;
+# `sir_ci_kappa` only on a model with kappas, hence warfarin_iov.
+iov <- ferx_example("warfarin_iov")
+fit_iov <- suppressWarnings(suppressMessages(
+  ferx_fit(iov$model, iov$data, covariance = TRUE, verbose = FALSE)))
+fit_sir <- suppressWarnings(suppressMessages(
+  ferx_sir(fit_iov, sir_samples = 300, sir_resamples = 100, sir_keep_samples = TRUE)))
+stopifnot("ferx_sir() returned no sir_ess" = !is.null(fit_sir$sir_ess),
+          "ferx_sir() kept no resamples" = length(fit_sir$sir_resamples) > 0)
+for (s in Reduce(union, list(names(fit), names(fit_vi), names(fit_sir)))) {
+  add("fit_slot", s, parent = "ferx_fit")
+}
 
 features <- do.call(rbind, rows)
 features <- features[!duplicated(features[c("kind", "name", "parent")]), ]
