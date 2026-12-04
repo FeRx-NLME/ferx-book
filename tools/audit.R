@@ -14,8 +14,9 @@
 #   ferx-only  no mentions of other NLME software outside URLs
 #   version    tools/features-release.csv is the inventory of the release tag named in
 #              tools/features-release-pin.yml; every features.csv row missing from it is
-#              named in a "Needs ferx-r newer than" callout in its home chapter, and no
-#              chapter keeps such a callout without one
+#              named in a "Needs ferx-r newer than" callout in its home chapter; so is
+#              every newer export another chapter's visible code calls; and no chapter
+#              keeps such a callout without one
 # Coverage (report; hard only with --strict):
 #   every row of tools/features.csv has a home chapter in tools/homes.csv and
 #   its name occurs in that chapter's source.
@@ -283,9 +284,23 @@ if (!file.exists(release_pin_path) || !file.exists("tools/features-release.csv")
       if (any(grepl("^\\s*## Needs ferx-r newer than ", body))) paste(body, collapse = "\n") else NULL
     }))
   }
+  visible_code <- function(lines) {
+    # The code lines of R chunks a reader sees: inside a fence, in a chunk without
+    # `include: false`, and not a `#|` option or a comment.
+    fence <- grepl("^\\s*```", lines)
+    inside <- cumsum(fence) %% 2 == 1 & !fence
+    chunk <- cumsum(fence & cumsum(fence) %% 2 == 1)
+    hidden <- unique(chunk[inside & grepl("^\\s*#\\|\\s*include:\\s*false", lines)])
+    lines[inside & !chunk %in% hidden & !grepl("^\\s*#", lines)]
+  }
   for (f in grep("^chapters/", names(src), value = TRUE)) {
     home <- sub("^chapters/(.*)\\.qmd$", "\\1", f)
-    rows <- newer[newer$home == home, ]
+    # A chapter that runs a newer export it is not the home of still tells a release reader
+    # so: the export must be named in a callout there too.
+    code <- visible_code(src[[f]])
+    used <- newer[newer$kind == "export" & newer$home != home, ]
+    used <- used[vapply(used$name, function(n) any(grepl(paste0("\\b", esc(n), "\\("), code)), logical(1)), ]
+    rows <- rbind(newer[newer$home == home, ], used)
     callout_txt <- paste(version_callouts(src[[f]]), collapse = "\n")
     if (!nrow(rows)) {
       if (nzchar(callout_txt)) note("version", sprintf("%s: has a \"Needs ferx-r newer than\" callout but covers nothing newer than %s - remove it",
