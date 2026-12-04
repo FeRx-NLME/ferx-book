@@ -81,9 +81,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-62b633921dd11b6f4f90199e75d354ed.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9d81c6692edd3846dcc582d7ba4c31f2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-a11315f884f6c06db91dc8fd746bff82.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-9d81c6692edd3846dcc582d7ba4c31f2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+<link href="../site_libs/bootstrap/bootstrap-ac1011fb58b6fe6ad65f679da3d86507.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-8870c07c9d5651d2dea7ccb0225d87f6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-ac1011fb58b6fe6ad65f679da3d86507.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
   "collapse-after": 3,
@@ -876,45 +876,34 @@ Figure&nbsp;2.2: Observations against population and individual predictions (lef
 <span><span class="co">#&gt; 5    1   1  1  8.0   1 11.344413 11.524433       NA</span></span>
 <span><span class="co">#&gt; 6    1   1  1 12.0   1 10.604424 10.455109       NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Comparing percentiles of the observed data with the spread of the same percentiles across simulated replicates gives a visual predictive check. ferx supplies the simulations, and the plot is a few lines of dplyr and ggplot2. The warfarin samples fall on shared nominal times, so no binning is needed here:</p>
+<p>Comparing percentiles of the observed data with the spread of the same percentiles across simulated replicates gives a visual predictive check (VPC). <code><a href="https://ferx-nlme.org/reference/ferx_vpc.html">ferx_vpc()</a></code> does both steps: it simulates the study at the fit’s estimates and draws the VPC with the <a href="https://CRAN.R-project.org/package=vpc">vpc</a> package, which must be installed (<code>install.packages("vpc")</code>). Further arguments, here the axis labels, go to <code><a href="https://rdrr.io/pkg/vpc/man/vpc.html">vpc::vpc()</a></code>.</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Needs ferx-r newer than 0.4.0
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code><a href="https://ferx-nlme.org/reference/ferx_vpc.html">ferx_vpc()</a></code> is not in ferx-r 0.4.0. There, build the plot from <code><a href="https://ferx-nlme.org/reference/ferx_simulate.html">ferx_simulate()</a></code> as in <a href="08-vpc.html#sec-vpc-by-hand" class="quarto-xref"><span>A VPC by hand</span></a>.</p>
+</div>
+</div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">pct</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">df</span>, <span class="va">value</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">df</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarise</a></span><span class="op">(</span></span>
-<span>      p10 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html">quantile</a></span><span class="op">(</span><span class="op">{</span><span class="op">{</span> <span class="va">value</span> <span class="op">}</span><span class="op">}</span>, <span class="fl">0.10</span><span class="op">)</span>,</span>
-<span>      p50 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html">quantile</a></span><span class="op">(</span><span class="op">{</span><span class="op">{</span> <span class="va">value</span> <span class="op">}</span><span class="op">}</span>, <span class="fl">0.50</span><span class="op">)</span>,</span>
-<span>      p90 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html">quantile</a></span><span class="op">(</span><span class="op">{</span><span class="op">{</span> <span class="va">value</span> <span class="op">}</span><span class="op">}</span>, <span class="fl">0.90</span><span class="op">)</span>,</span>
-<span>      .groups <span class="op">=</span> <span class="st">"drop"</span></span>
-<span>    <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html">pivot_longer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">p10</span>, <span class="va">p50</span>, <span class="va">p90</span><span class="op">)</span>, names_to <span class="op">=</span> <span class="st">"percentile"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">sim_bands</span> <span class="op">&lt;-</span> <span class="va">sim</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">SIM</span>, <span class="va">TIME</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">pct</span><span class="op">(</span><span class="va">DV_SIM</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">TIME</span>, <span class="va">percentile</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarise</a></span><span class="op">(</span>lo <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html">quantile</a></span><span class="op">(</span><span class="va">value</span>, <span class="fl">0.05</span><span class="op">)</span>, hi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html">quantile</a></span><span class="op">(</span><span class="va">value</span>, <span class="fl">0.95</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span></span>
-<span><span class="va">obs_lines</span> <span class="op">&lt;-</span> <span class="va">obs</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">EVID</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">TIME</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">pct</span><span class="op">(</span><span class="va">DV</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html">geom_ribbon</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">sim_bands</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span><span class="va">TIME</span>, ymin <span class="op">=</span> <span class="va">lo</span>, ymax <span class="op">=</span> <span class="va">hi</span>, fill <span class="op">=</span> <span class="va">percentile</span><span class="op">)</span>, alpha <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html">geom_point</a></span><span class="op">(</span>data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">obs</span>, <span class="va">EVID</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span><span class="va">TIME</span>, <span class="va">DV</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">0.8</span>, alpha <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html">geom_line</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">obs_lines</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span><span class="va">TIME</span>, <span class="va">value</span>, linetype <span class="op">=</span> <span class="va">percentile</span><span class="op">)</span>, linewidth <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Time (h)"</span>, y <span class="op">=</span> <span class="st">"Concentration"</span>, fill <span class="op">=</span> <span class="st">"Simulated"</span>, linetype <span class="op">=</span> <span class="st">"Observed"</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_vpc.html">ferx_vpc</a></span><span class="op">(</span><span class="va">fit</span>, n_sim <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">42</span>, xlab <span class="op">=</span> <span class="st">"Time (h)"</span>, ylab <span class="op">=</span> <span class="st">"Concentration"</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div id="fig-vpc" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-vpc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="02-complete-analysis_files/figure-html/fig-vpc-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="840">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-vpc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2.3: Visual predictive check: observed 10th, 50th and 90th percentiles (lines) against 90% intervals of the simulated percentiles (bands).
+Figure&nbsp;2.3: Visual predictive check from ferx_vpc(): observed median and 5th/95th percentiles (lines) with 90% confidence intervals of the same percentiles across 200 simulated replicates (bands).
 </figcaption></figure>
 </div>
 </div>
 </div>
-<p>➜ VPCs, including binning and matched simulation: <a href="08-vpc.html" class="quarto-xref"><span>Simulation-based evaluation: VPC</span></a>. Simulating new scenarios: <a href="11-simulation.html" class="quarto-xref"><span>Simulating scenarios</span></a>.</p>
+<p>➜ How a VPC is built, binning, prediction correction and censored data: <a href="08-vpc.html" class="quarto-xref"><span>Simulation-based evaluation: VPC</span></a>. Simulating new scenarios: <a href="11-simulation.html" class="quarto-xref"><span>Simulating scenarios</span></a>.</p>
 </section><section id="reporting" class="level2"><h2 class="anchored" data-anchor-id="reporting">Reporting</h2>
 <p>A parameter table comes straight from <code>fit$estimates</code>:</p>
 <div class="cell" data-layout-align="center">
@@ -930,23 +919,23 @@ Figure&nbsp;2.3: Visual predictive check: observed 10th, 50th and 90th percentil
 Table&nbsp;2.1: Warfarin parameter estimates.
 </figcaption><div aria-describedby="tbl-parameters-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="ebsvywpomi" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#ebsvywpomi table {
+<div id="pswpgsywaf" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#pswpgsywaf table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#ebsvywpomi thead, #ebsvywpomi tbody, #ebsvywpomi tfoot, #ebsvywpomi tr, #ebsvywpomi td, #ebsvywpomi th {
+#pswpgsywaf thead, #pswpgsywaf tbody, #pswpgsywaf tfoot, #pswpgsywaf tr, #pswpgsywaf td, #pswpgsywaf th {
   border-style: none;
 }
 
-#ebsvywpomi p {
+#pswpgsywaf p {
   margin: 0;
   padding: 0;
 }
 
-#ebsvywpomi .gt_table {
+#pswpgsywaf .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -972,12 +961,12 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   border-left-color: #D3D3D3;
 }
 
-#ebsvywpomi .gt_caption {
+#pswpgsywaf .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#ebsvywpomi .gt_title {
+#pswpgsywaf .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -989,7 +978,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   border-bottom-width: 0;
 }
 
-#ebsvywpomi .gt_subtitle {
+#pswpgsywaf .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -1001,7 +990,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   border-top-width: 0;
 }
 
-#ebsvywpomi .gt_heading {
+#pswpgsywaf .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -1013,13 +1002,13 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   border-right-color: #D3D3D3;
 }
 
-#ebsvywpomi .gt_bottom_border {
+#pswpgsywaf .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#ebsvywpomi .gt_col_headings {
+#pswpgsywaf .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1034,7 +1023,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   border-right-color: #D3D3D3;
 }
 
-#ebsvywpomi .gt_col_heading {
+#pswpgsywaf .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1054,7 +1043,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   overflow-x: hidden;
 }
 
-#ebsvywpomi .gt_column_spanner_outer {
+#pswpgsywaf .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1066,15 +1055,15 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   padding-right: 4px;
 }
 
-#ebsvywpomi .gt_column_spanner_outer:first-child {
+#pswpgsywaf .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#ebsvywpomi .gt_column_spanner_outer:last-child {
+#pswpgsywaf .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#ebsvywpomi .gt_column_spanner {
+#pswpgsywaf .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -1086,11 +1075,11 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   width: 100%;
 }
 
-#ebsvywpomi .gt_spanner_row {
+#pswpgsywaf .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#ebsvywpomi .gt_group_heading {
+#pswpgsywaf .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1116,7 +1105,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   text-align: left;
 }
 
-#ebsvywpomi .gt_empty_group_heading {
+#pswpgsywaf .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -1131,15 +1120,15 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   vertical-align: middle;
 }
 
-#ebsvywpomi .gt_from_md > :first-child {
+#pswpgsywaf .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#ebsvywpomi .gt_from_md > :last-child {
+#pswpgsywaf .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#ebsvywpomi .gt_row {
+#pswpgsywaf .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1158,7 +1147,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   overflow-x: hidden;
 }
 
-#ebsvywpomi .gt_stub {
+#pswpgsywaf .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1171,7 +1160,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   padding-right: 5px;
 }
 
-#ebsvywpomi .gt_stub_row_group {
+#pswpgsywaf .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1185,15 +1174,15 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   vertical-align: top;
 }
 
-#ebsvywpomi .gt_row_group_first td {
+#pswpgsywaf .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#ebsvywpomi .gt_row_group_first th {
+#pswpgsywaf .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#ebsvywpomi .gt_summary_row {
+#pswpgsywaf .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1203,16 +1192,16 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   padding-right: 5px;
 }
 
-#ebsvywpomi .gt_first_summary_row {
+#pswpgsywaf .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#ebsvywpomi .gt_first_summary_row.thick {
+#pswpgsywaf .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#ebsvywpomi .gt_last_summary_row {
+#pswpgsywaf .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1222,7 +1211,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   border-bottom-color: #D3D3D3;
 }
 
-#ebsvywpomi .gt_grand_summary_row {
+#pswpgsywaf .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1232,7 +1221,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   padding-right: 5px;
 }
 
-#ebsvywpomi .gt_first_grand_summary_row {
+#pswpgsywaf .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1242,7 +1231,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   border-top-color: #D3D3D3;
 }
 
-#ebsvywpomi .gt_last_grand_summary_row_top {
+#pswpgsywaf .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1252,11 +1241,11 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   border-bottom-color: #D3D3D3;
 }
 
-#ebsvywpomi .gt_striped {
+#pswpgsywaf .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#ebsvywpomi .gt_table_body {
+#pswpgsywaf .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1265,7 +1254,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   border-bottom-color: #D3D3D3;
 }
 
-#ebsvywpomi .gt_footnotes {
+#pswpgsywaf .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1279,7 +1268,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   border-right-color: #D3D3D3;
 }
 
-#ebsvywpomi .gt_footnote {
+#pswpgsywaf .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -1288,7 +1277,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   padding-right: 5px;
 }
 
-#ebsvywpomi .gt_sourcenotes {
+#pswpgsywaf .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1302,7 +1291,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   border-right-color: #D3D3D3;
 }
 
-#ebsvywpomi .gt_sourcenote {
+#pswpgsywaf .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -1310,72 +1299,72 @@ Table&nbsp;2.1: Warfarin parameter estimates.
   padding-right: 5px;
 }
 
-#ebsvywpomi .gt_left {
+#pswpgsywaf .gt_left {
   text-align: left;
 }
 
-#ebsvywpomi .gt_center {
+#pswpgsywaf .gt_center {
   text-align: center;
 }
 
-#ebsvywpomi .gt_right {
+#pswpgsywaf .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#ebsvywpomi .gt_font_normal {
+#pswpgsywaf .gt_font_normal {
   font-weight: normal;
 }
 
-#ebsvywpomi .gt_font_bold {
+#pswpgsywaf .gt_font_bold {
   font-weight: bold;
 }
 
-#ebsvywpomi .gt_font_italic {
+#pswpgsywaf .gt_font_italic {
   font-style: italic;
 }
 
-#ebsvywpomi .gt_super {
+#pswpgsywaf .gt_super {
   font-size: 65%;
 }
 
-#ebsvywpomi .gt_footnote_marks {
+#pswpgsywaf .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#ebsvywpomi .gt_asterisk {
+#pswpgsywaf .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#ebsvywpomi .gt_indent_1 {
+#pswpgsywaf .gt_indent_1 {
   text-indent: 5px;
 }
 
-#ebsvywpomi .gt_indent_2 {
+#pswpgsywaf .gt_indent_2 {
   text-indent: 10px;
 }
 
-#ebsvywpomi .gt_indent_3 {
+#pswpgsywaf .gt_indent_3 {
   text-indent: 15px;
 }
 
-#ebsvywpomi .gt_indent_4 {
+#pswpgsywaf .gt_indent_4 {
   text-indent: 20px;
 }
 
-#ebsvywpomi .gt_indent_5 {
+#pswpgsywaf .gt_indent_5 {
   text-indent: 25px;
 }
 
-#ebsvywpomi .katex-display {
+#pswpgsywaf .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#ebsvywpomi div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#pswpgsywaf div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -1475,7 +1464,7 @@ Table&nbsp;2.1: Warfarin parameter estimates.
 </div>
 <div class="callout-body-container callout-body">
 <ul>
-<li>R help: <code><a href="https://ferx-nlme.org/reference/ferx_example.html">?ferx_example</a></code>, <code><a href="https://ferx-nlme.org/reference/ferx_model_show.html">?ferx_model_show</a></code>, <code><a href="https://ferx-nlme.org/reference/ferx_fit.html">?ferx_fit</a></code>, <code><a href="https://ferx-nlme.org/reference/ferx_get_warnings.html">?ferx_get_warnings</a></code>, <code><a href="https://ferx-nlme.org/reference/ferx_simulate.html">?ferx_simulate</a></code>, <code><a href="https://ferx-nlme.org/reference/ferx_save_fit.html">?ferx_save_fit</a></code>
+<li>R help: <code><a href="https://ferx-nlme.org/reference/ferx_example.html">?ferx_example</a></code>, <code><a href="https://ferx-nlme.org/reference/ferx_model_show.html">?ferx_model_show</a></code>, <code><a href="https://ferx-nlme.org/reference/ferx_fit.html">?ferx_fit</a></code>, <code><a href="https://ferx-nlme.org/reference/ferx_get_warnings.html">?ferx_get_warnings</a></code>, <code><a href="https://ferx-nlme.org/reference/ferx_simulate.html">?ferx_simulate</a></code>, <code><a href="https://ferx-nlme.org/reference/ferx_vpc.html">?ferx_vpc</a></code>, <code><a href="https://ferx-nlme.org/reference/ferx_save_fit.html">?ferx_save_fit</a></code>
 </li>
 <li>ferx-core: <a href="https://ferx-nlme.org/ferx-core/model-file/index.html">model file reference</a>, <a href="https://ferx-nlme.org/ferx-core/data-format.html">data format</a>
 </li>
