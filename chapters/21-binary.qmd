@@ -18,7 +18,7 @@ Binary endpoints are the first of ferx-core's categorical endpoints; an ordinal 
 
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
-Count endpoints (the `count_model` block), fitting a `[markov_model]` from R (ferx-r {{< var ferx_r_release >}} refuses it with `E_BLOCK_FEATURE_DISABLED`), and the bundled examples `count_poisson`, `count_negbin`, `ctmm_2state` and `dtmm_2state` need the pinned build.
+Count endpoints (the `count_model` block), fitting a `[markov_model]` from R (ferx-r {{< var ferx_r_release >}} refuses it with `E_BLOCK_FEATURE_DISABLED`), the bundled examples `count_poisson`, `count_negbin`, `ctmm_2state` and `dtmm_2state`, and `ferx_vpc()` (@sec-vpc) need the pinned build.
 :::
 
 ## The data
@@ -303,19 +303,34 @@ vpc::vpc_cat(sim = simulated, obs = binary_data,
 ```{r}
 #| label: check-fig-binary-vpc-cat
 #| include: false
-# The paragraph below: one bin per time, the two panels mirror each other, and every observed
-# fraction lies inside its simulated 90% interval. The caption: 500 replicates, a 90% interval.
+# The caption and the paragraph below: one bin per time; observed fraction of each outcome (solid),
+# median of the 500 simulated fractions (dashed) and their 90% interval (band), recomputed from
+# vpc's data; every observed fraction inside its interval; vpc_cat() has no stratify argument.
 binary_vpc_data <- vpc::vpc_cat(sim = simulated, obs = binary_data,
                                 obs_cols = list(id = "ID", dv = "DV", idv = "TIME"),
                                 sim_cols = list(id = "ID", dv = "DV_SIM", idv = "TIME", sim = "SIM"),
                                 vpcdb = TRUE)
+binary_vpc_sim <- binary_vpc_data$sim |>
+  group_by(sim, bin) |>
+  summarise(fraction_1 = mean(dv == 1), .groups = "drop") |>
+  group_by(bin) |>
+  summarise(med = median(fraction_1), lo = quantile(fraction_1, 0.05, names = FALSE), hi = quantile(fraction_1, 0.95, names = FALSE)) |>
+  inner_join(filter(binary_vpc_data$vpc_dat, strat == "1"), by = "bin")
 binary_vpc_band <- inner_join(binary_vpc_data$aggr_obs, binary_vpc_data$vpc_dat, by = c("strat", "bin"))
-stopifnot(identical(eval(formals(vpc::vpc_cat)$ci), c(0.05, 0.95)),
-          length(unique(binary_vpc_data$sim$sim)) == 500,
+binary_vpc_obs <- binary_data |> group_by(TIME) |> summarise(fraction_1 = mean(DV))
+binary_vpc_show <- get("show_default", asNamespace("vpc"))$categorical
+binary_vpc_theme <- vpc::new_vpc_theme()
+stopifnot(length(unique(binary_vpc_data$sim$sim)) == 500,
           nrow(binary_vpc_band) == 6, setequal(binary_vpc_band$bin_mid.x, c(0, 1, 2)),
+          isTRUE(all.equal(arrange(filter(binary_vpc_band, strat == "1"), bin)$obs50, binary_vpc_obs$fraction_1)),
+          isTRUE(all.equal(binary_vpc_sim$med, unname(binary_vpc_sim$q50.med))),
+          isTRUE(all.equal(binary_vpc_sim$lo, unname(binary_vpc_sim$q50.low))),
+          isTRUE(all.equal(binary_vpc_sim$hi, unname(binary_vpc_sim$q50.up))),
           all(binary_vpc_band$obs50 >= binary_vpc_band$q50.low & binary_vpc_band$obs50 <= binary_vpc_band$q50.up),
-          isTRUE(all.equal(arrange(filter(binary_vpc_band, strat == "0"), bin)$obs50 +
-                             arrange(filter(binary_vpc_band, strat == "1"), bin)$obs50, rep(1, 3))))
+          binary_vpc_show$obs_median, binary_vpc_show$sim_median, binary_vpc_show$sim_median_ci,
+          !binary_vpc_show$pi, !binary_vpc_show$obs_ci,
+          binary_vpc_theme$obs_median_linetype == "solid", binary_vpc_theme$sim_median_linetype == "dashed",
+          !"stratify" %in% names(formals(vpc::vpc_cat)))
 ```
 
 With three sampling times, each time is its own bin. The two panels mirror each other, as the fractions of zeros and ones add up to one, and at every time the observed fraction lies inside the simulated interval. `vpc_cat()` has no `stratify` argument, so the split by `X` above stays hand-built.
