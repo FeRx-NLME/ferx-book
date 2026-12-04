@@ -95,10 +95,22 @@ for (line in grep('^\\s+WarningCode::[A-Za-z]+ => "[a-z_]+",', types_rs, value =
   add("warning_code", sub('^.*=> "([a-z_]+)".*$', "\\1", line))
 }
 
-# ---- fit object slots: names() of a real fit on the pinned build -------------------
+# ---- fit object slots: names() of real fits on the pinned build --------------------
+# A slot that is NULL on a fit drops out of names(), so one fit misses slots that
+# only some fits fill. The union adds a VI fit (`vi`; ferx_fit()'s `method`
+# argument rejects "vi", so it is set in a copy's [fit_options], as in chapter 06)
+# of a model whose data carries numeric covariates (`eta_cov`).
 ex <- ferx_example("warfarin")
 fit <- suppressMessages(ferx_fit(ex$model, ex$data, verbose = FALSE))
-for (s in names(fit)) add("fit_slot", s, parent = "ferx_fit")
+base <- ferx_example("two_cpt_oral_base")
+vi_model <- file.path(tempfile("inventory-vi-"), "two_cpt_oral_base_vi.ferx")
+dir.create(dirname(vi_model))
+vi_lines <- sub("^  method     = focei", "  method     = vi", readLines(base$model))
+stopifnot(sum(vi_lines != readLines(base$model)) == 1)
+writeLines(vi_lines, vi_model)
+fit_vi <- suppressWarnings(suppressMessages(ferx_fit(vi_model, base$data, verbose = FALSE)))
+stopifnot(identical(fit_vi$method, "VI"))
+for (s in union(names(fit), names(fit_vi))) add("fit_slot", s, parent = "ferx_fit")
 
 features <- do.call(rbind, rows)
 features <- features[!duplicated(features[c("kind", "name", "parent")]), ]

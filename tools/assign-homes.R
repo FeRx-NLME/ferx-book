@@ -125,6 +125,8 @@ warning_home <- c(
   uncertainty_draws_skipped = 11,
   vi_bad_basin = 26  # vi is not accepted by ferx_fit() (PLAN §3)
 )
+# Fit slots default to the reference; these have a chapter that shows them.
+fit_slot_home <- c(vi = 6, eta_cov = 7)
 
 rule <- function(kind, name, parent, detail) {
   n <- switch(kind,
@@ -140,7 +142,7 @@ rule <- function(kind, name, parent, detail) {
     example = example_home[name],
     searchfile = 9,
     warning_code = warning_home[name],
-    fit_slot = 26,
+    fit_slot = if (name %in% names(fit_slot_home)) fit_slot_home[name] else 26,
     NA
   )
   if (length(n) == 0 || is.na(n)) "" else home_of(unname(n))

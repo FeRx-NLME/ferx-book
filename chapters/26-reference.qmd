@@ -11,7 +11,7 @@ This chapter lists every ferx-r function, setting, model file block, data column
 
 ## Newer than ferx-r 0.4.0 {#sec-reference-newer}
 
-ferx-r 0.4.0 is the last release. The pinned build is newer, and these 207 entries are not in 0.4.0 (for a fit slot: not on the result of 0.4.0's `ferx_fit()`). Each chapter that uses one says so in a callout. Behaviour that changed after 0.4.0 without a new name is marked where the book relies on it.
+ferx-r 0.4.0 is the last release. The pinned build is newer, and these 208 entries are not in 0.4.0 (for a fit slot: not on the result of 0.4.0's `ferx_fit()`). Each chapter that uses one says so in a callout. Behaviour that changed after 0.4.0 without a new name is marked where the book relies on it.
 
 | Kind | Name | Chapter |
 |---|---|---|
@@ -182,6 +182,7 @@ ferx-r 0.4.0 is the last release. The pinned build is newer, and these 207 entri
 | fit slot | `fit$theta_levels` | @sec-mbma |
 | fit slot | `fit$theta_lower` | @sec-reference |
 | fit slot | `fit$uses_ode_solver` | @sec-reference |
+| fit slot | `fit$vi` | @sec-estimation-methods |
 | fit slot | `fit$warning_details` | @sec-reference |
 | S3 method | `[[<-.ferx_fit` | @sec-reproducibility |
 | S3 method | `[<-.ferx_fit` | @sec-reproducibility |
@@ -940,7 +941,7 @@ Stable identifiers from the model file parser and the pre-fit checks: `E_*` stop
 
 ## Fit object slots
 
-Elements of the list `ferx_fit()` returns, for a fit of the warfarin example. Some slots are `NULL` unless the corresponding step or model feature is used. Descriptions are the first sentence of the entry in `?ferx_fit`, where it has one.
+Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin example and a variational-inference fit of the `two_cpt_oral_base` example. Some slots are `NULL` unless the corresponding step or model feature is used. Descriptions are the first sentence of the entry in `?ferx_fit`, where it has one.
 
 | Slot | Description |
 |---|---|
@@ -974,6 +975,7 @@ Elements of the list `ferx_fit()` returns, for a fit of the warfarin example. So
 | `eigenvalues` | Numeric vector of eigenvalues of the correlation matrix of estimated (non-fixed) parameters, sorted descending. |
 | `estimate_near_boundary` | TRUE when a theta is pinned to a declared bound - the predicate ferx_bootstrap applies as skip_estimate_near_boundary. |
 | `estimates` | Tidy data frame of all estimated parameters (theta, omega diagonal, sigma, - for IOV models - kappa diagonal, and - for a [mixture] model with omega(k) / sigma(k) overrides - one row per override), with columns param, transform, estimate, fixed, se, rse_pct, lower_95, upper_95, estimate_natural, lower_95_natural, upper_95_natural, init_as_sd, weight, scale, level, class. |
+| `eta_cov` | Data frame of Pearson correlations between each ETA and each constant-per-subject numeric covariate in the dataset, with columns eta, covariate, r, p_val, flag, sorted by descending \|r\|. |
 | `eta_linked_theta` | Character vector parallel to eta_names: the typical-value theta each ETA is attached to, or "" when there is none or its statements disagree. |
 | `eta_log_transformed` | Logical vector of length n_eta; TRUE only when the eta is a single-theta log mu-reference (THETA * exp(ETA)). |
 | `eta_names` | Character vector of ETA parameter names as declared in the model file (e.g. "ETA_CL", "ETA_V"). |
@@ -1084,6 +1086,7 @@ Elements of the list `ferx_fit()` returns, for a fit of the warfarin example. So
 | `total_ebe_fallbacks` | Total Nelder-Mead fallback invocations across all subjects and iterations. |
 | `uses_ode_solver` | Logical; TRUE when the model has an [odes] block, FALSE for an analytical model. |
 | `uses_sde` | Logical; TRUE when the model file contained a [diffusion] block and the fit used the Extended Kalman Filter (EKF) likelihood. |
+| `vi` | The variational-inference result of a method = vi fit, NULL for every other method. |
 | `wall_time_secs` | Total wall-clock time for the fit in seconds. |
 | `warning_details` | List of the engine warnings that carry a structured details payload (ferx-core #2268), one named list per warning with severity, category, message, source_method (when set) and details - for example the full unusable_subjects list of W_NONFINITE_OBJECTIVE, whose message names at most ten. ferx_save_fit keeps it, in the .fitrx slot ferx-core writes, and ferx_get_warnings(as_df = TRUE) shows each payload beside its warning. |
 | `warnings` | Character vector of warnings |
