@@ -122,6 +122,32 @@ nrow(ferx_predict(binary$model, binary$data, fit = fit_binary))
 stopifnot(nrow(ferx_predict(binary$model, binary$data, fit = fit_binary)) == 0)
 ```
 
+`print()` names the endpoint in place of a structural model, prints no residual error model, and counts each scored outcome as an observation, as `fit$n_obs` does:
+
+```{r}
+#| label: binary-print
+binary_print <- capture.output(print(fit_binary))
+grep("Obs:|Structural:|Residual:", binary_print, value = TRUE)
+fit_binary$n_obs
+```
+
+```{r}
+#| label: check-binary-print
+#| include: false
+# The paragraph above: an endpoint, not a structure; no Residual line or SIGMA section; Obs and
+# n_obs count the 180 scored outcomes.
+stopifnot(any(grepl("Structural:  none (binary_model)", binary_print, fixed = TRUE)),
+          !any(grepl("Residual:", binary_print, fixed = TRUE)),
+          !any(grepl("^SIGMA", binary_print)),
+          any(grepl("Obs: 180", binary_print, fixed = TRUE)),
+          fit_binary$n_obs == sum(binary_data$EVID == 0), fit_binary$n_obs == 180)
+```
+
+::: {.callout-note}
+## Changed after ferx-r {{< var ferx_r_release >}}
+In ferx-r {{< var ferx_r_release >}}, `print()` of a binary, count or Markov fit shows `Structural: 1-cpt IV`, `Residual: per-CMT ()`, an empty SIGMA section and `Obs: 0`, and `fit$n_obs` is 0. Read the estimates from `fit$estimates` there.
+:::
+
 ## Options that matter
 
 | Key in `[binary_model]` | Meaning |
@@ -369,8 +395,8 @@ stopifnot(isTRUE(fit_dtmm$converged),
 The dose effect is positive and well determined: each dose step raises the probability of falling asleep at the next record. The two random-effect variances are not: both shrinkages are above 50%, so 12 to 16 observed states per subject say little about each subject's own transition probabilities. See the ferx-core [Markov models](https://ferx-nlme.org/ferx-core/model-file/markov-model.html) page for both types, including drug-driven intensities.
 
 ::: {.callout-warning}
-## At this build: no simulation, no `sdtab` rows, and a stray warning
-Neither Markov type can be simulated or predicted yet: `ferx_simulate()` and `ferx_predict()` stop with `E_CTMM_UNSUPPORTED`, and `fit$sdtab` has no rows for a Markov endpoint (continuous time: [ferx-core #820](https://github.com/FeRx-NLME/ferx-core/issues/820), simulation, prediction and `sdtab` rows; discrete time: [ferx-core #3319](https://github.com/FeRx-NLME/ferx-core/issues/3319) for simulation and prediction and [#3230](https://github.com/FeRx-NLME/ferx-core/issues/3230) for its per-record diagnostics), so there is no simulation-based check of these models from R. The discrete-time fit also warns `W_DEGENERATE_CL_V` about a clearance or volume it does not have ([ferx-core #3230](https://github.com/FeRx-NLME/ferx-core/issues/3230)); the warning can be ignored on a model without PK:
+## At this build: no simulation and no `sdtab` rows
+Neither Markov type can be simulated or predicted yet: `ferx_simulate()` and `ferx_predict()` stop with `E_CTMM_UNSUPPORTED`, and `fit$sdtab` has no rows for a Markov endpoint (continuous time: [ferx-core #820](https://github.com/FeRx-NLME/ferx-core/issues/820), simulation, prediction and `sdtab` rows; discrete time: [ferx-core #3319](https://github.com/FeRx-NLME/ferx-core/issues/3319) for simulation and prediction and [#3230](https://github.com/FeRx-NLME/ferx-core/issues/3230) for its per-record diagnostics), so there is no simulation-based check of these models from R:
 
 ```{r}
 #| label: markov-at-this-build
@@ -378,8 +404,6 @@ markov_sim <- tryCatch(ferx_simulate(ctmm$model, ctmm$data, n_sim = 1, seed = 1,
                        error = function(e) e)
 regmatches(conditionMessage(markov_sim), regexpr("E_[A-Z_]+", conditionMessage(markov_sim)))
 c(ctmm_sdtab_rows = nrow(fit_ctmm$sdtab), dtmm_sdtab_rows = nrow(fit_dtmm$sdtab))
-dtmm_warnings <- ferx_get_warnings(fit_dtmm, as_df = TRUE)
-sub(":.*", "", grep("^W_DEGENERATE", dtmm_warnings$message, value = TRUE))
 ```
 :::
 
@@ -387,8 +411,7 @@ sub(":.*", "", grep("^W_DEGENERATE", dtmm_warnings$message, value = TRUE))
 #| label: check-markov-at-this-build
 #| include: false
 stopifnot(inherits(markov_sim, "error"), grepl("E_CTMM_UNSUPPORTED", conditionMessage(markov_sim), fixed = TRUE),
-          nrow(fit_ctmm$sdtab) == 0, nrow(fit_dtmm$sdtab) == 0,
-          any(startsWith(dtmm_warnings$message, "W_DEGENERATE_CL_V")))
+          nrow(fit_ctmm$sdtab) == 0, nrow(fit_dtmm$sdtab) == 0)
 ```
 
 ## Pitfalls
@@ -412,7 +435,6 @@ stopifnot(inherits(markov_sim, "error"), grepl("E_CTMM_UNSUPPORTED", conditionMe
 
 - **Few outcomes per subject carry little information on random effects.** Check shrinkage and the OFV change before keeping a random effect.
 - **Use `sdtab` or simulations for probabilities,** not `ferx_predict()`.
-- **`print()` on a binary fit** summarises the model with labels meant for concentration models. Read the estimates from `fit$estimates`.
 
 ## Summary
 

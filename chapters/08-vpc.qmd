@@ -20,7 +20,7 @@ Residual plots (@sec-diagnostics) check the fit one observation at a time. A **v
 
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
-`ferx_vpc()` and its arguments `fit`, `n_sim`, `seed`, `pred_corr`, `cmt`, `stratify`, `lloq`, `uloq` and `horizon` are not in ferx-r {{< var ferx_r_release >}}, nor is the `selection` argument of `ferx_simulate()`. There, build the VPC from `ferx_simulate()` as in the second half of this chapter.
+`ferx_vpc()` and its arguments `fit`, `n_sim`, `seed`, `pred_corr`, `cmt`, `stratify`, `lloq`, `uloq`, `horizon` and `idv` are not in ferx-r {{< var ferx_r_release >}}, nor is the `selection` argument of `ferx_simulate()`. There, build the VPC from `ferx_simulate()` as in the second half of this chapter.
 :::
 
 `ferx_vpc()` needs the vpc package installed (`install.packages("vpc")`); ferx does not depend on it.
@@ -83,7 +83,7 @@ ferx_vpc(fit, n_sim = 500, seed = 1, pred_corr = TRUE, log_y = TRUE)
 
 ### Censored observations
 
-On a fit with M3-censored rows (@sec-censoring), `ferx_vpc()` blanks each `CENS = 1` observation, which carries the limit rather than a measurement, and takes `lloq` from those rows. vpc draws the limit and counts the censored observations below it when it computes the observed percentiles, so a percentile that falls below the limit is not drawn (ggplot2 then reports removed rows). `warfarin_bloq` has such rows:
+On a fit with M3-censored rows (@sec-censoring), `ferx_vpc()` takes `lloq` from the `CENS = 1` observations, which carry the limit rather than a measurement, and hands each of them to vpc as a value below that limit. vpc draws the limit and counts the censored observations below it when it computes the observed percentiles, so a percentile that falls below the limit is not drawn (ggplot2 then reports removed rows). `warfarin_bloq` has such rows:
 
 ```{r}
 #| label: fig-vpc-bloq
@@ -99,14 +99,53 @@ ferx_vpc(fit_bloq, n_sim = 500, seed = 1)
 #| label: check-vpc-bloq
 #| include: false
 bloq_rows <- read.csv(bloq$data, na.strings = ".")
-# The prose also says the censored observations are blanked and a pcVPC with a limit is refused.
+# The prose: a censored observation goes to vpc as a value below the limit (ferx's own coding,
+# read from its helper since vpc 1.2.4 then blanks those rows in vpcdb), vpc counts them as
+# censored, and a pcVPC with a limit is refused with vpc older than 1.2.9.
+coded <- ferx:::.ferx_vpc_censor(data.frame(DV = c(3, 0.5), CENS = c(0, 1)), NULL, NULL)
 bloq_pc <- tryCatch(ferx_vpc(fit_bloq, n_sim = 5, seed = 1, pred_corr = TRUE), error = function(e) e)
 stopifnot(any(bloq_rows$CENS == 1), bloq_data$lloq == unique(bloq_rows$DV[bloq_rows$CENS == 1]),
-          sum(is.na(bloq_data$obs$dv)) == sum(bloq_rows$CENS == 1 & bloq_rows$EVID == 0),
-          inherits(bloq_pc, "ferx_vpc_error"))
+          coded$lloq == 0.5, coded$obs$DV[1] == 3, coded$obs$DV[2] < 0.5,
+          sum(is.na(bloq_data$obs$dv) | bloq_data$obs$dv < bloq_data$lloq) ==
+            sum(bloq_rows$CENS == 1 & bloq_rows$EVID == 0),
+          inherits(bloq_pc, "ferx_vpc_error") == (packageVersion("vpc") < "1.2.9"))
 ```
 
-A pcVPC with a limit is refused, since vpc 1.2.4 fails on it, and `?ferx_vpc` says a fit censored on both sides is refused too: vpc takes one limit.
+A pcVPC with a limit is refused with vpc older than 1.2.9, which fails on it, and drawn by later versions. This book is rendered with vpc `r packageVersion("vpc")`, where `ferx_vpc(fit_bloq, pred_corr = TRUE)` `r if (packageVersion("vpc") < "1.2.9") "stops with an error" else "draws it"`. `?ferx_vpc` also says that a fit censored on both sides is refused: vpc takes one limit.
+
+### Time after dose
+
+Against `TIME`, a multiple-dose study puts each dosing interval at its own place on the axis, and a few subjects per interval leave every bin thin. `idv = "TAD"` puts the time after the most recent dose on the x axis, so the intervals overlap. Any numeric column of `fit$sdtab` can serve; each simulated row takes the value of the observation it is matched to. `warfarin_addl` gives a dose every 24 hours for seven days:
+
+```{r}
+#| label: fig-vpc-tad
+#| fig-cap: "VPC of warfarin_addl against time after dose."
+addl <- ferx_example("warfarin_addl")
+fit_addl <- ferx_fit(addl$model, addl$data, verbose = FALSE)
+tad_data <- ferx_vpc(fit_addl, n_sim = 500, seed = 1, idv = "TAD", vpcdb = TRUE)
+range(tad_data$obs$idv)
+ferx_vpc(fit_addl, n_sim = 500, seed = 1, idv = "TAD", xlab = "Time after dose (h)")
+```
+
+```{r}
+#| label: check-vpc-tad
+#| include: false
+# The prose: seven doses 24 h apart; the x axis is the sdtab TAD of each observation, so it runs
+# within one dosing interval; every observation is kept and matched by each replicate.
+addl_rows <- read.csv(addl$data, na.strings = ".")
+addl_obs <- fit_addl$sdtab
+stopifnot(all(addl_rows$ADDL[addl_rows$EVID == 1] == 6), all(addl_rows$II[addl_rows$EVID == 1] == 24),
+          nrow(tad_data$obs) == nrow(addl_obs), isTRUE(all.equal(sort(tad_data$obs$idv), sort(addl_obs$TAD))),
+          max(tad_data$obs$idv) <= 24, nrow(tad_data$sim) == 500 * nrow(tad_data$obs))
+# The paragraph below: every subject is dosed at time 0, so no observation is dropped.
+tad_dropped <- FALSE
+withCallingHandlers(ferx_vpc(fit_addl, n_sim = 5, seed = 1, idv = "TAD", vpcdb = TRUE),
+                    ferx_vpc_idv_dropped = function(w) { tad_dropped <<- TRUE; invokeRestart("muffleWarning") })
+stopifnot(all(tapply(addl_rows$TIME[addl_rows$EVID == 1], addl_rows$ID[addl_rows$EVID == 1], min) == 0),
+          !tad_dropped, !anyNA(addl_obs$TAD))
+```
+
+`?ferx_vpc` says that an observation with no value in the `idv` column, such as one before the first dose on `TAD`, is left out with a `ferx_vpc_idv_dropped` warning. `warfarin_addl` doses at time 0, so none is.
 
 ## Options that matter
 
@@ -120,6 +159,7 @@ A pcVPC with a limit is refused, since vpc 1.2.4 fails on it, and `?ferx_vpc` sa
 | `stratify` | `NULL` | Data columns to stratify by, or `"CMT"` for one panel per continuous endpoint |
 | `lloq`, `uloq` | `NULL` | A limit of quantification; by default taken from the `CENS = 1` or `CENS = -1` rows |
 | `horizon` | `NULL` | Censoring time for the simulation; required by a joint PK-TTE model (@sec-time-to-event) |
+| `idv` | `"TIME"` | The x axis: any numeric column of `fit$sdtab`, such as `"TAD"` |
 | `...` | | Passed to `vpc::vpc()`: `bins`, `n_bins`, `pi`, `ci`, `log_y`, `vpcdb`, labels |
 
 A time-to-event endpoint has its own VPCs (@sec-time-to-event), and a treatment contrast has `ferx_contrast_vpc()` (below).
@@ -240,7 +280,7 @@ When the question is a treatment difference, as in a meta-analysis, an active-co
 
 ## Summary
 
-- `ferx_vpc(fit)` simulates the study at the estimates and draws the VPC with the vpc package; `pred_corr = TRUE` gives a pcVPC, and censored rows set the limit.
+- `ferx_vpc(fit)` simulates the study at the estimates and draws the VPC with the vpc package; `pred_corr = TRUE` gives a pcVPC, censored rows set the limit, and `idv = "TAD"` draws it against time after dose.
 - Underneath, `ferx_simulate(model, data, n_sim, seed, fit)` replicates the study; a few lines of dplyr and ggplot2 turn it into a VPC of your own.
 - Pass `fit`, set `seed`, and check that the bins follow the sampling design.
 
