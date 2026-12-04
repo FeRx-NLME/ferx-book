@@ -866,10 +866,42 @@ Figure&nbsp;19.1: Fraction of observations below the LLOQ of 6: observed (points
 </div>
 </div>
 </div>
+<p><code><a href="https://ferx-nlme.org/reference/ferx_vpc.html">ferx_vpc()</a></code> (<a href="08-vpc.html" class="quarto-xref"><span>Simulation-based evaluation: VPC</span></a>) draws the concentration VPC of the same fit with the limit. It takes <code>lloq</code> from the <code>CENS = 1</code> rows; <code>lloq = 6</code> states it. vpc counts the censored observations as below the limit when it computes the observed percentiles, so a percentile is not drawn in a bin where a larger share of observations than that percentile’s level is censored:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_vpc.html">ferx_vpc</a></span><span class="op">(</span><span class="va">fit_lloq6</span>, n_sim <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span>, lloq <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: Removed 3 rows containing missing values or values outside the scale range</span></span>
+<span><span class="co">#&gt; (`geom_line()`).</span></span>
+<span><span class="co">#&gt; Warning: Removed 4 rows containing missing values or values outside the scale range</span></span>
+<span><span class="co">#&gt; (`geom_ribbon()`).</span></span>
+<span><span class="va">lloq6_vpc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_vpc.html">ferx_vpc</a></span><span class="op">(</span><span class="va">fit_lloq6</span>, n_sim <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span>, lloq <span class="op">=</span> <span class="fl">6</span>, vpcdb <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">lloq6_vpc</span><span class="op">$</span><span class="va">aggr_obs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"bin_min"</span>, <span class="st">"bin_max"</span>, <span class="st">"obs5"</span>, <span class="st">"obs50"</span>, <span class="st">"obs95"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; # A tibble: 8 × 5</span></span>
+<span><span class="co">#&gt;   bin_min bin_max  obs5 obs50 obs95</span></span>
+<span><span class="co">#&gt;     &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1     0.5       4 NA     7.04 11.5 </span></span>
+<span><span class="co">#&gt; 2     4         8  9.70 11.5  13.1 </span></span>
+<span><span class="co">#&gt; 3     8        12 10.5  11.1  13.3 </span></span>
+<span><span class="co">#&gt; 4    12        24  9.85 10.4  12.7 </span></span>
+<span><span class="co">#&gt; 5    24        48  7.68  8.54 10.3 </span></span>
+<span><span class="co">#&gt; 6    48        72 NA    NA     6.90</span></span>
+<span><span class="co">#&gt; 7    72        96 NA    NA    NA   </span></span>
+<span><span class="co">#&gt; 8    96       120 NA    NA    NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-vpc-lloq6" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-vpc-lloq6-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="19-censoring_files/figure-html/fig-vpc-lloq6-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="840">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-vpc-lloq6-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;19.2: VPC of the M3 fit to the LLOQ-6 data, with the limit (200 simulations).
+</figcaption></figure>
+</div>
+</div>
+</div>
+<p>The observed median is missing from 48 hours on, where most concentrations are below 6. The fraction plot above is the check for those times. <code><a href="https://ferx-nlme.org/reference/ferx_vpc.html">ferx_vpc()</a></code> needs a ferx-r newer than 0.4.0 (<a href="08-vpc.html" class="quarto-xref"><span>Simulation-based evaluation: VPC</span></a>); the fraction plot works with any version.</p>
 </section><section id="estimation-method" class="level3"><h3 class="anchored" data-anchor-id="estimation-method">Estimation method</h3>
 <p>With FOCEI, the method of this model file, the censored term is evaluated at the individual prediction. FOCE uses a linearized version and reaches a different optimum, and ferx says so:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># suppress the R warning that reports overriding the model file's method</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># suppress the R warning that reports overriding the model file's method</span></span>
 <span><span class="va">fit_foce</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">bloq</span><span class="op">$</span><span class="va">model</span>, <span class="va">bloq</span><span class="op">$</span><span class="va">data</span>, method <span class="op">=</span> <span class="st">"foce"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html">rbind</a></span><span class="op">(</span>focei <span class="op">=</span> <span class="va">fit_m3</span><span class="op">$</span><span class="va">theta</span>, foce <span class="op">=</span> <span class="va">fit_foce</span><span class="op">$</span><span class="va">theta</span><span class="op">)</span></span>
 <span><span class="co">#&gt;            TVCL      TVV      TVKA</span></span>
@@ -901,7 +933,7 @@ Figure&nbsp;19.1: Fraction of observations below the LLOQ of 6: observed (points
 <li>Fit them with <code>bloq_method = "m3"</code>, preferably with FOCEI. <code>sdtab</code> keeps them with <code>NaN</code> residuals.</li>
 <li>
 <code>drop</code> fits censored rows at the limit and is biased. <code>ignore = "CENS == 1"</code> removes them.</li>
-<li>Check a censored model with the fraction below the limit in simulations.</li>
+<li>Check a censored model with the fraction below the limit in simulations, and with <code><a href="https://ferx-nlme.org/reference/ferx_vpc.html">ferx_vpc()</a></code>, which takes the limit from the <code>CENS</code> rows or <code>lloq =</code>.</li>
 </ul>
 <p>Next: <a href="20-pkpd.html" class="quarto-xref"><span>PK/PD and multiple endpoints</span></a> models drug effects together with concentrations.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
@@ -915,7 +947,7 @@ Figure&nbsp;19.1: Fraction of observations below the LLOQ of 6: observed (points
 </div>
 <div class="callout-body-container callout-body">
 <ul>
-<li>R help: <code><a href="https://ferx-nlme.org/reference/ferx_fit.html">?ferx_fit</a></code> (<code>bloq_method</code>, <code>ignore</code>), <code><a href="https://ferx-nlme.org/reference/ferx_simulate.html">?ferx_simulate</a></code>
+<li>R help: <code><a href="https://ferx-nlme.org/reference/ferx_fit.html">?ferx_fit</a></code> (<code>bloq_method</code>, <code>ignore</code>), <code><a href="https://ferx-nlme.org/reference/ferx_simulate.html">?ferx_simulate</a></code>, <code><a href="https://ferx-nlme.org/reference/ferx_vpc.html">?ferx_vpc</a></code>
 </li>
 <li>ferx-core: <a href="https://ferx-nlme.org/ferx-core/model-file/bloq.html">LOQ-censored observations</a>, <a href="https://ferx-nlme.org/ferx-core/data-format.html">data format</a>
 </li>

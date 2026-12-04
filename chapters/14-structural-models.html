@@ -760,16 +760,16 @@ Table&nbsp;14.1: Analytical models and their ODE twins (covariance step skipped)
 <span><span class="co">#&gt; 1       one_cpt_iv      -317.0557  -317.0557      TRUE                0.0</span></span>
 <span><span class="co">#&gt; 2       two_cpt_iv      -858.4806  -858.4806      TRUE                0.1</span></span>
 <span><span class="co">#&gt; 3     three_cpt_iv      -711.8619  -711.8619      TRUE                0.1</span></span>
-<span><span class="co">#&gt; 4         warfarin      -280.3595  -280.3595      TRUE                0.0</span></span>
+<span><span class="co">#&gt; 4         warfarin      -280.3595  -280.3595      TRUE                0.1</span></span>
 <span><span class="co">#&gt; 5   three_cpt_oral      -583.6214  -583.6214      TRUE                0.1</span></span>
-<span><span class="co">#&gt; 6 two_cpt_oral_cov     -1199.3264 -1199.3264      TRUE                0.1</span></span>
+<span><span class="co">#&gt; 6 two_cpt_oral_cov     -1199.3264 -1199.3264      TRUE                0.2</span></span>
 <span><span class="co">#&gt;   seconds_ode</span></span>
-<span><span class="co">#&gt; 1         0.0</span></span>
-<span><span class="co">#&gt; 2         0.1</span></span>
-<span><span class="co">#&gt; 3         0.2</span></span>
+<span><span class="co">#&gt; 1         0.1</span></span>
+<span><span class="co">#&gt; 2         0.2</span></span>
+<span><span class="co">#&gt; 3         0.4</span></span>
 <span><span class="co">#&gt; 4         0.1</span></span>
-<span><span class="co">#&gt; 5         0.4</span></span>
-<span><span class="co">#&gt; 6         0.3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; 5         0.7</span></span>
+<span><span class="co">#&gt; 6         0.8</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </figure>
 </div>
@@ -846,7 +846,7 @@ Table&nbsp;14.1: Analytical models and their ODE twins (covariance step skipped)
 <tr class="even">
 <td>B: expression divisor</td>
 <td><code>obs_scale = V</code></td>
-<td>once per subject</td>
+<td>per observation</td>
 <td>Amount to concentration; a scale that depends on parameters or covariates</td>
 </tr>
 <tr class="odd">
@@ -941,17 +941,41 @@ Table&nbsp;14.2: One-compartment warfarin model with different <code>[scaling]</
 </div>
 <p>Among the bundled examples, the ODE twins above use form B, and most absorption models in <a href="15-absorption.html" class="quarto-xref"><span>Absorption and bioavailability</span></a> use form C.</p>
 </section><section id="a-readout-that-depends-on-time" class="level3"><h3 class="anchored" data-anchor-id="a-readout-that-depends-on-time">A readout that depends on time</h3>
-<p>Form C is evaluated for each observation, so it may use <code>TIME</code>. Form B is evaluated once per subject, so <code>TIME</code> there is rejected:</p>
+<p>Forms B and C are both evaluated at each observation, with its own covariates and time. Form C may use <code>TIME</code> directly. A form B expression has no <code>TIME</code> of its own, so <code>TIME</code> written there is rejected:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">time_in_divisor</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"time_in_obs_scale.ferx"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="fu">set_scaling</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html">readLines</a></span><span class="op">(</span><span class="va">w_ode</span><span class="op">$</span><span class="va">model</span><span class="op">)</span>, <span class="st">"  obs_scale = V * (1 + TIME)"</span><span class="op">)</span>, <span class="va">time_in_divisor</span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/try.html">try</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">time_in_divisor</span>, <span class="va">w_ode</span><span class="op">$</span><span class="va">data</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Error in ferx_rust_fit(model_path = normalizePath(model), data_path = normalizePath(data),  : </span></span>
-<span><span class="co">#&gt;   Error parsing model: [scaling] obs_scale: `V * (1 + TIME)` references the `TIME` built-in (or its `T` alias), but `obs_scale` is a subject-static divisor — it is evaluated once per subject at t = 0 and applied to every observation, so `TIME` would always read 0. Write the time-dependent readout as Form C instead (`y = &lt;expr&gt;`, or `y[CMT=N] = &lt;expr&gt;`), where `TIME` resolves to each observation's own time. See issue #1028. [E_PARSE]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt;   Error parsing model: error parsing the model file /tmp/RtmpnL5fGG/scaling/time_in_obs_scale.ferx: [scaling] obs_scale: `V * (1 + TIME)` references the `TIME` built-in (or its `T` alias), but an `obs_scale` expression has no `TIME` of its own, so it would always read 0. Put the time dependence in an individual parameter the scale reads (it is evaluated at each observation's time), or write the readout as Form C (`y = &lt;expr&gt;`, or `y[CMT=N] = &lt;expr&gt;`), where `TIME` resolves to each observation's own time. See issue #1028. [E_PARSE]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The message gives the way out: put the time dependence in an individual parameter and let the scale read it. Each observation is then divided by that parameter’s value at its own time:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">time_parameter</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"time_in_parameter.ferx"</span><span class="op">)</span></span>
+<span><span class="va">tp_lines</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html">sub</a></span><span class="op">(</span><span class="st">"^  obs_scale = V$"</span>, <span class="st">"  obs_scale = S"</span>, <span class="fu"><a href="https://rdrr.io/r/base/readLines.html">readLines</a></span><span class="op">(</span><span class="va">w_ode</span><span class="op">$</span><span class="va">model</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">tp_lines</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/append.html">append</a></span><span class="op">(</span><span class="va">tp_lines</span>, <span class="st">"  S  = V * (1 + 0.01 * TIME)"</span>, after <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html">grep</a></span><span class="op">(</span><span class="st">"^  KA = "</span>, <span class="va">tp_lines</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html">grepl</a></span><span class="op">(</span><span class="st">"^  S  = V"</span>, <span class="va">tp_lines</span><span class="op">)</span><span class="op">)</span> <span class="op">==</span> <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html">grepl</a></span><span class="op">(</span><span class="st">"^  obs_scale = S$"</span>, <span class="va">tp_lines</span><span class="op">)</span><span class="op">)</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="va">tp_lines</span>, <span class="va">time_parameter</span><span class="op">)</span></span>
+<span><span class="va">parameter_pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_predict.html">ferx_predict</a></span><span class="op">(</span><span class="va">time_parameter</span>, <span class="va">w_ode</span><span class="op">$</span><span class="va">data</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html">all.equal</a></span><span class="op">(</span><span class="va">parameter_pred</span><span class="op">$</span><span class="va">PRED</span>, <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_predict.html">ferx_predict</a></span><span class="op">(</span><span class="va">w_ode</span><span class="op">$</span><span class="va">model</span>, <span class="va">w_ode</span><span class="op">$</span><span class="va">data</span><span class="op">)</span><span class="op">$</span><span class="va">PRED</span> <span class="op">/</span> <span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fl">0.01</span> <span class="op">*</span> <span class="va">parameter_pred</span><span class="op">$</span><span class="va">TIME</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Changed after ferx-r 0.4.0
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In ferx-r 0.4.0, a form B expression is evaluated once per subject, at its baseline covariates and time 0. The model above then divides every observation by <code>S</code> at time 0, without a warning, and a time-varying covariate on <code>V</code> divides later observations by the baseline <code>V</code> (ferx-core <a href="https://github.com/FeRx-NLME/ferx-core/issues/3248">#3248</a>).</p>
+</div>
 </div>
 <p>As form C, the same idea is accepted. Here the readout subtracts a term that grows with time from the concentration, which the predictions confirm:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">time_readout</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"time_readout.ferx"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">time_readout</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"time_readout.ferx"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="fu">set_scaling</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html">readLines</a></span><span class="op">(</span><span class="va">w_ode</span><span class="op">$</span><span class="va">model</span><span class="op">)</span>, <span class="st">"  y = central / V - 0.01 * TIME"</span>,</span>
 <span>                       <span class="va">ode_line</span>, <span class="st">"ode(states=[depot, central])"</span><span class="op">)</span>, <span class="va">time_readout</span><span class="op">)</span></span>
 <span><span class="va">base_pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_predict.html">ferx_predict</a></span><span class="op">(</span><span class="va">w_ode</span><span class="op">$</span><span class="va">model</span>, <span class="va">w_ode</span><span class="op">$</span><span class="va">data</span><span class="op">)</span></span>
@@ -963,7 +987,7 @@ Table&nbsp;14.2: One-compartment warfarin model with different <code>[scaling]</
 </section><section id="several-observed-compartments" class="level3"><h3 class="anchored" data-anchor-id="several-observed-compartments">Several observed compartments</h3>
 <p>With more than one observed <code>CMT</code>, give each one its own entry. <code>emax_pkpd</code> reads a concentration from <code>CMT</code> 2 and an Emax response from <code>CMT</code> 3 (<a href="20-pkpd.html" class="quarto-xref"><span>PK/PD and multiple endpoints</span></a>):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_model_get_section.html">ferx_model_get_section</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"emax_pkpd"</span><span class="op">)</span><span class="op">$</span><span class="va">model</span>, <span class="st">"scaling"</span><span class="op">)</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_model_get_section.html">ferx_model_get_section</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"emax_pkpd"</span><span class="op">)</span><span class="op">$</span><span class="va">model</span>, <span class="st">"scaling"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # [scaling]</span></span>
 <span><span class="co">#&gt;   y[CMT=2] = central / V                                  # plasma conc (mg/L)</span></span>
 <span><span class="co">#&gt;   y[CMT=3] = E0 + EMAX * effect^GAMMA / (EC50^GAMMA + effect^GAMMA)  # Emax PD</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -972,7 +996,7 @@ Table&nbsp;14.2: One-compartment warfarin model with different <code>[scaling]</
 </section><section id="scaling-mistakes-ferx-catches" class="level3"><h3 class="anchored" data-anchor-id="scaling-mistakes-ferx-catches">Scaling mistakes ferx catches</h3>
 <p>A built-in <code>pk</code> model already divides by its volume. <code>obs_scale = V</code> copied from an ODE version divides a second time. <code><a href="https://ferx-nlme.org/reference/ferx_model_validate.html">ferx_model_validate()</a></code> warns, but the model fits, with a different volume:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">double_volume</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"warfarin_double_volume.ferx"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">double_volume</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"warfarin_double_volume.ferx"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="fu">set_scaling</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html">readLines</a></span><span class="op">(</span><span class="va">w</span><span class="op">$</span><span class="va">model</span><span class="op">)</span>, <span class="st">"  obs_scale = V"</span><span class="op">)</span>, <span class="va">double_volume</span><span class="op">)</span></span>
 <span><span class="va">check_double_volume</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_model_validate.html">ferx_model_validate</a></span><span class="op">(</span><span class="va">double_volume</span>, <span class="va">w</span><span class="op">$</span><span class="va">data</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Validating: warfarin_double_volume.ferx </span></span>
@@ -996,16 +1020,16 @@ Table&nbsp;14.2: One-compartment warfarin model with different <code>[scaling]</
 </div>
 <p>A dose attribute read again in <code>[scaling]</code> is an error: <code>F</code> mapped with <code>f=F</code> is already applied to the dose.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">bio</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"bioavailability"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">bio</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"bioavailability"</span><span class="op">)</span></span>
 <span><span class="va">f_twice</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"bioavailability_f_twice.ferx"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="fu">set_scaling</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html">readLines</a></span><span class="op">(</span><span class="va">bio</span><span class="op">$</span><span class="va">model</span><span class="op">)</span>, <span class="st">"  y = central / V * F"</span><span class="op">)</span>, <span class="va">f_twice</span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/try.html">try</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">f_twice</span>, <span class="va">bio</span><span class="op">$</span><span class="va">data</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Error in ferx_rust_fit(model_path = normalizePath(model), data_path = normalizePath(data),  : </span></span>
-<span><span class="co">#&gt;   Error parsing model: [scaling]: `F` is this model's bioavailability — the engine already scales each dose amount by it — but it is also read in [scaling], so the value is applied twice: once at the dose, once where you read it (#1004). If `F` is meant to be bioavailability, remove it from [scaling]; if it is meant to be an ordinary parameter, remove the `f=F` mapping from the `pk(...)` call — the mapping, not the name, is what makes `F` a dose attribute. [E_DOSE_ATTR_DOUBLE_USE]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt;   Error parsing model: error parsing the model file /tmp/RtmpnL5fGG/scaling/bioavailability_f_twice.ferx: [scaling]: `F` is this model's bioavailability — the engine already scales each dose amount by it — but it is also read in [scaling], so the value is applied twice: once at the dose, once where you read it (#1004). If `F` is meant to be bioavailability, remove it from [scaling]; if it is meant to be an ordinary parameter, remove the `f=F` mapping from the `pk(...)` call — the mapping, not the name, is what makes `F` a dose attribute. [E_DOSE_ATTR_DOUBLE_USE]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>A name in <code>[scaling]</code> that is not a state, parameter or built-in is a covariate, and so a required data column. A typo therefore stops the fit instead of reading 0:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">typo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"scaling_typo.ferx"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">typo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"scaling_typo.ferx"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="fu">set_scaling</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html">readLines</a></span><span class="op">(</span><span class="va">w_ode</span><span class="op">$</span><span class="va">model</span><span class="op">)</span>, <span class="st">"  y = central / VV"</span>,</span>
 <span>                       <span class="va">ode_line</span>, <span class="st">"ode(states=[depot, central])"</span><span class="op">)</span>, <span class="va">typo</span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/try.html">try</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">typo</span>, <span class="va">w_ode</span><span class="op">$</span><span class="va">data</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
@@ -1057,7 +1081,7 @@ Table&nbsp;14.2: One-compartment warfarin model with different <code>[scaling]</
 </table>
 <p>Here the same <code>[derived]</code> block is added to the analytical and the ODE warfarin model:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">states_block</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">""</span>, <span class="st">"[derived]"</span>,</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">states_block</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">""</span>, <span class="st">"[derived]"</span>,</span>
 <span>                  <span class="st">"  DEPOT_STATE = depot"</span>,</span>
 <span>                  <span class="st">"  CENTRAL_STATE = central"</span>,</span>
 <span>                  <span class="st">"  CENTRAL_IDX = compartments[1]"</span><span class="op">)</span></span>
@@ -1082,7 +1106,7 @@ Table&nbsp;14.2: One-compartment warfarin model with different <code>[scaling]</
 </div>
 <p>The depot amounts agree. <code>central</code> is the concentration in the analytical model but the amount in the ODE model. The ODE copy has one more line, <code>CONC_FROM_STATE = central / V</code>, which reproduces <code>IPRED</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html">all.equal</a></span><span class="op">(</span><span class="va">fit_states</span><span class="op">$</span><span class="va">sdtab</span><span class="op">$</span><span class="va">DEPOT_STATE</span>, <span class="va">fit_ode_states</span><span class="op">$</span><span class="va">sdtab</span><span class="op">$</span><span class="va">DEPOT_STATE</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html">all.equal</a></span><span class="op">(</span><span class="va">fit_states</span><span class="op">$</span><span class="va">sdtab</span><span class="op">$</span><span class="va">DEPOT_STATE</span>, <span class="va">fit_ode_states</span><span class="op">$</span><span class="va">sdtab</span><span class="op">$</span><span class="va">DEPOT_STATE</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html">all.equal</a></span><span class="op">(</span><span class="va">fit_states</span><span class="op">$</span><span class="va">sdtab</span><span class="op">$</span><span class="va">CENTRAL_STATE</span>, <span class="va">fit_states</span><span class="op">$</span><span class="va">sdtab</span><span class="op">$</span><span class="va">IPRED</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
@@ -1092,7 +1116,7 @@ Table&nbsp;14.2: One-compartment warfarin model with different <code>[scaling]</
 <section id="turning-states-into-analysis-outputs" class="level3"><h3 class="anchored" data-anchor-id="turning-states-into-analysis-outputs">Turning states into analysis outputs</h3>
 <p>States make outputs available that <code>IPRED</code> alone cannot give: the peripheral concentration, the amount left to absorb, and areas computed from the model instead of from the observation times. An integral over a state evaluates the model again on the grid, while an integral over <code>IPRED</code> with <code>step</code> uses the nearest observation value. For the analytical warfarin model, the exact AUC from 0 to 24 hours of each subject follows from its individual parameters, which shows the difference:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">auc_block</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">""</span>, <span class="st">"[derived]"</span>,</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">auc_block</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">""</span>, <span class="st">"[derived]"</span>,</span>
 <span>               <span class="st">"  AUC_IPRED = integral(IPRED, from=0, to=24, step=0.05)"</span>,</span>
 <span>               <span class="st">"  AUC_STATE = integral(compartments[1], from=0, to=24, step=0.05)"</span><span class="op">)</span></span>
 <span><span class="va">auc_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"warfarin_auc.ferx"</span><span class="op">)</span></span>
@@ -1113,7 +1137,7 @@ Table&nbsp;14.2: One-compartment warfarin model with different <code>[scaling]</
 </div>
 <p>(Every warfarin subject received a single dose of 100 at time 0.) The state integral agrees with the exact area; the <code>IPRED</code> integral does not. In the two-compartment covariate model, where every subject received 250 at time 0, the peripheral concentration and the amount remaining in the depot give a per-subject table:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">cov_states</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"two_cpt_oral_cov_states.ferx"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">cov_states</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"two_cpt_oral_cov_states.ferx"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html">readLines</a></span><span class="op">(</span><span class="va">cov</span><span class="op">$</span><span class="va">model</span><span class="op">)</span>, <span class="st">""</span>, <span class="st">"[derived]"</span>,</span>
 <span>             <span class="st">"  CMAX_PERIPH = max(compartments[2])"</span>,</span>
 <span>             <span class="st">"  AUC_PERIPH_0_48 = integral(compartments[2], from=0, to=48, step=0.1)"</span>,</span>
@@ -1142,7 +1166,7 @@ Table&nbsp;14.2: One-compartment warfarin model with different <code>[scaling]</
 <section id="nonlinear-elimination" class="level3"><h3 class="anchored" data-anchor-id="nonlinear-elimination">Nonlinear elimination</h3>
 <p>Michaelis-Menten elimination has no built-in closed form, so <code>mm_oral</code> writes it as ODEs. Here the central state is a concentration, so the model needs no <code>[scaling]</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">mm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"mm_oral"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">mm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"mm_oral"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_model_get_section.html">ferx_model_get_section</a></span><span class="op">(</span><span class="va">mm</span><span class="op">$</span><span class="va">model</span>, <span class="st">"odes"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # [odes]</span></span>
 <span><span class="co">#&gt;   d/dt(depot)   = -KA * depot</span></span>
@@ -1158,7 +1182,7 @@ Table&nbsp;14.2: One-compartment warfarin model with different <code>[scaling]</
 </section><section id="time-inside-the-odes" class="level3"><h3 class="anchored" data-anchor-id="time-inside-the-odes">Time inside the ODEs</h3>
 <p>The right-hand sides of <code>[odes]</code> can use <code>TIME</code>, <code>TAD</code> (time after dose) and <code>TAFD</code> (time after first dose). <code>warfarin_ode_time</code> adds two accumulator states: the concentration integrated over the first 24 hours, and the time spent above 0.5 in the first 24 hours after each dose. It also computes summary columns in <code>[derived]</code> (<a href="12-tables-figures.html" class="quarto-xref"><span>Tables and figures</span></a>):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">ot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"warfarin_ode_time"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">ot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"warfarin_ode_time"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_model_get_section.html">ferx_model_get_section</a></span><span class="op">(</span><span class="va">ot</span><span class="op">$</span><span class="va">model</span>, <span class="st">"odes"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # [odes]</span></span>
 <span><span class="co">#&gt;   d/dt(depot)   = -KA * depot</span></span>
@@ -1178,7 +1202,7 @@ Table&nbsp;14.2: One-compartment warfarin model with different <code>[scaling]</
 </section><section id="which-engine-runs-the-right-hand-side" class="level3"><h3 class="anchored" data-anchor-id="which-engine-runs-the-right-hand-side">Which engine runs the right-hand side</h3>
 <p>ferx compiles the right-hand side of <code>[odes]</code> to native code. A construct outside what the compiler translates, such as a block <code>if (…) { … }</code> statement or a <code>cos</code>, keeps the block on a slower bytecode interpreter instead. The results are the same; only the speed differs. <code><a href="https://ferx-nlme.org/reference/ferx_model_validate.html">ferx_model_validate()</a></code> says so before a fit, and a fit reports it once as an informational <code>ode_rhs_route</code> entry in <code><a href="https://ferx-nlme.org/reference/ferx_get_warnings.html">ferx_get_warnings()</a></code>. A copy of <code>mm_oral</code> that multiplies <code>KM</code> by <code>cos(0 * central)</code>, which is 1, in its elimination term shows the note; the bundled model gets no entry:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">rhs_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"ferx-book-ode-rhs"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">rhs_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"ferx-book-ode-rhs"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files2.html">dir.create</a></span><span class="op">(</span><span class="va">rhs_dir</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">mm_cos</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">rhs_dir</span>, <span class="st">"mm_oral_cos.ferx"</span><span class="op">)</span></span>
 <span><span class="va">mm_cos_lines</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html">sub</a></span><span class="op">(</span><span class="st">"VMAX * central / (KM + central)"</span>,</span>
@@ -1234,23 +1258,23 @@ Table&nbsp;14.2: One-compartment warfarin model with different <code>[scaling]</
 Table&nbsp;14.3: ODE solver settings.
 </figcaption><div aria-describedby="tbl-settings-ode-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="qcrmarqyhb" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#qcrmarqyhb table {
+<div id="fucsjjhdid" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#fucsjjhdid table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#qcrmarqyhb thead, #qcrmarqyhb tbody, #qcrmarqyhb tfoot, #qcrmarqyhb tr, #qcrmarqyhb td, #qcrmarqyhb th {
+#fucsjjhdid thead, #fucsjjhdid tbody, #fucsjjhdid tfoot, #fucsjjhdid tr, #fucsjjhdid td, #fucsjjhdid th {
   border-style: none;
 }
 
-#qcrmarqyhb p {
+#fucsjjhdid p {
   margin: 0;
   padding: 0;
 }
 
-#qcrmarqyhb .gt_table {
+#fucsjjhdid .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -1276,12 +1300,12 @@ Table&nbsp;14.3: ODE solver settings.
   border-left-color: #D3D3D3;
 }
 
-#qcrmarqyhb .gt_caption {
+#fucsjjhdid .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#qcrmarqyhb .gt_title {
+#fucsjjhdid .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -1293,7 +1317,7 @@ Table&nbsp;14.3: ODE solver settings.
   border-bottom-width: 0;
 }
 
-#qcrmarqyhb .gt_subtitle {
+#fucsjjhdid .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -1305,7 +1329,7 @@ Table&nbsp;14.3: ODE solver settings.
   border-top-width: 0;
 }
 
-#qcrmarqyhb .gt_heading {
+#fucsjjhdid .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -1317,13 +1341,13 @@ Table&nbsp;14.3: ODE solver settings.
   border-right-color: #D3D3D3;
 }
 
-#qcrmarqyhb .gt_bottom_border {
+#fucsjjhdid .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#qcrmarqyhb .gt_col_headings {
+#fucsjjhdid .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1338,7 +1362,7 @@ Table&nbsp;14.3: ODE solver settings.
   border-right-color: #D3D3D3;
 }
 
-#qcrmarqyhb .gt_col_heading {
+#fucsjjhdid .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1358,7 +1382,7 @@ Table&nbsp;14.3: ODE solver settings.
   overflow-x: hidden;
 }
 
-#qcrmarqyhb .gt_column_spanner_outer {
+#fucsjjhdid .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1370,15 +1394,15 @@ Table&nbsp;14.3: ODE solver settings.
   padding-right: 4px;
 }
 
-#qcrmarqyhb .gt_column_spanner_outer:first-child {
+#fucsjjhdid .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#qcrmarqyhb .gt_column_spanner_outer:last-child {
+#fucsjjhdid .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#qcrmarqyhb .gt_column_spanner {
+#fucsjjhdid .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -1390,11 +1414,11 @@ Table&nbsp;14.3: ODE solver settings.
   width: 100%;
 }
 
-#qcrmarqyhb .gt_spanner_row {
+#fucsjjhdid .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#qcrmarqyhb .gt_group_heading {
+#fucsjjhdid .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1420,7 +1444,7 @@ Table&nbsp;14.3: ODE solver settings.
   text-align: left;
 }
 
-#qcrmarqyhb .gt_empty_group_heading {
+#fucsjjhdid .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -1435,15 +1459,15 @@ Table&nbsp;14.3: ODE solver settings.
   vertical-align: middle;
 }
 
-#qcrmarqyhb .gt_from_md > :first-child {
+#fucsjjhdid .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#qcrmarqyhb .gt_from_md > :last-child {
+#fucsjjhdid .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#qcrmarqyhb .gt_row {
+#fucsjjhdid .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1462,7 +1486,7 @@ Table&nbsp;14.3: ODE solver settings.
   overflow-x: hidden;
 }
 
-#qcrmarqyhb .gt_stub {
+#fucsjjhdid .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1475,7 +1499,7 @@ Table&nbsp;14.3: ODE solver settings.
   padding-right: 5px;
 }
 
-#qcrmarqyhb .gt_stub_row_group {
+#fucsjjhdid .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1489,15 +1513,15 @@ Table&nbsp;14.3: ODE solver settings.
   vertical-align: top;
 }
 
-#qcrmarqyhb .gt_row_group_first td {
+#fucsjjhdid .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#qcrmarqyhb .gt_row_group_first th {
+#fucsjjhdid .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#qcrmarqyhb .gt_summary_row {
+#fucsjjhdid .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1507,16 +1531,16 @@ Table&nbsp;14.3: ODE solver settings.
   padding-right: 5px;
 }
 
-#qcrmarqyhb .gt_first_summary_row {
+#fucsjjhdid .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#qcrmarqyhb .gt_first_summary_row.thick {
+#fucsjjhdid .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#qcrmarqyhb .gt_last_summary_row {
+#fucsjjhdid .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1526,7 +1550,7 @@ Table&nbsp;14.3: ODE solver settings.
   border-bottom-color: #D3D3D3;
 }
 
-#qcrmarqyhb .gt_grand_summary_row {
+#fucsjjhdid .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1536,7 +1560,7 @@ Table&nbsp;14.3: ODE solver settings.
   padding-right: 5px;
 }
 
-#qcrmarqyhb .gt_first_grand_summary_row {
+#fucsjjhdid .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1546,7 +1570,7 @@ Table&nbsp;14.3: ODE solver settings.
   border-top-color: #D3D3D3;
 }
 
-#qcrmarqyhb .gt_last_grand_summary_row_top {
+#fucsjjhdid .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1556,11 +1580,11 @@ Table&nbsp;14.3: ODE solver settings.
   border-bottom-color: #D3D3D3;
 }
 
-#qcrmarqyhb .gt_striped {
+#fucsjjhdid .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#qcrmarqyhb .gt_table_body {
+#fucsjjhdid .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1569,7 +1593,7 @@ Table&nbsp;14.3: ODE solver settings.
   border-bottom-color: #D3D3D3;
 }
 
-#qcrmarqyhb .gt_footnotes {
+#fucsjjhdid .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1583,7 +1607,7 @@ Table&nbsp;14.3: ODE solver settings.
   border-right-color: #D3D3D3;
 }
 
-#qcrmarqyhb .gt_footnote {
+#fucsjjhdid .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -1592,7 +1616,7 @@ Table&nbsp;14.3: ODE solver settings.
   padding-right: 5px;
 }
 
-#qcrmarqyhb .gt_sourcenotes {
+#fucsjjhdid .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1606,7 +1630,7 @@ Table&nbsp;14.3: ODE solver settings.
   border-right-color: #D3D3D3;
 }
 
-#qcrmarqyhb .gt_sourcenote {
+#fucsjjhdid .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -1614,72 +1638,72 @@ Table&nbsp;14.3: ODE solver settings.
   padding-right: 5px;
 }
 
-#qcrmarqyhb .gt_left {
+#fucsjjhdid .gt_left {
   text-align: left;
 }
 
-#qcrmarqyhb .gt_center {
+#fucsjjhdid .gt_center {
   text-align: center;
 }
 
-#qcrmarqyhb .gt_right {
+#fucsjjhdid .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#qcrmarqyhb .gt_font_normal {
+#fucsjjhdid .gt_font_normal {
   font-weight: normal;
 }
 
-#qcrmarqyhb .gt_font_bold {
+#fucsjjhdid .gt_font_bold {
   font-weight: bold;
 }
 
-#qcrmarqyhb .gt_font_italic {
+#fucsjjhdid .gt_font_italic {
   font-style: italic;
 }
 
-#qcrmarqyhb .gt_super {
+#fucsjjhdid .gt_super {
   font-size: 65%;
 }
 
-#qcrmarqyhb .gt_footnote_marks {
+#fucsjjhdid .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#qcrmarqyhb .gt_asterisk {
+#fucsjjhdid .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#qcrmarqyhb .gt_indent_1 {
+#fucsjjhdid .gt_indent_1 {
   text-indent: 5px;
 }
 
-#qcrmarqyhb .gt_indent_2 {
+#fucsjjhdid .gt_indent_2 {
   text-indent: 10px;
 }
 
-#qcrmarqyhb .gt_indent_3 {
+#fucsjjhdid .gt_indent_3 {
   text-indent: 15px;
 }
 
-#qcrmarqyhb .gt_indent_4 {
+#fucsjjhdid .gt_indent_4 {
   text-indent: 20px;
 }
 
-#qcrmarqyhb .gt_indent_5 {
+#fucsjjhdid .gt_indent_5 {
   text-indent: 25px;
 }
 
-#qcrmarqyhb .katex-display {
+#fucsjjhdid .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#qcrmarqyhb div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#fucsjjhdid div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -1759,7 +1783,7 @@ Table&nbsp;14.3: ODE solver settings.
 <figure class="quarto-float quarto-float-tbl figure"><figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-ode-tolerance-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Table&nbsp;14.4: Default and tight ODE tolerances on <code>mm_oral</code> (covariance step skipped).
 </figcaption><div aria-describedby="tbl-ode-tolerance-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">w_ode</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"warfarin_ode"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">w_ode</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"warfarin_ode"</span><span class="op">)</span></span>
 <span><span class="va">tolerance_runs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">tolerances</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>default <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, tight <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>ode_reltol <span class="op">=</span> <span class="fl">1e-10</span>, ode_abstol <span class="op">=</span> <span class="fl">1e-12</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html">names</a></span><span class="op">(</span><span class="va">tolerances</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">nm</span><span class="op">)</span> <span class="op">{</span></span>
@@ -1773,14 +1797,14 @@ Table&nbsp;14.4: Default and tight ODE tolerances on <code>mm_oral</code> (covar
 <span>             ofv <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">f</span><span class="op">$</span><span class="va">ofv</span>, <span class="fl">5</span><span class="op">)</span>, seconds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/difftime.html">difftime</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html">Sys.time</a></span><span class="op">(</span><span class="op">)</span>, <span class="va">start</span>, units <span class="op">=</span> <span class="st">"secs"</span><span class="op">)</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   tolerance ode_reltol ode_abstol       ofv seconds</span></span>
-<span><span class="co">#&gt; 1   default      1e-04      1e-06 -453.3985     0.2</span></span>
-<span><span class="co">#&gt; 2     tight      1e-10      1e-12 -453.3852     0.9</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; 1   default      1e-04      1e-06 -453.3985     0.5</span></span>
+<span><span class="co">#&gt; 2     tight      1e-10      1e-12 -453.3852     2.2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </figure>
 </div>
 <p>Whether an OFV is settled at the tolerance it was computed with is checked for you. After a FOCE, FOCEI, Gauss-Newton or Laplace fit of an ODE model (not a <code>[mixture]</code> model), ferx re-finds the EBEs and re-scores the objective at tenfold tighter tolerances and warns with <code>W_ODE_OFV_NOT_SETTLED</code> (category <code>ode_solver</code>) when it moves by more than 0.1. At <code>ode_reltol = 1e-4</code> the check passes silently on <code>mm_oral</code>; at <code>1e-2</code> it does not:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">ode_notes</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">settings</span><span class="op">)</span> <span class="op">{</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">ode_notes</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">settings</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="co"># suppress the R warnings that report overriding the model file's settings</span></span>
 <span>  <span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">mm</span><span class="op">$</span><span class="va">model</span>, <span class="va">mm</span><span class="op">$</span><span class="va">data</span>, covariance <span class="op">=</span> <span class="cn">FALSE</span>, settings <span class="op">=</span> <span class="va">settings</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_get_warnings.html">ferx_get_warnings</a></span><span class="op">(</span><span class="va">f</span>, as_df <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -1815,7 +1839,7 @@ Table&nbsp;14.4: Default and tight ODE tolerances on <code>mm_oral</code> (covar
 </div>
 <p><code>ode_method</code> selects the stepper: explicit (<code>rk45</code>, <code>vern7</code>), stiff (<code>rosenbrock23</code>, <code>rodas4</code>, <code>rodas5p</code>) or <code>auto</code>, which takes the exact solution for a linear system and otherwise starts explicit and escalates when stiffness is detected. Naming a stepper makes ferx integrate even a linear system such as <code>warfarin_ode</code>, and <code>ode_method = "linear"</code> asks for the exact solution outright, which a nonlinear system refuses:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html">try</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">mm</span><span class="op">$</span><span class="va">model</span>, <span class="va">mm</span><span class="op">$</span><span class="va">data</span>, settings <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>ode_method <span class="op">=</span> <span class="st">"linear"</span><span class="op">)</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html">try</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">mm</span><span class="op">$</span><span class="va">model</span>, <span class="va">mm</span><span class="op">$</span><span class="va">data</span>, settings <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>ode_method <span class="op">=</span> <span class="st">"linear"</span><span class="op">)</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Error in ferx_rust_fit(model_path = normalizePath(model), data_path = normalizePath(data),  : </span></span>
 <span><span class="co">#&gt;   Fit error: fit option `ode_method = linear`: this [odes] model cannot be propagated exactly — an equation is not linear in the states (a state is multiplied by another state, divided by, raised to a power other than 1, passed to a function, or tested in an `if` condition). Use `ode_method = auto` (the default) to integrate it. [E_ODE_METHOD_LINEAR]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -1824,7 +1848,7 @@ Table&nbsp;14.4: Default and tight ODE tolerances on <code>mm_oral</code> (covar
 <figure class="quarto-float quarto-float-tbl figure"><figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-ode-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Table&nbsp;14.5: ODE steppers on <code>warfarin_ode</code> (covariance step skipped).
 </figcaption><div aria-describedby="tbl-ode-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">ode_methods</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"rk45"</span>, <span class="st">"vern7"</span>, <span class="st">"rosenbrock23"</span>, <span class="st">"rodas4"</span>, <span class="st">"rodas5p"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">ode_methods</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"rk45"</span>, <span class="st">"vern7"</span>, <span class="st">"rosenbrock23"</span>, <span class="st">"rodas4"</span>, <span class="st">"rodas5p"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html">lapply</a></span><span class="op">(</span><span class="va">ode_methods</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">start</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html">Sys.time</a></span><span class="op">(</span><span class="op">)</span></span>
 <span>  <span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">w_ode</span><span class="op">$</span><span class="va">model</span>, <span class="va">w_ode</span><span class="op">$</span><span class="va">data</span>, covariance <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -1835,18 +1859,18 @@ Table&nbsp;14.5: ODE steppers on <code>warfarin_ode</code> (covariance step skip
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     ode_method converged       ofv seconds</span></span>
 <span><span class="co">#&gt; 1         auto      TRUE -280.3595     0.1</span></span>
-<span><span class="co">#&gt; 2         rk45      TRUE -280.3595     0.3</span></span>
-<span><span class="co">#&gt; 3        vern7      TRUE -280.3595     0.5</span></span>
-<span><span class="co">#&gt; 4 rosenbrock23      TRUE -280.3543     3.0</span></span>
-<span><span class="co">#&gt; 5       rodas4      TRUE -280.3595     1.2</span></span>
-<span><span class="co">#&gt; 6      rodas5p      TRUE -280.3595     0.7</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; 2         rk45      TRUE -280.3595     0.6</span></span>
+<span><span class="co">#&gt; 3        vern7      TRUE -280.3595     1.3</span></span>
+<span><span class="co">#&gt; 4 rosenbrock23      TRUE -280.3543     5.2</span></span>
+<span><span class="co">#&gt; 5       rodas4      TRUE -280.3595     2.3</span></span>
+<span><span class="co">#&gt; 6      rodas5p      TRUE -280.3595     1.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </figure>
 </div>
 </section><section id="fits-without-random-effects" class="level3"><h3 class="anchored" data-anchor-id="fits-without-random-effects">Fits without random effects</h3>
 <p>A model may declare no <code>omega</code> at all. All subjects then share one set of parameters (a naive-pooled fit), and <code>sigma</code> carries all the spread:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">pooled</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"one_cpt_iv_pooled"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">pooled</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_example.html">ferx_example</a></span><span class="op">(</span><span class="st">"one_cpt_iv_pooled"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_model_get_section.html">ferx_model_get_section</a></span><span class="op">(</span><span class="va">pooled</span><span class="op">$</span><span class="va">model</span>, <span class="st">"parameters"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # [parameters]</span></span>
 <span><span class="co">#&gt;   theta TVCL(4.0,  0.1, 100.0)</span></span>
@@ -1863,7 +1887,7 @@ Table&nbsp;14.5: ODE steppers on <code>warfarin_ode</code> (covariance step skip
 <p>With no random effects the individual and population predictions are identical.</p>
 </section><section id="the-ode-template-fit" class="level3"><h3 class="anchored" data-anchor-id="the-ode-template-fit">The ODE template fit</h3>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fit_tmpl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">tmpl</span><span class="op">$</span><span class="va">model</span>, <span class="va">tmpl</span><span class="op">$</span><span class="va">data</span>, covariance <span class="op">=</span> <span class="cn">FALSE</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fit_tmpl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">tmpl</span><span class="op">$</span><span class="va">model</span>, <span class="va">tmpl</span><span class="op">$</span><span class="va">data</span>, covariance <span class="op">=</span> <span class="cn">FALSE</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: Model file [fit_options] sets `covariance = true` but ferx_fit()</span></span>
 <span><span class="co">#&gt; argument overrides it with `false`. The call-time value will be used.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>template <span class="op">=</span> <span class="va">fit_tmpl</span><span class="op">$</span><span class="va">ofv</span>, analytical <span class="op">=</span> <span class="fu"><a href="https://ferx-nlme.org/reference/ferx_fit.html">ferx_fit</a></span><span class="op">(</span><span class="va">cov</span><span class="op">$</span><span class="va">model</span>, <span class="va">cov</span><span class="op">$</span><span class="va">data</span>, covariance <span class="op">=</span> <span class="cn">FALSE</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">$</span><span class="va">ofv</span><span class="op">)</span></span>
@@ -1875,7 +1899,7 @@ Table&nbsp;14.5: ODE steppers on <code>warfarin_ode</code> (covariance step skip
 </section><section id="initial-conditions" class="level3"><h3 class="anchored" data-anchor-id="initial-conditions">Initial conditions</h3>
 <p>A subject can start with drug already on board: an endogenous baseline, or what is left of a dose given before the study. On an analytical model the <code>[initial_conditions]</code> block sets that starting amount, as <code>init(compartment) = &lt;expression&gt;</code> for <code>central</code>, <code>depot</code> or a <code>CMT</code> number. The expression is an amount, not a concentration, and may use parameters and covariates. On an ODE model the same line goes inside <code>[odes]</code> instead. Here 50 is placed in the central compartment of both warfarin models:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">baseline_analytical</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"warfarin_baseline.ferx"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">baseline_analytical</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"warfarin_baseline.ferx"</span><span class="op">)</span></span>
 <span><span class="va">w_lines</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readLines.html">readLines</a></span><span class="op">(</span><span class="va">w</span><span class="op">$</span><span class="va">model</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/append.html">append</a></span><span class="op">(</span><span class="va">w_lines</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"[initial_conditions]"</span>, <span class="st">"  init(central) = 50"</span>, <span class="st">""</span><span class="op">)</span>,</span>
 <span>                  after <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html">grep</a></span><span class="op">(</span><span class="st">"^\\[error_model\\]"</span>, <span class="va">w_lines</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span>, <span class="va">baseline_analytical</span><span class="op">)</span></span>
@@ -1906,7 +1930,7 @@ Table&nbsp;14.5: ODE steppers on <code>warfarin_ode</code> (covariance step skip
 </div>
 <p>The two forms give the same predictions: the baseline adds a concentration that decays at the elimination rate. The block is refused on an ODE model, with a message that names the fix:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">block_on_ode</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"warfarin_ode_block.ferx"</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">block_on_ode</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">scaling_dir</span>, <span class="st">"warfarin_ode_block.ferx"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/append.html">append</a></span><span class="op">(</span><span class="va">ode_lines</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"[initial_conditions]"</span>, <span class="st">"  init(central) = 50"</span>, <span class="st">""</span><span class="op">)</span>,</span>
 <span>                  after <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html">grep</a></span><span class="op">(</span><span class="st">"^\\[error_model\\]"</span>, <span class="va">ode_lines</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span>, <span class="va">block_on_ode</span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/try.html">try</a></span><span class="op">(</span><span class="fu"><a href="https://ferx-nlme.org/reference/ferx_predict.html">ferx_predict</a></span><span class="op">(</span><span class="va">block_on_ode</span>, <span class="va">w_ode</span><span class="op">$</span><span class="va">data</span><span class="op">)</span><span class="op">)</span></span>
