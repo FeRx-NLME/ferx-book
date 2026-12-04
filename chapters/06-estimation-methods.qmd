@@ -589,6 +589,54 @@ both_notes[both_notes$category == "optimizer_config", "message"]
 
 So the two do combine, with the division of labour the note describes: the global search looks for the basin from the file's own values, and the perturbed starts probe around it. The note is `info`, not a refusal.
 
+#### A converged fit next to a singular omega
+
+A fit can converge at one optimum while a lower one exists with the variability carried by a different parameter. The sign ferx reads is an estimated omega correlation at the edge: when a converged single-start `foce`, `focei`, `laplace`, `gn` or `gn_hybrid` fit ends with `|ρ| ≥ 0.99`, it refits once from the fit's thetas and sigmas with the model's initial omega. A refit more than 0.5 OFV lower raises the critical `W_LOWER_OPTIMUM_FOUND`, sets the status to `converged_with_issues`, and gives the refit's estimates in the message and in the warning's `details`; the reported estimates are not replaced. Otherwise the fit carries `W_LOWER_OPTIMUM_NOT_FOUND` at `info`, so the run says that it checked. Both are in the `lower_optimum_probe` category. A copy of `two_cpt_iv` with a block omega on `CL`, `V1` and `V2`, fitted to two samples per subject, ends there:
+
+```{r}
+#| label: lower-optimum-probe
+iv <- ferx_example("two_cpt_iv")
+iv_lines <- readLines(iv$model)
+iv_block <- c("  block_omega (ETA_CL, ETA_V1, ETA_V2) = [0.1, 0.05, 0.2, 0.05, 0.05, 0.15]",
+              "  omega ETA_Q ~ 0.1")
+iv_lines <- append(iv_lines[!grepl("^  omega ETA_", iv_lines)], iv_block,
+                   after = grep("^\\[parameters\\]", iv_lines))
+sparse_model <- file.path(estimation_dir, "two_cpt_iv_block.ferx")
+writeLines(iv_lines, sparse_model)
+iv_data <- read.csv(iv$data, na.strings = ".")
+sparse_data <- file.path(estimation_dir, "two_cpt_iv_sparse.csv")
+write.csv(iv_data[iv_data$EVID == 1 | iv_data$TIME %in% c(0.5, 4), ], sparse_data, row.names = FALSE, na = ".")
+fit_sparse <- ferx_fit(sparse_model, sparse_data, verbose = FALSE)
+sparse_rho <- cov2cor(fit_sparse$omega)
+round(sparse_rho[c("ETA_CL", "ETA_V1", "ETA_V2"), c("ETA_CL", "ETA_V1", "ETA_V2")], 4)
+probe <- ferx_get_warnings(fit_sparse, as_df = TRUE)
+probe <- probe[probe$category == "lower_optimum_probe", c("severity", "message")]
+probe$severity
+substr(probe$message, 1, 25)
+```
+
+```{r}
+#| label: check-lower-optimum-probe
+#| include: false
+# The paragraph below: the fit converged from one start with a correlation at |rho| >= 0.99, the
+# probe ran once, and its outcome (read from the fit) matches its severity and the status.
+diag(sparse_rho) <- 0
+probe_found <- startsWith(probe$message, "W_LOWER_OPTIMUM_FOUND")
+stopifnot(isTRUE(fit_sparse$converged), nrow(fit_sparse$starts) == 0, max(abs(sparse_rho)) >= 0.99,
+          nrow(probe) == 1, probe_found || startsWith(probe$message, "W_LOWER_OPTIMUM_NOT_FOUND"),
+          probe$severity == if (probe_found) "critical" else "info",
+          # the NOT_FOUND sentence says the refit landed within 0.5 (it is also raised when the refit fails)
+          probe_found || grepl("not more than 0.5 lower", probe$message, fixed = TRUE),
+          !probe_found || fit_sparse$status == "converged_with_issues")
+```
+
+`r if (probe_found) "Here the refit found a lower optimum: refit from the estimates in its message, or with \x60n_starts > 1\x60, and keep the lower fit." else "Here the refit landed no more than 0.5 below the reported OFV, so this optimum stands; a correlation this close to ±1 still says that two samples per subject cannot separate these random effects."` A multi-start fit, a method chain and a `[mixture]` model are not probed, and the refit's time is not counted in `fit$wall_time_secs` ([ferx-core estimation docs](https://ferx-nlme.org/ferx-core/estimation/foce.html#lower-optimum-probe)).
+
+::: {.callout-important}
+## Needs ferx-r newer than {{< var ferx_r_release >}}
+The `lower_optimum_probe` category is not in ferx-r {{< var ferx_r_release >}}: there a converged fit next to a singular omega is not refitted.
+:::
+
 ### SAEM
 
 The bundled `warfarin_saem` model sets its SAEM options in the model file. With `conddist = TRUE`, SAEM also samples each subject's conditional distribution of the random effects after fitting. `ferx_conddist()` returns it:
@@ -1075,6 +1123,7 @@ See the ferx-core [warnings page](https://ferx-nlme.org/ferx-core/warnings.html)
 - `gradient_fallback` (info): a slower fallback gradient or sampler path was taken.
 - `mu_referencing` (warning or info): mu-referencing is missing or partial. Prefer forms like `CL = TVCL * exp(ETA_CL)` for SAEM and Bayes.
 - `optimizer_config` (warning or info): a note on, or failure of, the `global_search` configuration.
+- `lower_optimum_probe` (critical or info): a converged single-start fit with an omega correlation at `|ρ| ≥ 0.99` was refitted once from the initial omega; critical when the refit is more than 0.5 OFV lower (above).
 - `multi_start` (info): one line per multi-start fit, saying how many starts converged, which won, and whether the converged starts agree; `fit$starts` has the detail.
 - `cancelled` (info): the run was cancelled by the user.
 - `threads` (info or warning): a note on thread-count efficiency, or a warning when a `threads` count or `RAYON_NUM_THREADS` asks for more workers than there are CPUs, so the workers time-share the cores, or when `RAYON_NUM_THREADS` is not a positive integer and was ignored (`0` means the default and raises nothing).

@@ -140,7 +140,7 @@ Without `[scaling]`, the raw output is compared with `DV` directly. The block ha
 | Form | Syntax | Evaluated | Use |
 |---|---|---|---|
 | A: constant divisor | `obs_scale = 1000` | once | Fixed unit conversion |
-| B: expression divisor | `obs_scale = V` | once per subject | Amount to concentration; a scale that depends on parameters or covariates |
+| B: expression divisor | `obs_scale = V` | per observation | Amount to concentration; a scale that depends on parameters or covariates |
 | C: readout expression | `y = central / V` | per observation | Any expression of states, parameters, covariates and `TIME`; replaces the default readout |
 | Per compartment | `obs_scale[CMT=2] = ...`, `y[CMT=3] = ...` | as above | A different scale for each observed `CMT` |
 
@@ -211,7 +211,7 @@ Among the bundled examples, the ODE twins above use form B, and most absorption 
 
 ### A readout that depends on time
 
-Form C is evaluated for each observation, so it may use `TIME`. Form B is evaluated once per subject, so `TIME` there is rejected:
+Forms B and C are both evaluated at each observation, with its own covariates and time. Form C may use `TIME` directly. A form B expression has no `TIME` of its own, so `TIME` written there is rejected:
 
 ```{r}
 #| label: scaling-time
@@ -219,6 +219,33 @@ time_in_divisor <- file.path(scaling_dir, "time_in_obs_scale.ferx")
 writeLines(set_scaling(readLines(w_ode$model), "  obs_scale = V * (1 + TIME)"), time_in_divisor)
 try(ferx_fit(time_in_divisor, w_ode$data, verbose = FALSE))
 ```
+
+The message gives the way out: put the time dependence in an individual parameter and let the scale read it. Each observation is then divided by that parameter's value at its own time:
+
+```{r}
+#| label: scaling-time-parameter
+time_parameter <- file.path(scaling_dir, "time_in_parameter.ferx")
+tp_lines <- sub("^  obs_scale = V$", "  obs_scale = S", readLines(w_ode$model))
+tp_lines <- append(tp_lines, "  S  = V * (1 + 0.01 * TIME)", after = grep("^  KA = ", tp_lines))
+stopifnot(sum(grepl("^  S  = V", tp_lines)) == 1, sum(grepl("^  obs_scale = S$", tp_lines)) == 1)
+writeLines(tp_lines, time_parameter)
+parameter_pred <- ferx_predict(time_parameter, w_ode$data)
+all.equal(parameter_pred$PRED, ferx_predict(w_ode$model, w_ode$data)$PRED / (1 + 0.01 * parameter_pred$TIME))
+```
+
+```{r}
+#| label: check-scaling-time-parameter
+#| include: false
+# The paragraph above: an obs_scale that reads a TIME-dependent parameter divides each
+# observation by that parameter at the observation's own time.
+stopifnot(isTRUE(all.equal(parameter_pred$PRED,
+                           ferx_predict(w_ode$model, w_ode$data)$PRED / (1 + 0.01 * parameter_pred$TIME))))
+```
+
+::: {.callout-note}
+## Changed after ferx-r {{< var ferx_r_release >}}
+In ferx-r {{< var ferx_r_release >}}, a form B expression is evaluated once per subject, at its baseline covariates and time 0. The model above then divides every observation by `S` at time 0, without a warning, and a time-varying covariate on `V` divides later observations by the baseline `V` (ferx-core [#3248](https://github.com/FeRx-NLME/ferx-core/issues/3248)).
+:::
 
 As form C, the same idea is accepted. Here the readout subtracts a term that grows with time from the concentration, which the predictions confirm:
 

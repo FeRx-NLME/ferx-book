@@ -177,6 +177,35 @@ ggplot(simulated_fraction, aes(TIME)) +
   labs(x = "Time (h)", y = "Fraction below LLOQ")
 ```
 
+`ferx_vpc()` (@sec-vpc) draws the concentration VPC of the same fit with the limit. It takes `lloq` from the `CENS = 1` rows; `lloq = 6` states it. vpc counts the censored observations as below the limit when it computes the observed percentiles, so a percentile is not drawn in a bin where a larger share of observations than that percentile's level is censored:
+
+```{r}
+#| label: fig-vpc-lloq6
+#| fig-cap: "VPC of the M3 fit to the LLOQ-6 data, with the limit (200 simulations)."
+ferx_vpc(fit_lloq6, n_sim = 200, seed = 1, lloq = 6)
+lloq6_vpc <- ferx_vpc(fit_lloq6, n_sim = 200, seed = 1, lloq = 6, vpcdb = TRUE)
+lloq6_vpc$aggr_obs[, c("bin_min", "bin_max", "obs5", "obs50", "obs95")]
+```
+
+```{r}
+#| label: check-vpc-lloq6
+#| include: false
+# The paragraph above: lloq = 6 is the limit the CENS rows give, and an observed percentile is
+# missing exactly in the bins whose censored share exceeds its level.
+default_vpc <- ferx_vpc(fit_lloq6, n_sim = 200, seed = 1, vpcdb = TRUE)
+censored_share <- lloq6_vpc$obs |>
+  group_by(bin) |>
+  summarise(share = mean(is.na(dv) | dv < 6), .groups = "drop")
+agg <- inner_join(lloq6_vpc$aggr_obs, censored_share, by = "bin")
+stopifnot(default_vpc$lloq == 6, identical(default_vpc$aggr_obs, lloq6_vpc$aggr_obs),
+          all(is.na(agg$obs5) == (agg$share > 0.05)), all(is.na(agg$obs50) == (agg$share > 0.5)),
+          all(is.na(agg$obs95) == (agg$share > 0.95)), any(is.na(agg$obs5)), any(!is.na(agg$obs5)),
+          # the sentence below: the median is missing from 48 h on and only there
+          all(is.na(agg$obs50) == (agg$bin_min >= 48)))
+```
+
+The observed median is missing from 48 hours on, where most concentrations are below 6. The fraction plot above is the check for those times. `ferx_vpc()` needs a ferx-r newer than {{< var ferx_r_release >}} (@sec-vpc); the fraction plot works with any version.
+
 ### Estimation method
 
 With FOCEI, the method of this model file, the censored term is evaluated at the individual prediction. FOCE uses a linearized version and reaches a different optimum, and ferx says so:
@@ -205,12 +234,12 @@ ferx_get_warnings(fit_foce, as_df = TRUE)[, c("severity", "category")]
 - Mark censored observations with `CENS` (1 below the LLOQ, −1 above the ULOQ) and put the limit in `DV`.
 - Fit them with `bloq_method = "m3"`, preferably with FOCEI. `sdtab` keeps them with `NaN` residuals.
 - `drop` fits censored rows at the limit and is biased. `ignore = "CENS == 1"` removes them.
-- Check a censored model with the fraction below the limit in simulations.
+- Check a censored model with the fraction below the limit in simulations, and with `ferx_vpc()`, which takes the limit from the `CENS` rows or `lloq =`.
 
 Next: @sec-pkpd models drug effects together with concentrations.
 
 ::: {.callout-tip}
 ## Reference
-- R help: `?ferx_fit` (`bloq_method`, `ignore`), `?ferx_simulate`
+- R help: `?ferx_fit` (`bloq_method`, `ignore`), `?ferx_simulate`, `?ferx_vpc`
 - ferx-core: [LOQ-censored observations](https://ferx-nlme.org/ferx-core/model-file/bloq.html), [data format](https://ferx-nlme.org/ferx-core/data-format.html)
 :::
