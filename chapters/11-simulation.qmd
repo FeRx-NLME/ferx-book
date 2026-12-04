@@ -233,6 +233,21 @@ sim_sir <- ferx_simulate_with_uncertainty(cov$model, single_file, fit_sir,
 length(unique(sim_sir$DRAW))
 ```
 
+The kept draws are on the fit. `fit$sir_resamples` holds `sir_resamples_n` parameter vectors of `sir_resamples_dim` values each, flattened into one numeric vector:
+
+```{r}
+#| label: sir-resamples
+c(n = fit_sir$sir_resamples_n, dim = fit_sir$sir_resamples_dim, length = length(fit_sir$sir_resamples))
+```
+
+```{r}
+#| label: check-sir-resamples
+#| include: false
+# The prose: n vectors of dim values, flattened into one numeric vector.
+stopifnot(is.numeric(fit_sir$sir_resamples), is.null(dim(fit_sir$sir_resamples)),
+          length(fit_sir$sir_resamples) == fit_sir$sir_resamples_n * fit_sir$sir_resamples_dim)
+```
+
 ### Matched simulation of observed data
 
 In real-world data, dosing often depends on the patient: higher clearance, more frequent dosing. A plain simulation assigns random effects to subjects at random, which breaks that link. It can then make a VPC look wrong even when the model is right. `match` reassigns each replicate's simulated random effects to the observed subjects by propensity-score matching against their estimated random effects. The options are `TRUE` or `"optimal"` (recommended), `"nearest"` and `"rank"`. Simulating the observed dataset with and without matching, and comparing each subject's typical simulated concentration with its observed one, shows what changes:

@@ -388,7 +388,7 @@ out <- c(out, "## Check report codes", "",
 fs <- inv[inv$kind == "fit_slot", ]
 fs <- fs[order(tolower(fs$name)), ]
 out <- c(out, "## Fit object slots", "",
-  "Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin example and a variational-inference fit of the `two_cpt_oral_base` example. Some slots are `NULL` unless the corresponding step or model feature is used. Descriptions are the first sentence of the entry in `?ferx_fit`, where it has one.", "",
+  "Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin example, the same fit after `ferx_sir()` with kept resamples, and a variational-inference fit of the `two_cpt_oral_base` example. Some slots are `NULL` unless the corresponding step or model feature is used. Descriptions are the first sentence of the entry in `?ferx_fit`, where it has one.", "",
   md_table(data.frame(Slot = code(fs$name),
                       Description = vapply(fs$name, function(n) if (is.null(value_items[[n]])) "" else first_sentence(value_items[[n]]), ""),
                       check.names = FALSE)))

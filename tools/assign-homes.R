@@ -126,7 +126,9 @@ warning_home <- c(
   vi_bad_basin = 6
 )
 # Fit slots default to the reference; these have a chapter that shows them.
-fit_slot_home <- c(vi = 6, eta_cov = 7)
+fit_slot_home <- c(vi = 6, eta_cov = 7,
+                   sir_ess = 10, sir_ci_theta = 10, sir_ci_omega = 10, sir_ci_sigma = 10,
+                   sir_resamples = 11, sir_resamples_n = 11, sir_resamples_dim = 11)
 
 rule <- function(kind, name, parent, detail) {
   n <- switch(kind,
