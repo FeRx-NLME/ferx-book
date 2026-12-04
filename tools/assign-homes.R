@@ -128,7 +128,8 @@ warning_home <- c(
 # Fit slots default to the reference; these have a chapter that shows them.
 fit_slot_home <- c(vi = 6, eta_cov = 7,
                    sir_ess = 10, sir_ci_theta = 10, sir_ci_omega = 10, sir_ci_sigma = 10,
-                   sir_resamples = 11, sir_resamples_n = 11, sir_resamples_dim = 11)
+                   sir_resamples = 11, sir_resamples_n = 11, sir_resamples_dim = 11,
+                   sir_ci_kappa = 24, omega_iov = 16, ebe_kappas = 16)
 
 rule <- function(kind, name, parent, detail) {
   n <- switch(kind,

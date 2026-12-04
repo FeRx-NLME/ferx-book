@@ -263,7 +263,7 @@ installed pinned package, plus ferx-core at the locked SHA via `git show <ferx_c
 | dsl_block | pinned `BLOCK_REGISTRY` | 22 | `[block]` mentioned |
 | data_column | pinned `DATA_BLOCK_ROLES` | 14 | column named |
 | warning_code | pinned `WarningCode::as_str()` (`src/types.rs`) | 34 | `` `token` `` in home chapter's "Warnings you may see here" |
-| fit_slot | `names()` of a real warfarin fit, unioned with a VI fit of `two_cpt_oral_base` (#54) and a SIR run with kept resamples (#94) | 157 at b08d24a (108 at v2 start) | named in home chapter (ch 26 generated table) |
+| fit_slot | `names()` of a real warfarin fit, unioned with a VI fit of `two_cpt_oral_base` (#54) and a SIR run with kept resamples on `warfarin_iov` (#94) | 167 at b08d24a (108 at v2 start) | named in home chapter (ch 26 generated table) |
 | unavailable | §3 right column | ~10 | ch 25 table + pointer at point of need |
 
 **Validation and parse diagnostics** (`E_*` / `W_*` codes from `ferx_model_validate()`,
