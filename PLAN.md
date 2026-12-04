@@ -127,7 +127,7 @@ track engine main, ahead of the pin.
 
 | Available (pinned ferx-r) | Not available from R: mention + pointer |
 |---|---|
-| methods foce, focei, laplace (+`n_agq`), saem, gn, gn_hybrid, imp, impmap, bayes; chains | `vi`: (at the pin b08d24a, `method = "vi"` runs too, ferx-r #653; #54) the `method` argument rejects it, **but `method = vi` in `[fit_options]` runs from R** (corrected in Step 5: two_cpt_oral_base, 19 s, estimates ≈ FOCEI; `ofv` NaN unless `vi_final_ofv = laplace`). Covered in ch06; `vi_*` rows re-homed to ch06 |
+| methods foce, focei, laplace (+`n_agq`), saem, gn, gn_hybrid, imp, impmap, bayes; chains | `vi`: at 0.4.0 the `method` argument rejects it (`match.arg`; at b08d24a it runs, ferx-r #653, #54), **but `method = vi` in `[fit_options]` runs from R** (corrected in Step 5: two_cpt_oral_base, 19 s, estimates ≈ FOCEI; `ofv` NaN unless `vi_final_ofv = laplace`). Covered in ch06; `vi_*` rows re-homed to ch06 |
 | covsearch, modelsearch, ruvsearch, iivsearch, iovsearch, amd, search config/space/coverage/results | globalsearch (ferx-core CLI) |
 | covariance step, SIR, bootstrap (**verified seed-deterministic**; only `seconds`/timing and the printed directory differ), bayes posterior, `ferx_simulate_with_uncertainty` | — |
 | `ferx_simulate_adaptive` + `[adaptive_dosing]` | MAP-Bayesian dose individualisation (doesn't exist) |

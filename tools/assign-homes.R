@@ -123,7 +123,7 @@ warning_home <- c(
   data_quality = 3, ode_solver = 14, flip_flop = 15, absorption_twin_declined = 15,
   omega_structure = 16, bloq_method = 19, simulation = 22, experimental = 25,
   uncertainty_draws_skipped = 11,
-  vi_bad_basin = 26
+  vi_bad_basin = 6
 )
 # Fit slots default to the reference; these have a chapter that shows them.
 fit_slot_home <- c(vi = 6, eta_cov = 7)
