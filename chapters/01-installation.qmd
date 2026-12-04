@@ -216,12 +216,14 @@ file.exists(system.file("COPYRIGHTS", package = "ferx"))
 
 Open it with `file.show(system.file("COPYRIGHTS", package = "ferx"))`. The MIT license of the package's own code does not change the terms of the linked code: whoever distributes the compiled package, for example in a container image, distributes that code too and has to follow its licenses. `COPYRIGHTS` also explains how to rebuild the package against a modified ferx-search, as the LGPL allows.
 
+One bundled example dataset is not MIT: the data of `ferx_example("mbma_naproxen")`, the published meta-analysis of Boucher and Bennetts ([doi:10.1002/psp4.12299](https://doi.org/10.1002/psp4.12299)) that @sec-mbma-naproxen fits, are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). ferx ships them by the authors' written permission, which does not relicense the data: commercial use of them is not granted. Section 3 of `COPYRIGHTS` says so, with the license text beside it.
+
 ```{r}
 #| label: check-licenses
 #| include: false
 # The paragraphs above: package code MIT; ferx-core/ferx-tools MIT; ferx-search
 # LGPL-3.0-or-later and called by the search tools named; NLopt under the LGPL through
-# its LGPL-2.1-or-later Luksan routines; COPYRIGHTS and the three license texts installed.
+# its LGPL-2.1-or-later Luksan routines; COPYRIGHTS and the four license texts installed.
 cr <- readLines(system.file("COPYRIGHTS", package = "ferx"))
 # One entry of the COPYRIGHTS list: from its first line to the next blank line.
 entry <- function(start) {
@@ -238,7 +240,10 @@ stopifnot(
   has(entry("^\\s+NLopt"), "Luksan", "LGPL-2.1-or-later", "governed by the LGPL"),
   has(paste(cr, collapse = " "), "modified ferx-search"),
   file.exists(file.path(system.file("licenses", package = "ferx"),
-                        c("LGPL-3.0.txt", "GPL-3.0.txt", "LGPL-2.1.txt")))
+                        c("LGPL-3.0.txt", "GPL-3.0.txt", "LGPL-2.1.txt", "CC-BY-NC-4.0.txt"))),
+  # The mbma_naproxen paragraph: CC BY-NC 4.0, not MIT, no commercial use, in section 3.
+  has(paste(cr, collapse = " "), "mbma_naproxen", "CC BY-NC 4.0", "NOT covered by the MIT License",
+      "commercial use of it is not granted")
 )
 ```
 

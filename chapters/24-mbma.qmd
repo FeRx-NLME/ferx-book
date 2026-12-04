@@ -11,11 +11,11 @@ source(if (file.exists("_common.R")) "_common.R" else "chapters/_common.R")
 
 A model-based meta-analysis (MBMA) fits a dose-response and time-course model to published summary data: one mean per study arm and visit, with its standard error and the number of patients behind it. There are no individual patients. Each row counts according to its precision, and arms differ from one another more than their sampling error alone explains.
 
-This chapter fits the bundled `mbma_placebo` example. It covers the arm-level data shape and `ferx_mbma_data()`, inverse-variance weighting with `weight =` on the error model, between-arm variability as a weighted kappa, an unstructured placebo time course as a theta level block, and how to read, save and resample such a fit. If your meta-analysis already exists as a compartment-free nlmixr2 model, `ferxtranslate::nlmixr2_to_ferx()` from the [ferxtranslate](https://github.com/FeRx-NLME/translator) package translates it to a ferx model to start from (`output =` writes the file).
+This chapter fits the bundled `mbma_placebo` example. It covers the arm-level data shape and `ferx_mbma_data()`, inverse-variance weighting with `weight =` on the error model, between-arm variability as a weighted kappa, an unstructured placebo time course as a theta level block, and how to read, save and resample such a fit. It ends with a published case study, the bundled `mbma_naproxen` example, whose fit reproduces the published estimates. If your meta-analysis already exists as a compartment-free nlmixr2 model, `ferxtranslate::nlmixr2_to_ferx()` from the [ferxtranslate](https://github.com/FeRx-NLME/translator) package translates it to a ferx model to start from (`output =` writes the file).
 
 ::: {.callout-important}
 ## Needs ferx-r newer than {{< var ferx_r_release >}}
-This chapter needs the build the book is pinned to (@sec-installation). ferx-r {{< var ferx_r_release >}} has no `ferx_mbma_data()` (nor `print()` for its result), no `mbma_placebo` example, no `fit$theta_levels` and no `ferx_contrast_vpc()` (nor `print()` or `plot()` for its result). Fitting a data.frame, the `.fitrx` round trip of a level block, the standard error and SIR interval of each level, `ferx_sir()` / `ferx_covariance()` following the fit's own settings, the fit's verdict (`fit$status`, `fit$status_label`, `fit$status_reasons`) and `fit$held_at_bound`, a profiled level block (`profile`, `fit$profiled_blocks`, bounds on it and the deprecated `fit$profiled_levels_at_bound`), a level block read by a `[binary_model]` predictor (and profiled there), the probit link of `[binary_model]`, `pnorm()` in a model expression, nested variability levels (`level`, `fit$kappa_levels`, `fit$ebe_kappas_by_level`, the `nested_levels` example) and a within-arm residual `correlation` line are newer than {{< var ferx_r_release >}} as well.
+This chapter needs the build the book is pinned to (@sec-installation). ferx-r {{< var ferx_r_release >}} has no `ferx_mbma_data()` (nor `print()` for its result), no `mbma_placebo` or `mbma_naproxen` example, no `fit$theta_levels` and no `ferx_contrast_vpc()` (nor `print()` or `plot()` for its result). Fitting a data.frame, the `.fitrx` round trip of a level block, the standard error and SIR interval of each level, `ferx_sir()` / `ferx_covariance()` following the fit's own settings, the fit's verdict (`fit$status`, `fit$status_label`, `fit$status_reasons`) and `fit$held_at_bound`, a profiled level block (`profile`, `fit$profiled_blocks`, bounds on it and the deprecated `fit$profiled_levels_at_bound`), a level block read by a `[binary_model]` predictor (and profiled there), the probit link of `[binary_model]`, `pnorm()` in a model expression, nested variability levels (`level`, `fit$kappa_levels`, `fit$ebe_kappas_by_level`, the `nested_levels` example) and a within-arm residual `correlation` line are newer than {{< var ferx_r_release >}} as well.
 :::
 
 ::: {.callout-warning}
@@ -1222,6 +1222,159 @@ stopifnot(fit_rsr$covariance_status == "computed", fit_s$covariance_status == "f
           any(grepl("S has rank at most", ferx_get_warnings(fit_s, as_df = TRUE)$message, fixed = TRUE)))
 ```
 
+## A published case study: naproxen vs placebo {#sec-mbma-naproxen}
+
+`mbma_placebo` is synthetic, so its truth is known. `ferx_example("mbma_naproxen")` is a published analysis instead: the naproxen-vs-placebo case study of Boucher and Bennetts, "Many Flavors of Model-Based Meta-Analysis: Part II - Modeling Summary Level Longitudinal Responses", *CPT: Pharmacometrics & Systems Pharmacology* 2018;7(5):288-297, [doi:10.1002/psp4.12299](https://doi.org/10.1002/psp4.12299). Its 18 osteoarthritis trials each report the mean WOMAC pain score of a placebo arm and a naproxen arm over time.
+
+::: {.callout-important}
+## The data are CC BY-NC 4.0, not MIT
+The `mbma_naproxen` data are the article's supplementary file, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). They are the one bundled dataset that the MIT license of the ferx package does not cover (@sec-licenses). ferx ships them by the authors' written permission (2026-12-04), which allows distribution with the ferx R package but does not relicense the data: **commercial use of the data is not granted**. Cite the article when you use them. The book loads them from the installed package and keeps no copy. Section 3 of `system.file("COPYRIGHTS", package = "ferx")` and `system.file("examples", "mbma_naproxen", "README.md", package = "ferx")` give the provenance, the modifications made to the original file and its checksums.
+:::
+
+```{r}
+#| label: naproxen-data
+nap <- ferx_example("mbma_naproxen")
+nap_data <- read.csv(nap$data)
+head(nap_data, 4)
+c(studies = n_distinct(nap_data$ID), arms = nrow(distinct(nap_data, ID, ARM)), rows = nrow(nap_data))
+```
+
+The layout is the one of `mbma_placebo`, with other column names: `ID` is the study, `ARM` the arm (0 placebo, 1 naproxen, also read as the covariate `TRT`), `FLARE` marks a flare-design trial, `WPSE` is the reported standard error of the arm mean and `NIND` the arm size. `DV` is not the arm mean, as the next section explains.
+
+### Weighting by hand: `DV / SE`
+
+The published model weights each arm mean by `1 / SE^2`, written in the form the paper uses: `DV` is the arm mean divided by its standard error, the prediction is divided by the same `WPSE`, and the residual variance is fixed to 1. The model is compartment-free, an Emax time course on the arm mean with between-study variability on E0 and Emax:
+
+```{r}
+#| label: naproxen-model
+ferx_model_get_section(nap$model, "individual_parameters")
+ferx_model_get_section(nap$model, "structural_model")
+ferx_model_get_section(nap$model, "error_model")
+```
+
+The paper adds a negative Emax to the baseline; this model subtracts a positive `EMAX`. Every Emax-family estimate (`TVEMAX`, `B_EMAX_FLARE`, `B_EMAX_TRT`) is therefore the negation of the published one. `B_LET50_TRT` shifts log ET50, so ET50 for naproxen is `TVET50 * exp(B_LET50_TRT)`.
+
+```{r}
+#| label: naproxen-fit
+fit_nap <- ferx_fit(nap$model, nap$data, verbose = FALSE)
+fit_nap$status_label
+fit_nap$ofv
+```
+
+```{r}
+#| label: check-naproxen-fit
+#| include: false
+# The prose: the fit converges with a computed covariance step.
+stopifnot(identical(fit_nap$status, "converged"), fit_nap$covariance_status == "computed",
+          n_distinct(nap_data$ID) == 18, nrow(distinct(nap_data, ID, ARM)) == 36)
+```
+
+### Against Table 2 of the paper
+
+The published estimates are those of Table 2 (its NONMEM column). The Emax-family values are negated to compare like with like, and `fit_nap$omega` holds variances where the paper reports standard deviations:
+
+```{r}
+#| label: naproxen-table2
+nap_theta <- fit_nap$theta
+naproxen_table <- data.frame(
+  quantity = c("E0, non-flare", "flare effect on E0", "Emax, non-flare (paper: negative)",
+               "flare effect on Emax (paper: negative)", "naproxen effect on Emax (paper: negative)",
+               "ET50, placebo (weeks)", "ET50, naproxen (weeks)", "SD of eta on E0", "SD of eta on Emax"),
+  published = c(5.20, 0.96, 1.16, 0.82, 0.79, 0.69, 0.21, 0.62, 0.74),
+  ferx = c(nap_theta[["TVE0"]], nap_theta[["B_E0_FLARE"]], nap_theta[["TVEMAX"]], nap_theta[["B_EMAX_FLARE"]], nap_theta[["B_EMAX_TRT"]],
+           nap_theta[["TVET50"]], nap_theta[["TVET50"]] * exp(nap_theta[["B_LET50_TRT"]]),
+           sqrt(fit_nap$omega["ETA_E0", "ETA_E0"]), sqrt(fit_nap$omega["ETA_EMAX", "ETA_EMAX"]))
+)
+naproxen_table$ferx <- round(naproxen_table$ferx, 3)
+naproxen_table
+```
+
+```{r}
+#| label: check-naproxen-table2
+#| include: false
+# The prose: every estimate rounds to the published value at its two decimals.
+stopifnot(all(abs(round(naproxen_table$ferx, 2) - naproxen_table$published) < 1e-9))
+```
+
+Every estimate rounds to the published value at the two decimals the paper prints. The headline estimate is the naproxen effect on Emax, `B_EMAX_TRT`. The paper's three fitting methods give it standard errors from 0.06 to 0.09, and the fit's standard error lies in that range:
+
+```{r}
+#| label: naproxen-headline
+nap_est <- fit_nap$theta[["B_EMAX_TRT"]]
+nap_se <- fit_nap$se_theta[["B_EMAX_TRT"]]
+round(c(estimate = nap_est, se = nap_se, lower95 = nap_est - 1.96 * nap_se, upper95 = nap_est + 1.96 * nap_se), 3)
+```
+
+```{r}
+#| label: check-naproxen-headline
+#| include: false
+# The prose: the SE lies in the published range 0.06 to 0.09.
+stopifnot(nap_se >= 0.06, nap_se <= 0.09)
+```
+
+On the WOMAC scale, the typical time course (random effects at 0) of each design and treatment is drawn over the observed arm means, `DV * WPSE`:
+
+```{r}
+#| label: fig-naproxen-typical
+#| fig-cap: "Naproxen MBMA: observed arm means (points) and the typical time course of each arm type (lines), on the WOMAC pain scale."
+#| fig-height: 3.5
+nap_typical <- expand.grid(TIME = seq(0, max(nap_data$TIME), length.out = 100), TRT = 0:1, FLARE = 0:1) |>
+  mutate(E0 = nap_theta[["TVE0"]] + nap_theta[["B_E0_FLARE"]] * FLARE,
+         EMAX = nap_theta[["TVEMAX"]] + nap_theta[["B_EMAX_FLARE"]] * FLARE + nap_theta[["B_EMAX_TRT"]] * TRT,
+         ET50 = nap_theta[["TVET50"]] * exp(nap_theta[["B_LET50_TRT"]] * TRT),
+         WP = E0 - EMAX * TIME / (TIME + ET50))
+arm_type <- function(d) mutate(d, arm = ifelse(TRT == 1, "naproxen", "placebo"),
+                               design = ifelse(FLARE == 1, "Flare trials", "Non-flare trials"))
+ggplot(arm_type(nap_data), aes(TIME, DV * WPSE, colour = arm)) +
+  geom_point(alpha = 0.6) +
+  geom_line(data = arm_type(nap_typical), aes(TIME, WP), linewidth = 1) +
+  facet_wrap(~design) +
+  labs(x = "Week", y = "Mean WOMAC pain", colour = NULL)
+```
+
+The fit raises `dw_autocorrelation` with a Durbin-Watson statistic of `r round(fit_nap$dw_statistic, 2)`, below 2: positive autocorrelation, as the visits of one arm share what the model leaves out. The published model has no between-arm variability, so the bundled one has none either. `ARM` is in the data as the occasion for a between-arm kappa like `KAPPA_ARM` above, should you want to add one.
+
+```{r}
+#| label: check-naproxen-dw
+#| include: false
+stopifnot("dw_autocorrelation" %in% ferx_get_warnings(fit_nap, as_df = TRUE)$category,
+          fit_nap$dw_statistic < 1.5)
+```
+
+### The same model with `weight =`
+
+The hand-built weighting and `weight =` on the error model, as `mbma_placebo` uses it, are the same model. Put the arm mean back on its own scale, drop the division from the prediction and weight the residual by `WPSE` instead:
+
+```{r}
+#| label: naproxen-natural
+natural_data <- mutate(nap_data, DV = DV * WPSE)
+natural_csv <- file.path(mbma_dir, "mbma_naproxen_natural.csv")
+write.csv(natural_data, natural_csv, row.names = FALSE)
+natural_lines <- readLines(nap$model)
+natural_lines <- sub("y   = (E0 - EFF) / WPSE", "y   = E0 - EFF", natural_lines, fixed = TRUE)
+natural_lines <- sub("DV ~ additive(ADD_ERR)", "DV ~ additive(ADD_ERR) weight = WPSE", natural_lines, fixed = TRUE)
+stopifnot(any(grepl("y   = E0 - EFF", natural_lines, fixed = TRUE)),
+          any(grepl("weight = WPSE", natural_lines, fixed = TRUE)))
+natural_model <- file.path(mbma_dir, "mbma_naproxen_natural.ferx")
+writeLines(natural_lines, natural_model)
+fit_nap_natural <- ferx_fit(natural_model, natural_csv, verbose = FALSE)
+max(abs(fit_nap_natural$theta - fit_nap$theta))
+c(ofv_difference = fit_nap_natural$ofv - fit_nap$ofv, two_sum_log_se = 2 * sum(log(nap_data$WPSE)))
+```
+
+```{r}
+#| label: check-naproxen-natural
+#| include: false
+# The prose: same estimates and SEs to rounding, OFVs apart by exactly 2 * sum(log(WPSE)).
+stopifnot(identical(fit_nap_natural$status, "converged"),
+          max(abs(fit_nap_natural$theta - fit_nap$theta)) < 1e-6,
+          max(abs(fit_nap_natural$se_theta - fit_nap$se_theta)) < 1e-6,
+          isTRUE(all.equal(fit_nap_natural$omega, fit_nap$omega, tolerance = 1e-6)),
+          abs(fit_nap_natural$ofv - fit_nap$ofv - 2 * sum(log(nap_data$WPSE))) < 1e-4)
+```
+
+The estimates agree to rounding error, and the OFVs differ by exactly `2 * sum(log(WPSE))`, `r sprintf("%.2f", fit_nap_natural$ofv - fit_nap$ofv)`. That is the data-only term of the OFV pitfall below: the natural-scale form counts each row's `log(WPSE^2)` in the objective, the hand-built form moves it into the data. The natural-scale form keeps `DV`, `PRED` and simulations on the WOMAC scale; the hand-built form needs `PRED * WPSE` to get there.
+
 ## Pitfalls
 
 - **Simulate and predict on the fitted cells only.** The placebo levels exist for the study-by-visit cells in the fit data. A visit or a study the fit never saw has no level, and ferx refuses it rather than assume 0:
@@ -1235,7 +1388,7 @@ stopifnot(fit_rsr$covariance_status == "computed", fit_s$covariance_status == "f
 
   To pool visits into windows, number the cells yourself with `ferx_mbma_data(index = ...)` or `levels =` and use the counted form `theta PLACEBO[N]`.
 - **A standard deviation is not a standard error.** Pass a between-patient SD as `sd =` so `ferx_mbma_data()` divides it by `sqrt(n)`. `print()` shows the SD the standard errors imply; it should look like a patient-level SD.
-- **The OFV includes the weights.** ferx scores on the natural scale, so the OFV differs from that of a model fitted to `DV / SE` by a term that depends only on the data. It cancels from every OFV difference between models on the same rows and weights. See the ferx-core [error model](https://ferx-nlme.org/ferx-core/model-file/error-model.html#residual-weighting-weight-...) page; its [OFV conventions across tools](https://ferx-nlme.org/ferx-core/model-file/error-model.html#ofv-conventions) table gives the constants that separate a ferx OFV from the figure NONMEM or nlmixr2 reports, for the natural-scale and the hand-built forms of the weighting.
+- **The OFV includes the weights.** ferx scores on the natural scale, so the OFV differs from that of a model fitted to `DV / SE` by a term that depends only on the data, `2 * sum(log(SE))` (@sec-mbma-naproxen shows it). It cancels from every OFV difference between models on the same rows and weights. See the ferx-core [error model](https://ferx-nlme.org/ferx-core/model-file/error-model.html#residual-weighting-weight-...) page; its [OFV conventions across tools](https://ferx-nlme.org/ferx-core/model-file/error-model.html#ofv-conventions) table gives the constants that separate a ferx OFV from the figure NONMEM or nlmixr2 reports, for the natural-scale and the hand-built forms of the weighting.
 - **`weight =` needs an additive term.** On a purely proportional error model the weight would cancel out, so ferx refuses it. A weighted kappa is likewise refused anywhere but `[individual_parameters]`, where its scaling is applied:
 
   ```{r}
@@ -1283,7 +1436,7 @@ No warning category has this chapter as its home. The fits above raise these, wh
 - `inflated_rse` (@sec-diagnostics), because some placebo levels are small relative to their standard errors, which is expected for an unstructured placebo time course;
 - the `threads` note (@sec-estimation-methods), on a machine with more cores than the subjects (six studies, three sponsors in the nested fits);
 - `boundary_estimate` (@sec-diagnostics), on the profiled level held on its bound;
-- `dw_autocorrelation` (@sec-diagnostics), on the first fit (Durbin-Watson `r round(fit$dw_statistic, 2)`: its residuals read as negatively autocorrelated) and on the fits that share its model and data: the fit of the arm table, the multi-start fit, the `car1` fits, the study- and sponsor-level fits, and the SIR and covariance re-runs. The fixed-study fits, the responder and proportion fits and the `nested_levels` fits (Durbin-Watson `r round(fit_nested$dw_statistic, 2)`) do not raise it;
+- `dw_autocorrelation` (@sec-diagnostics), on the first fit (Durbin-Watson `r round(fit$dw_statistic, 2)`: its residuals read as negatively autocorrelated) and on the fits that share its model and data: the fit of the arm table, the multi-start fit, the `car1` fits, the study- and sponsor-level fits, and the SIR and covariance re-runs. It is also raised, positive (Durbin-Watson `r round(fit_nap$dw_statistic, 2)`), by both naproxen fits. The fixed-study fits, the responder and proportion fits and the `nested_levels` fits (Durbin-Watson `r round(fit_nested$dw_statistic, 2)`) do not raise it;
 - `parameter_at_runaway_guard` (@sec-estimation-methods), on a variance that collapses to zero: the study kappa beside the sponsor effect, and the sponsor effect itself under the second pairing, which also raises `eta_shrinkage` (@sec-diagnostics);
 - `covariance_failed` and `covariance_step` (@sec-uncertainty), from the `"s"` and `"rsr"` covariance steps;
 - `multi_start` (@sec-estimation-methods), an info note on the multi-start fit when a start other than the first wins.
@@ -1298,7 +1451,7 @@ A profiled fit can also carry a `gradient_fallback` note (@sec-estimation-method
 # gradient_fallback (W_PROFILE_FD_GRADIENT) is not listed, so this also backs "None of the profiled
 # fits ... needs it" for every profiled fit, fit_unbounded included.
 chapter_fits <- list(fit, fit_table, fit_fixed, fit_profiled, profiled_s, profiled_rsr, fit_tight, fit_unbounded, fit_car1,
-                     fit_car1_profiled, fit_resp, fit_resp_profiled, fit_probit, fit_probit_profiled, fit_prop, fit_prop_profiled, fit_levels, fit_sponsor, fit_other, fit_nested, fit_nested_car1, fit_sir, fit_rsr, fit_s, fit_multi)
+                     fit_car1_profiled, fit_resp, fit_resp_profiled, fit_probit, fit_probit_profiled, fit_prop, fit_prop_profiled, fit_levels, fit_sponsor, fit_other, fit_nested, fit_nested_car1, fit_sir, fit_rsr, fit_s, fit_multi, fit_nap, fit_nap_natural)
 chapter_categories <- unique(unlist(lapply(chapter_fits, function(f) ferx_get_warnings(f, as_df = TRUE)$category)))
 listed <- c("inflated_rse", "threads", "boundary_estimate", "dw_autocorrelation", "parameter_at_runaway_guard", "eta_shrinkage", "covariance_failed", "covariance_step", "multi_start")
 other_categories <- ferx_get_warnings(fit_other, as_df = TRUE)$category
@@ -1313,12 +1466,13 @@ named_fits <- list(fit = fit, fit_table = fit_table, fit_fixed = fit_fixed, fit_
                    fit_probit_profiled = fit_probit_profiled, fit_prop = fit_prop, fit_prop_profiled = fit_prop_profiled,
                    fit_levels = fit_levels, fit_sponsor = fit_sponsor, fit_other = fit_other, fit_nested = fit_nested,
                    fit_nested_car1 = fit_nested_car1, fit_sir = fit_sir, fit_rsr = fit_rsr, fit_s = fit_s,
-                   fit_multi = fit_multi)
+                   fit_multi = fit_multi, fit_nap = fit_nap, fit_nap_natural = fit_nap_natural)
 stopifnot(length(named_fits) == length(chapter_fits))
 has_dw <- vapply(named_fits, function(f) "dw_autocorrelation" %in% ferx_get_warnings(f, as_df = TRUE)$category, logical(1))
 stopifnot(setequal(names(has_dw)[has_dw], c("fit", "fit_table", "fit_car1", "fit_car1_profiled", "fit_levels",
-                                            "fit_sponsor", "fit_other", "fit_sir", "fit_rsr", "fit_s", "fit_multi")),
-          fit$dw_statistic > 2.5, fit_nested$dw_statistic < 2.5, fit_nested$dw_statistic > 1.5)
+                                            "fit_sponsor", "fit_other", "fit_sir", "fit_rsr", "fit_s", "fit_multi",
+                                            "fit_nap", "fit_nap_natural")),
+          fit$dw_statistic > 2.5, fit_nap$dw_statistic < 2, fit_nap_natural$dw_statistic < 2, fit_nested$dw_statistic < 2.5, fit_nested$dw_statistic > 1.5)
 ```
 
 ## Summary
@@ -1333,6 +1487,7 @@ stopifnot(setequal(names(has_dw)[has_dw], c("fit", "fit_table", "fit_car1", "fit
 - `fit$theta_levels` holds every placebo level's value and standard error, derived ones included, and its SIR interval after `ferx_sir(sir_keep_samples = TRUE)`. Large blocks print as one THETA BLOCKS line.
 - `level NAME by COLUMN in PARENT` declares nested groupings below the subject, such as sponsor, study and arm, and `kappa ... at LEVEL` draws a kappa once per group of a level.
 - `ferx_contrast_vpc()` checks the model on the treatment contrast within a study, where the between-study variability cancels.
+- Dividing `DV` and the prediction by the reported SE with sigma fixed to 1 is the same model as `weight = SE` on the natural scale; the OFVs differ by `2 * sum(log(SE))`. The published naproxen MBMA (`mbma_naproxen`, data CC BY-NC 4.0, not MIT) reproduces its published estimates this way.
 - `.fitrx` files keep the level layout, and `ferx_sir()` and `ferx_covariance()` follow the fit's settings.
 - Read `fit$status` and `fit$held_at_bound`, not `fit$converged` alone: a failed covariance step lowers the status, and a variance collapsed onto the guard is listed as held, with no standard error. On arm-level data, `n_starts = 8` is a cheap check on the optimum.
 
@@ -1342,4 +1497,5 @@ Next: @sec-experimental covers experimental model features.
 ## Reference
 - R help: `?ferx_mbma_data`, `?ferx_fit`, `?ferx_contrast_vpc`, `?ferx_sir`, `?ferx_covariance`, `?ferx_save_fit`
 - ferx-core: [theta level blocks](https://ferx-nlme.org/ferx-core/model-file/parameters.html#theta-level-blocks), [residual weighting](https://ferx-nlme.org/ferx-core/model-file/error-model.html#residual-weighting-weight-...), [sample-size-weighted IOV](https://ferx-nlme.org/ferx-core/model-file/iov.html#sample-size-weighted-iov-weight-...), [nested levels](https://ferx-nlme.org/ferx-core/model-file/iov.html#nested-levels), [residual correlation](https://ferx-nlme.org/ferx-core/model-file/residual-correlation.html), [profiled level blocks](https://ferx-nlme.org/ferx-core/model-file/parameters.html#profiled-level-blocks), [OFV conventions across tools](https://ferx-nlme.org/ferx-core/model-file/error-model.html#ofv-conventions), [multi-start on small datasets](https://ferx-nlme.org/ferx-core/examples/multistart.html#small-datasets)
+- `mbma_naproxen`: `?ferx_example`; provenance and license in `system.file("examples", "mbma_naproxen", "README.md", package = "ferx")`; Boucher and Bennetts 2018, [doi:10.1002/psp4.12299](https://doi.org/10.1002/psp4.12299); [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
 :::
