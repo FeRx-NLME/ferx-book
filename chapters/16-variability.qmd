@@ -706,7 +706,20 @@ A `[mixture]` block assigns each subject probabilistically to one of several sub
   ```{r}
   #| label: check-omega-structure
   #| include: false
-  # The paragraph above: the pair warns as logit-normal x log-normal.
+  # The paragraph above: the pair warns as logit-normal x log-normal. The callout below: the
+  # log-normal x additive block of earlier builds (ETA_CL with the additive ETA_TLAG) no longer
+  # warns, and reports the formula omega_ij / sqrt(omega_jj (exp(omega_ii) - 1)).
+  old_block <- file.path(variability_dir, "warfarin_lognormal_additive_block.ferx")
+  old_lines <- sub("^  omega ETA_CL   ~ 0.07.*", "  block_omega (ETA_CL, ETA_TLAG) = [0.07, 0.01, 0.04]",
+                   readLines(additive$model))
+  writeLines(old_lines[!grepl("^  omega ETA_TLAG", old_lines)], old_block)
+  fit_old_block <- ferx_fit(old_block, additive$data, verbose = FALSE)
+  old_omega <- fit_old_block$omega
+  stopifnot(sum(grepl("block_omega (ETA_CL, ETA_TLAG)", old_lines, fixed = TRUE)) == 1,
+            !any(ferx_get_warnings(fit_old_block, as_df = TRUE)$category == "omega_structure"),
+            abs(fit_old_block$omega_param_corr["ETA_CL", "ETA_TLAG"] -
+                  old_omega["ETA_CL", "ETA_TLAG"] /
+                  sqrt(old_omega["ETA_TLAG", "ETA_TLAG"] * (exp(old_omega["ETA_CL", "ETA_CL"]) - 1))) < 1e-8)
   stopifnot(any(warnings_mixed$category == "omega_structure" &
                   grepl("ETA_F is logit_probability, ETA_CL is log_normal", warnings_mixed$message, fixed = TRUE)))
   ```
