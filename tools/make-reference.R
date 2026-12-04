@@ -388,35 +388,29 @@ out <- c(out, "## Check report codes", "",
 fs <- inv[inv$kind == "fit_slot", ]
 fs <- fs[order(tolower(fs$name)), ]
 out <- c(out, "## Fit object slots", "",
-  "Elements of the list `ferx_fit()` returns, for a fit of the warfarin example. Some slots are `NULL` unless the corresponding step or model feature is used. Descriptions are the first sentence of the entry in `?ferx_fit`, where it has one.", "",
+  "Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin example and a variational-inference fit of the `two_cpt_oral_base` example. Some slots are `NULL` unless the corresponding step or model feature is used. Descriptions are the first sentence of the entry in `?ferx_fit`, where it has one.", "",
   md_table(data.frame(Slot = code(fs$name),
                       Description = vapply(fs$name, function(n) if (is.null(value_items[[n]])) "" else first_sentence(value_items[[n]]), ""),
                       check.names = FALSE)))
 
 # Not available from R
 na_tab <- data.frame(
-  Feature = c("Variational inference as `ferx_fit(method = \"vi\")`",
-              "`[markov_model]` (continuous-time Markov endpoints)",
+  Feature = c("`[markov_model]` (continuous-time Markov endpoints)",
               "`[simulation]` block",
               "`[dynamics_nn]` (neural-network ODE terms)",
               "Hand-written `[covariate_model]` relations, repeated time-to-event, fixed-rate infusions into the central compartment",
-              "`[mixture]` models, modelled infusion rate or duration (`RATE = -1`, `-2`)",
-              "VI's ELBO and per-subject posterior summaries"),
+              "`[mixture]` models, modelled infusion rate or duration (`RATE = -1`, `-2`)"),
   `Status at the pinned build` = c(
-    "The `method` argument rejects it; `method = vi` in `[fit_options]` runs",
     "Rejected at parse time: ferx-r does not build the engine's `markov` feature",
     "Read by the ferx-core command line only; ferx-r's simulation functions need a dataset",
     "Not implemented (design only)",
     "Fit from R, but no bundled ferx-r example",
-    "No bundled example",
-    "Not on the R fit object"),
-  `Where to look` = c("@sec-estimation-methods",
-                      "[Markov models](https://ferx-nlme.org/ferx-core/model-file/markov-model.html)",
+    "No bundled example"),
+  `Where to look` = c("[Markov models](https://ferx-nlme.org/ferx-core/model-file/markov-model.html)",
                       "@sec-simulation",
                       "[Neural networks](https://ferx-nlme.org/ferx-core/model-file/neural-networks.html)",
                       "@sec-covariates, @sec-time-to-event, @sec-dosing",
-                      "@sec-variability, [data format](https://ferx-nlme.org/ferx-core/data-format.html)",
-                      "[Variational inference](https://ferx-nlme.org/ferx-core/estimation/vi.html)"),
+                      "@sec-variability, [data format](https://ferx-nlme.org/ferx-core/data-format.html)"),
   check.names = FALSE)
 out <- c(out, "## Not available from R", "",
   "Features documented for ferx-core that the pinned ferx-r build cannot run, or runs only partly:", "",
