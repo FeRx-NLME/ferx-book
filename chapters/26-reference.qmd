@@ -11,10 +11,11 @@ This chapter lists every ferx-r function, setting, model file block, data column
 
 ## Newer than ferx-r 0.4.0 {#sec-reference-newer}
 
-ferx-r 0.4.0 is the last release. The pinned build is newer, and these 201 entries are not in 0.4.0 (for a fit slot: not on the result of 0.4.0's `ferx_fit()`). Each chapter that uses one says so in a callout. Behaviour that changed after 0.4.0 without a new name is marked where the book relies on it.
+ferx-r 0.4.0 is the last release. The pinned build is newer, and these 207 entries are not in 0.4.0 (for a fit slot: not on the result of 0.4.0's `ferx_fit()`). Each chapter that uses one says so in a callout. Behaviour that changed after 0.4.0 without a new name is marked where the book relies on it.
 
 | Kind | Name | Chapter |
 |---|---|---|
+| argument | `match` of `ferx_calc_npde()` | @sec-diagnostics |
 | argument | `arm` of `ferx_contrast_vpc()` | @sec-mbma |
 | argument | `by` of `ferx_contrast_vpc()` | @sec-mbma |
 | argument | `cmt` of `ferx_contrast_vpc()` | @sec-mbma |
@@ -74,6 +75,7 @@ ferx-r 0.4.0 is the last release. The pinned build is newer, and these 201 entri
 | argument | `cmt` of `ferx_vpc()` | @sec-vpc |
 | argument | `fit` of `ferx_vpc()` | @sec-vpc |
 | argument | `horizon` of `ferx_vpc()` | @sec-vpc |
+| argument | `idv` of `ferx_vpc()` | @sec-vpc |
 | argument | `lloq` of `ferx_vpc()` | @sec-vpc |
 | argument | `n_sim` of `ferx_vpc()` | @sec-vpc |
 | argument | `pred_corr` of `ferx_vpc()` | @sec-vpc |
@@ -167,6 +169,7 @@ ferx-r 0.4.0 is the last release. The pinned build is newer, and these 201 entri
 | fit slot | `fit$scoring_settings` | @sec-reference |
 | fit slot | `fit$se_mixture_overrides` | @sec-reference |
 | fit slot | `fit$sigma_fixed` | @sec-reference |
+| fit slot | `fit$sigma_log_scale` | @sec-reference |
 | fit slot | `fit$sir_settings` | @sec-reference |
 | fit slot | `fit$starts` | @sec-estimation-methods |
 | fit slot | `fit$stationary_start` | @sec-reference |
@@ -177,6 +180,7 @@ ferx-r 0.4.0 is the last release. The pinned build is newer, and these 201 entri
 | fit slot | `fit$subject_summary` | @sec-reference |
 | fit slot | `fit$theta_fixed` | @sec-reference |
 | fit slot | `fit$theta_levels` | @sec-mbma |
+| fit slot | `fit$theta_lower` | @sec-reference |
 | fit slot | `fit$uses_ode_solver` | @sec-reference |
 | fit slot | `fit$warning_details` | @sec-reference |
 | S3 method | `[[<-.ferx_fit` | @sec-reproducibility |
@@ -202,6 +206,7 @@ ferx-r 0.4.0 is the last release. The pinned build is newer, and these 201 entri
 | setting | `inner_screen` | @sec-estimation-methods |
 | setting | `inner_twin_seed` | @sec-estimation-methods |
 | setting | `mstep_optimizer` | @sec-estimation-methods |
+| setting | `npde_match` | @sec-diagnostics |
 | setting | `ode_ofv_check` | @sec-structural-models |
 | setting | `saem_imh_defensive` | @sec-estimation-methods |
 | setting | `saem_imh_min_obs_per_eta` | @sec-estimation-methods |
@@ -214,6 +219,7 @@ ferx-r 0.4.0 is the last release. The pinned build is newer, and these 201 entri
 | setting | `saem_ofv_samples` | @sec-estimation-methods |
 | setting | `sir_scale` | @sec-uncertainty |
 | warning category | `degenerate_clearance_or_volume` | @sec-covariates |
+| warning category | `lower_optimum_probe` | @sec-estimation-methods |
 | warning category | `ode_rhs_route` | @sec-structural-models |
 | warning category | `uncertainty_draws_skipped` | @sec-simulation |
 
@@ -232,7 +238,7 @@ Help pages: `?name`. Function reference on the web: [ferx-r reference](https://f
 | `ferx_bic()` | BIC variants for model selection | `fit`, `type` | @sec-model-selection |
 | `ferx_bootstrap()` | Non-parametric case bootstrap | `model`, `data = NULL`, `samples = 200`, `seed = 1`, `threads = NULL`, `stratify_on = NULL`, `sample_size = NULL`, `update_inits = TRUE`, `run_base_model = TRUE`, `keep_covariance = FALSE`, `dofv = FALSE`, `skip_minimization_terminated = TRUE`, `skip_estimate_near_boundary = TRUE`, `skip_covariance_step_terminated = FALSE`, `skip_with_covstep_warnings = FALSE`, `ci = 95`, `directory = NULL`, `resume = FALSE`, `retry_failed = FALSE`, `progress`, `verbose = FALSE` | @sec-uncertainty |
 | `ferx_bootstrap_summarize()` | Re-summarise a finished bootstrap run | `directory`, `skip_minimization_terminated = TRUE`, `skip_estimate_near_boundary = TRUE`, `skip_covariance_step_terminated = FALSE`, `skip_with_covstep_warnings = FALSE`, `ci = 95` | @sec-uncertainty |
-| `ferx_calc_npde()` | Simulation-based NPDE / NPD diagnostics from a fit | `fit`, `nsim = 1000L`, `seed = NULL`, `model = NULL`, `data = NULL` | @sec-diagnostics |
+| `ferx_calc_npde()` | Simulation-based NPDE / NPD diagnostics from a fit | `fit`, `nsim = 1000L`, `seed = NULL`, `model = NULL`, `data = NULL`, `match = FALSE` | @sec-diagnostics |
 | `ferx_check_init()` | Quick convergence check with an optimizer trace | `model`, `data = NULL`, `method = "focei"`, `maxiter = NULL` | @sec-first-fit |
 | `ferx_coef()` | Pull a parameter estimate or its standard error by name | `fit`, `param = NULL` | @sec-first-fit |
 | `ferx_collect()` | Retrieve the result of a background fit | `handle`, `verbose = TRUE` | @sec-estimation-methods |
@@ -282,7 +288,7 @@ Help pages: `?name`. Function reference on the web: [ferx-r reference](https://f
 | `ferx_stop()` | Stop a background fit | `handle` | @sec-estimation-methods |
 | `ferx_trace()` | Read the optimizer trace from a ferx fit | `fit` | @sec-estimation-methods |
 | `ferx_update_model()` | Write a fitted model with its final estimates as initial values | `fit`, `path = NULL`, `overwrite = FALSE` | @sec-reproducibility |
-| `ferx_vpc()` | Visual predictive check of a fit's continuous observations | `fit`, `n_sim = 200L`, `seed = 42L`, `pred_corr = FALSE`, `cmt = NULL`, `stratify = NULL`, `lloq = NULL`, `uloq = NULL`, `horizon = NULL` | @sec-vpc |
+| `ferx_vpc()` | Visual predictive check of a fit's continuous observations | `fit`, `n_sim = 200L`, `seed = 42L`, `pred_corr = FALSE`, `cmt = NULL`, `stratify = NULL`, `lloq = NULL`, `uloq = NULL`, `horizon = NULL`, `idv = "TIME"` | @sec-vpc |
 | `ferx_vpc_cif()` | Cumulative-incidence visual predictive check for competing risks | `model`, `data = NULL`, `n_sim = 200L`, `seed = 42L`, `fit = NULL`, `strata = NULL`, `by_dose = FALSE`, `censoring`, `horizon = NULL`, `probs`, `grid = "auto"`, `selection` | @sec-time-to-event |
 | `ferx_vpc_kmmc()` | Kaplan-Meier mean covariate VPC for a time-to-event model | `model`, `data = NULL`, `covariate`, `level = NULL`, `min_at_risk = 10L`, `n_sim = 200L`, `seed = 42L`, `fit = NULL`, `strata = NULL`, `by_dose = FALSE`, `censoring`, `cmt = NULL`, `horizon = NULL`, `probs`, `grid = "auto"`, `selection` | @sec-time-to-event |
 | `ferx_vpc_tte()` | Kaplan-Meier visual predictive check for a time-to-event model | `model`, `data = NULL`, `n_sim = 200L`, `seed = 42L`, `fit = NULL`, `strata = NULL`, `by_dose = FALSE`, `censoring`, `cmt = NULL`, `horizon = NULL`, `probs`, `grid = "auto"`, `max_order = NULL`, `selection` | @sec-time-to-event |
@@ -396,24 +402,24 @@ Keys for `ferx_fit(settings = list(...))` and the `[fit_options]` block. The cha
 | `impmap_sobol` |  | `false` | Build each IS draw from an Owen-scrambled Sobol quasi-random point instead of pseudo-random numbers — the normals, the Student-t scale and the defensive-mixture component alike, so it applies to every proposal form. | @sec-estimation-methods |
 | `impmap_trace` |  | `false` | Logical; when TRUE, collect per-iteration parameter values into fit$impmap_trace. | @sec-estimation-methods |
 | `inits_from_nca` | `true`, `false`, `nca`, `nca_sweep`, `nca_ebe` | `false` | Derive NCA-based starting values from the data before the optimizer loop. | @sec-first-fit |
-| `inner_kick` | `true`, `false` | `false` | Second-mode kicks in each EBE solve; stall escape on any model (details). | @sec-estimation-methods |
+| `inner_kick` | `true`, `false` | `false` | Second-mode kicks in each EBE solve; stall escape on any model. | @sec-estimation-methods |
 | `inner_maxiter` | integer | `200` | Max iterations for the inner optimizer | @sec-estimation-methods |
 | `inner_optimizer` | `auto`, `bfgs`, `lbfgs`, `nelder_mead` | `auto` | Optimisation algorithm. `auto` uses dense BFGS, switching to limited-memory L-BFGS above 32 random effects. | @sec-estimation-methods |
 | `inner_restarts` | integer | `1` | Guarded multi-start count for the inner optimizer, to escape a **multimodal individual objective**. | @sec-estimation-methods |
 | `inner_screen` | integer ≥ 0 | `100` | Size `N` of the Sobol screen the cold multi-start runs before its per-coordinate seeds, to find an individual mode that lies off every axis (the flip-flop `ka ↔ CL/V` twin). | @sec-estimation-methods |
-| `inner_tol` | float | `1e-5` | Gradient-norm convergence tolerance for the inner optimizer; not a free speed knob in either direction — see Choosing `inner_tol`. | @sec-estimation-methods |
+| `inner_tol` | float | `1e-5` | Gradient-norm convergence tolerance for the inner optimizer; not a free speed knob in either direction. | @sec-estimation-methods |
 | `inner_twin_seed` | `true`, `false` | `true` | Seed the cold multi-start with the subject's flip-flop twin before the screen: on a closed-form `one_cpt_oral` model whose `V` and `KA` are each log-normal on a random effect of their own, one descent from `η_V`, `η_KA` moved together by `ln(k/ka)`. | @sec-estimation-methods |
 | `iov_column` | string | — | Name of the occasion column in the dataset (e.g. `OCC`). Supplies occasions when the model uses `kappa` or `block_kappa` declarations. | @sec-variability |
 | `iov_occasion` | `column`, `dose`, `time(t₁, …)` | `column` | Derive the IOV occasion partition from the model instead of a data column. | @sec-variability |
 | `iscale_max` |  | `10.0` | Maximum proposal scaling factor. Same scope as `iscale_min`. | @sec-estimation-methods |
 | `iscale_min` |  | `0.1` | Minimum proposal scaling factor for adaptive IS. The IS proposal covariance is multiplied by `s²` where `s` is chosen from `[iscale_min, iscale_max]` to maximise per-subject ESS. | @sec-estimation-methods |
 | `max_unconverged_frac` |  | `0.1` | Fraction of subjects (with at least `min_obs_for_convergence_check` scored rows) allowed to have unconverged EBEs before the outer optimizer rejects the step. | @sec-estimation-methods |
-| `maxiter` | integer | `500` | Maximum outer loop iterations. `maxiter = 0` is *evaluation only*: the engine runs one inner EBE solve at the initial parameters and reports the objective there with no outer optimisation — useful for scoring a fixed parameter set or computing standard errors at known estimates (with `covariance = true`). | @sec-estimation-methods |
+| `maxiter` | integer | `500` | Outer budget: objective evaluations on the NLopt optimizers, iterations on `trust_region` / `gn`. | @sec-estimation-methods |
 | `min_obs_for_convergence_check` |  | `2` | Subjects with fewer than this many rows are excluded from the `max_unconverged_frac` check (they still run normally). | @sec-estimation-methods |
 | `mstep_damping` |  | `1.0` (off); `0.03` with `iiv_on_ruv` | Optional exploration-phase cap on the stochastic-approximation step for the numerical θ/σ M-step (the channel that moves a theta with no ETA). | @sec-estimation-methods |
 | `mstep_draws` |  | `1` | Number of E-step draws the **`bobyqa`** M-step objective is averaged over. | @sec-estimation-methods |
-| `mstep_optimizer` |  | `auto` | Optimizer of the **numerical** θ/σ M-step, shared by `saem` (under `mstep_solver = bobyqa`), `imp` and `impmap`. | @sec-estimation-methods |
-| `mstep_solver` |  | `bobyqa` | Which solver moves the numerical θ/σ M-step — the channel that estimates a theta with no ETA. | @sec-estimation-methods |
+| `mstep_optimizer` | `auto`, `bobyqa`, `lbfgs`, `newton` | `auto` | Optimizer of the **numerical** θ/σ M-step, shared by `saem` (under `mstep_solver = bobyqa`), `imp` and `impmap`. | @sec-estimation-methods |
+| `mstep_solver` | `bobyqa`, `score_sa` | `bobyqa` | Which solver moves the numerical θ/σ M-step — the channel that estimates a theta with no ETA. | @sec-estimation-methods |
 | `mu_referencing` | `true`, `false` | `true` | Re-centre inner-loop ETA estimates on the current population mean (auto-detected from `[individual_parameters]`). | @sec-variability |
 | `multi_start_seed` |  | `42` | RNG seed for the multi-start theta perturbations. Independent of `seed` (SAEM) so that changing the SAEM seed does not silently alter which perturbed starting points are used in FOCE multi-start runs. | @sec-estimation-methods |
 | `n_agq` |  | `1` | Gauss-Hermite nodes **per random effect**. `1` reproduces the Laplace approximation exactly; odd values are conventional (they keep a node at the mode). | @sec-estimation-methods |
@@ -424,13 +430,14 @@ Keys for `ferx_fit(settings = list(...))` and the `[fit_options]` block. The cha
 | `n_starts` |  | `1` | Number of independent optimization runs. `1` disables multi-start (no behaviour change). | @sec-estimation-methods |
 | `nn_l2` | float ≥ 0 | `0.0` | L2 (weight-decay) strength. Adds `nn_l2 · Σ wᵢ²` over the network's **weight** matrices only (bias terms are left free). | @sec-experimental |
 | `nn_smooth` | float ≥ 0 | `0.0` | Smoothness (curvature) strength. Penalizes the finite-difference 2nd derivative `C = f(x+h) − 2·f(x) + f(x−h)` of each output along every input's marginal partial-dependence curve, i.e. `nn_smooth · Σ C²`. | @sec-experimental |
+| `npde_match` | `optimal`, `nearest`, `rank`, `none` | `none` | Propensity-score matching of the NPDE/NPD reference distribution's η to each subject's posthoc η, for adaptively dosed data. | @sec-diagnostics |
 | `npde_nsim` | integer ≥ 0 | `0` | Number of Monte-Carlo replicates per subject used to compute the simulation-based NPDE/NPD diagnostics after the fit. | @sec-diagnostics |
 | `npde_seed` | integer | — | RNG seed for the NPDE/NPD simulation, for reproducible diagnostics. | @sec-diagnostics |
 | `ode_abstol` | float | `1e-6` | RK45 ODE solver **absolute** tolerance (companion to `ode_reltol`). | @sec-structural-models |
 | `ode_auto_switch` | `true`, `false` | `true` | Let `ode_method = auto` change stepper **inside** an integration segment, not only at its start. | @sec-structural-models |
 | `ode_max_steps` | integer | `10000` | Max solver steps per integration segment. ODE models and the absorption ODE twin. | @sec-structural-models |
 | `ode_method` | `auto`, `linear`, `rk45`, `vern7`, `rosenbrock23`, `rodas4`, `rodas5p` | `auto` | Which stepper integrates the `[odes]` block — or, for a block that is linear in the states, whether to skip integration: `auto` solves such a model **exactly** by the matrix exponential, `linear` asserts that it must (a parse error naming the reason on a model that cannot), and naming any integrator opts out. | @sec-structural-models |
-| `ode_ofv_check` | `true`, `false` | `true` | After the estimates, re-find every subject's EBEs and re-score the OFV one decade tighter in `ode_reltol` / `ode_abstol`, and warn with `W_ODE_OFV_NOT_SETTLED` when it moves by more than 0.1 (details, #2994). | @sec-structural-models |
+| `ode_ofv_check` | `true`, `false` | `true` | After the estimates, re-find every subject's EBEs and re-score the OFV one decade tighter in `ode_reltol` / `ode_abstol`, and warn with `W_ODE_OFV_NOT_SETTLED` when it moves by more than 0.1. | @sec-structural-models |
 | `ode_reltol` | float | `1e-4` | RK45 ODE solver **relative** tolerance. Applies to ODE models, and to the auto-generated ODE **twin** that closed-form transit / inverse-Gaussian absorption models (`one_cpt_transit`, `two_cpt_transit`, `one_cpt_ig`, `two_cpt_ig`) use to serve IOV, time-varying-covariate, and `TIME`-switch subjects (#719/#814) — so a call-time override reaches those rerouted fits too; otherwise ignored for analytical PK. | @sec-structural-models |
 | `ode_stiff_abort_after` | integer ≥ 0, or `off` | `off` | Abandon an integration segment once this many of its steps have **clamped at the minimum step size**, instead of grinding on to `ode_max_steps`. | @sec-structural-models |
 | `omega_burnin` |  | `20` | Initial exploration iterations during which Ω (and Ω<sub>IOV</sub>) are held at their starting values while the MH chain warms up. | @sec-estimation-methods |
@@ -445,10 +452,10 @@ Keys for `ferx_fit(settings = list(...))` and the `[fit_options]` block. The cha
 | `saem_imh_min_obs_per_eta` |  | `2.0` | Information gate for `saem_kernel = imh`: the fewest mean observations per subject per random effect at which the kernel runs. | @sec-estimation-methods |
 | `saem_imh_proposals` |  | `2` | Independent-MH proposals per subject per iteration under `saem_kernel = imh`. | @sec-estimation-methods |
 | `saem_imh_refresh` |  | `5` | Iterations between rebuilds of a subject's IMH proposal (its conditional mode and curvature, by warm-started Gauss-Newton: one η-gradient and one η-Jacobian once the mode is tracked). | @sec-estimation-methods |
-| `saem_kernel` |  | `rw` | The E-step's primary kernel. `rw` is the block random walk. | @sec-estimation-methods |
-| `saem_ofv` |  | `saem` | Which objective a SAEM fit reports as `ofv`. | @sec-estimation-methods |
+| `saem_kernel` | `rw`, `imh` | `rw` | The E-step's primary kernel. `rw` is the block random walk. | @sec-estimation-methods |
+| `saem_ofv` | `saem`, `imp`, `agq`, `focei` | `saem` | Which objective a SAEM fit reports as `ofv`. | @sec-estimation-methods |
 | `saem_ofv_nodes` |  | `11` | Gauss–Hermite nodes per random effect for `saem_ofv = agq`, `2`–`21`. | @sec-estimation-methods |
-| `saem_ofv_pilot_samples` |  | `300` | Draws per pilot pass of the `saem_ofv = imp` readout's proposal adaptation (`imp_adapt_passes` passes, default 5); the final readout always draws `saem_ofv_samples`. 300 cuts the readout to under half the cost of full-size pilots for a 4% larger Monte-Carlo SE (see The reported OFV); `0` runs the pilots at the full `saem_ofv_samples`. | @sec-estimation-methods |
+| `saem_ofv_pilot_samples` |  | `300` | Draws per pilot pass of the `saem_ofv = imp` readout's proposal adaptation (`imp_adapt_passes` passes, default 5); the final readout always draws `saem_ofv_samples`. 300 cuts the readout to under half the cost of full-size pilots for a 4% larger Monte-Carlo SE; `0` runs the pilots at the full `saem_ofv_samples`. | @sec-estimation-methods |
 | `saem_ofv_samples` |  | `3000` | Importance samples per subject for `saem_ofv = imp`. Seeded by `imp_seed`. | @sec-estimation-methods |
 | `scale_adaptation` |  | `robbins_monro` | How the MH step scales are adapted. `interval` is the historical rule (×1.1 / ×0.9 every `adapt_interval`); `robbins_monro` steps `log δ` every iteration by `c·k^-0.6·(accept − target)`. | @sec-estimation-methods |
 | `scale_deadband` |  | `0.15,0.60` | Acceptance window `lo,hi` in which the `robbins_monro` step is **skipped**, leaving the scale untouched; outside it the ordinary step applies. | @sec-estimation-methods |
@@ -460,7 +467,7 @@ Keys for `ferx_fit(settings = list(...))` and the `[fit_options]` block. The cha
 | `sir_samples` |  | `1000` | Number of proposal samples (M) | @sec-uncertainty |
 | `sir_scale` |  | `packed` | Scale the SIR target is flat on: `packed` (log-sd for variances) or `natural`. | @sec-uncertainty |
 | `sir_seed` |  | `12345` | RNG seed for reproducibility | @sec-uncertainty |
-| `stagnation_guard` |  | `true` | Stop the NLopt-based outer optimizers early once the OFV stops improving; see below. | @sec-estimation-methods |
+| `stagnation_guard` |  | `true` | Stop the NLopt-based outer optimizers early once the OFV stops improving. | @sec-estimation-methods |
 | `start_sigma` |  | `0.3` | Log-space perturbation applied to initial theta values for starts 1..n. | @sec-estimation-methods |
 | `steihaug_max_iters` | integer | adaptive | Max CG iterations for the Steihaug subproblem (only used when `optimizer = trust_region`). | @sec-estimation-methods |
 | `vi_avg_last` |  | final 25% | Polyak averaging window, in iterations — the reported estimate is the mean over the final window rather than the last iterate. | @sec-estimation-methods |
@@ -473,8 +480,8 @@ Keys for `ferx_fit(settings = list(...))` and the `[fit_options]` block. The cha
 | `vi_lr` |  | `0.02` | Adam learning rate. Lower it if the trace oscillates, or if σ settles above a FOCEI/AGQ fit of the same data. | @sec-estimation-methods |
 | `vi_mc_samples` |  | `32` | Monte-Carlo draws per subject per iteration. This sets the noise floor the settling test measures against, so it decides when the run stops as well as how noisy each step is; too few draws can settle early at the wrong answer. | @sec-estimation-methods |
 | `vi_omega_update` |  | `closed_form` | `closed_form` sets Ω to its exact ELBO maximizer each iteration, keeping it out of the stochastic optimization; `adam` learns it with everything else. | @sec-estimation-methods |
-| `vi_seed` |  | `20240704` | Seed for the common random numbers. See Reproducibility. | @sec-estimation-methods |
-| `vi_sigma_update` |  | `closed_form` | As `vi_omega_update`, for the residual error σ. See How σ is updated. | @sec-estimation-methods |
+| `vi_seed` |  | `20240704` | Seed for the common random numbers. | @sec-estimation-methods |
+| `vi_sigma_update` |  | `closed_form` | As `vi_omega_update`, for the residual error σ. | @sec-estimation-methods |
 
 ## Model file blocks
 
@@ -657,11 +664,12 @@ Categories of `ferx_get_warnings(fit, as_df = TRUE)$category`, collected by a fi
 | `inflated_rse` | Warning | One or more THETA estimates have RSE > ~50%. | @sec-diagnostics |
 | `init_not_representable` |  |  | @sec-estimation-methods |
 | `init_outside_bounds` | Warning | An **initial estimate** packs outside one of ferx's internal rails (the hidden `1e9` THETA cap, the OMEGA `±6` / off-diagonal `±10` guards, the SIGMA `[-8, 5]` guard) and was clamped there before the first objective evaluation. | @sec-estimation-methods |
+| `lower_optimum_probe` | Critical or Info | The fit converged with an estimated Ω correlation at `\|ρ\| ≥ 0.99`, so ferx refit once from its own θ and σ with the initial Ω (#3366, details). | @sec-estimation-methods |
 | `mu_referencing` | Warning / Info | Missing or partial mu-referencing. | @sec-estimation-methods |
 | `multi_start` | Info | Multi-start notes: how the starts compare (on every multi-start fit), and which starts failed. | @sec-estimation-methods |
 | `ode_rhs_route` |  |  | @sec-structural-models |
 | `ode_solver` | Warning / Info | The ODE solver's own health at the final estimates (#1080). **Warning** when steps clamped at the minimum step size (a stability-limited segment whose un-integrated tail is freeze-padded), when a segment stopped before its requested end, when `ode_stiff_abort_after` cut segments short, or when `ode_method = auto` discarded an escalation and re-solved it explicitly — including when only its **analytic derivatives** overflowed, its values staying finite — and when that re-solve failed too. | @sec-structural-models |
-| `omega_structure` | Warning | Mixed lognormal / additive block in omega. | @sec-variability |
+| `omega_structure` | Warning | A block pairs ETAs whose parameter-scale correlation has no closed form: one of them is `logit`, `logit_probability`, `custom` (e.g. shaped) or of unknown type ("are not both log-normal"). | @sec-variability |
 | `optimizer_config` | Warning / Info | `global_search` config note or failure. | @sec-estimation-methods |
 | `optimizer_health` | Warning | Trust-radius collapse / degeneracy, or a fit that stopped mid-descent and was restarted from the best point it reached. | @sec-estimation-methods |
 | `parameter_at_runaway_guard` | Critical / Warning | A free coordinate is pinned to a hidden optimizer guard (implicit THETA cap, OMEGA / SIGMA rail), with a `verdict` the side does not decide. | @sec-estimation-methods |
@@ -674,7 +682,7 @@ Categories of `ferx_get_warnings(fit, as_df = TRUE)$category`, collected by a fi
 
 ## Check report codes
 
-Stable identifiers from the model file parser and the pre-fit checks: `E_*` stops the model from running, `W_*` is a check-time note that does not. `ferx_model_validate()` returns them in `$diagnostics`, with the severity, block and line (@sec-model-files). A refused call raises a condition of class `ferx_engine_error` -- from `ferx_fit()`, `ferx_predict()`, `ferx_simulate()` and the other entry points alike -- that carries the same identifier as `$code`, with `$block`, `$line` and `$suggestion` where the engine knows them (`NA` otherwise), and appends the code to the message in square brackets, so a script can branch on it with `tryCatch(..., ferx_engine_error = function(e) e$code)`. These are a different channel from the *Warning categories* above, which a completed fit collects in `fit$warnings`. The 249 codes below (143 errors, 106 warnings) are the check report of the pinned engine, one sentence each; the ferx-core [check report](https://ferx-nlme.org/ferx-core/file-formats/check-report.html) page gives the full text.
+Stable identifiers from the model file parser and the pre-fit checks: `E_*` stops the model from running, `W_*` is a check-time note that does not. `ferx_model_validate()` returns them in `$diagnostics`, with the severity, block and line (@sec-model-files). A refused call raises a condition of class `ferx_engine_error` -- from `ferx_fit()`, `ferx_predict()`, `ferx_simulate()` and the other entry points alike -- that carries the same identifier as `$code`, with `$block`, `$line` and `$suggestion` where the engine knows them (`NA` otherwise), and appends the code to the message in square brackets, so a script can branch on it with `tryCatch(..., ferx_engine_error = function(e) e$code)`. These are a different channel from the *Warning categories* above, which a completed fit collects in `fit$warnings`. The 251 codes below (143 errors, 108 warnings) are the check report of the pinned engine, one sentence each; the ferx-core [check report](https://ferx-nlme.org/ferx-core/file-formats/check-report.html) page gives the full text.
 
 | Code | Severity | Meaning |
 |---|---|---|
@@ -730,7 +738,7 @@ Stable identifiers from the model file parser and the pre-fit checks: `E_*` stop
 | `E_DOSE_NO_AMT` | error | The dataset has dose records (`EVID` 1 or 4) but no `AMT` column, so every dose would have amount zero and the fit would run with no drug in the system. |
 | `E_ENDPOINT_NO_RECORDS` | error | A declared non-Gaussian endpoint has no row routed to it anywhere in the data — typically the `CMT` column is missing, so every row reads as CMT 1. |
 | `E_ENDPOINT_RECORD_KIND` | error | A record on a compartment the model declares as a non-Gaussian endpoint is of a variant that endpoint's likelihood does not score — an `ObsRecord::DiscreteState` on a `[count_model]` CMT, an `ObsRecord::Count` on a `[binary_model]` one, and so on. |
-| `E_ENDPOINT_TIME_DEPENDENT_PK` | error | The `TIME` axis of the same freeze: an ODE-accumulated (drug-driven) hazard integrates the individual parameters at their TIME=0 values, so a `[individual_parameters]` value that reads `TIME` and reaches the hazard (through the `[odes]` right-hand side or an `init()` seed) would put the PK and hazard halves of the objective on different concentration curves (#1853). |
+| `E_ENDPOINT_TIME_DEPENDENT_PK` | error | A drug-driven (time-inhomogeneous) CTMM generator reads `[odes]` states that an `[individual_parameters]` value reading `TIME` reaches (through the right-hand side or an `init()` seed) (#1918). |
 | `E_ENDPOINT_TV_COVARIATE` | error | A covariate that varies within a subject — on any row, endpoint rows included (#1854) — is read by an endpoint that evaluates it once, at the subject's baseline: an analytic hazard's own parameters, any covariate under an ODE-accumulated (drug-driven) hazard, a `[markov_model]` CTMM transition intensity, or — on a drug-driven (time-inhomogeneous) CTMM — an individual parameter the `[odes]` solve feeds into the states the intensities read (#1854). |
 | `E_ENDPOINT_UNROUTED` | error | A compartment the model declares as a non-Gaussian endpoint (`[event_model]`, `[binary_model]`, Markov) carries Gaussian observations: the population was read without endpoint routing, so the endpoint's rows would be scored as concentrations and its likelihood would contribute nothing. |
 | `E_ETA_NOT_DECLARED` | error | An unresolved identifier reads as a random effect (`ETA…` / `KAPPA…`) but no `omega` / `kappa` declaration defines it, and the data carries no such column. |
@@ -778,10 +786,10 @@ Stable identifiers from the model file parser and the pre-fit checks: `E_*` stop
 | `E_OPTIMIZER_AGQ` | error | `optimizer = trust_region` used with a quadrature stage (`method = laplace`, or `method = focei` with `n_agq > 1`). |
 | `E_OPTIMIZER_IOV` | error | `optimizer = trust_region` used with an IOV model (`n_kappa > 0`). |
 | `E_OUTPUT_UNKNOWN_COLUMN` | error | A name in `[output]` is not recognised as a covariate, individual parameter, or derived expression. |
-| `E_PARAM_SHAPE` | error | An entry point was handed an Ω, σ or Ω~IOV~ whose dimension is not the model's, an Ω~IOV~ on a model with no κ, or none on a model with κ, and refused it rather than read it by position (#1764, #1774). |
+| `E_PARAM_SHAPE` | error | An entry point was handed an Ω, σ or Ω~IOV~ whose dimension is not the model's, an Ω~IOV~ on a model with no κ, or none on a model with κ, and refused it rather than read it by position (#1764, #1774); also a σ correlation past σ or with |
 | `E_PARSE` | error | The model file failed to parse (catch-all for parser errors). |
 | `E_PER_CMT_ERROR_MODEL` | error | An observed compartment lacks a per-CMT `[error_model]` entry. |
-| `E_PER_CMT_SCALING` | error | An observed compartment lacks a per-CMT scaling entry. |
+| `E_PER_CMT_SCALING` | error | An observed compartment lacks a per-CMT scaling entry Also raised by `predict()` and `simulate()` (#3225). |
 | `E_POPULATION_MISMATCH` | error | A population handed to, or re-read by, a post-hoc step is not the one the fit was given (#1685): another subject list, other covariate columns, or a subject whose records, doses or covariate values differ. |
 | `E_PRIOR_COV_METHOD_UNSUPPORTED` | error | A `prior(...)` is in force and the covariance step runs with `covariance_method = s` or `rsr`. |
 | `E_PRIOR_METHOD_UNSUPPORTED` | error | A `prior(...)` is in force but the last stage that estimates (a trailing evaluation-only `imp` or `laplace` does not count) is not one that applies parameter priors — only `foce`, `focei`, `laplace`, `gn` and `gn_hybrid` do. |
@@ -850,7 +858,7 @@ Stable identifiers from the model file parser and the pre-fit checks: `E_*` stop
 | `W_DEPRECATED_BLOCK` | warning | A `[block]` that *was* ferx syntax and is no longer read — currently `[initial_values]`, whose contents moved inline into `[parameters]`. |
 | `W_DERIVED_CMT_IOV_UNSUPPORTED` | warning | A `[derived]` expression reads `compartments[i]`, and at least one subject of the fit carries IOV (kappa) parameters. |
 | `W_DERIVED_CMT_ORAL_DEPOT_INFUSION_ANALYTICAL` | warning | A `[derived]` expression reads `compartments[i]` on an analytical (non-`[odes]`) model where some subject has a dose the closed-form superposition cannot place: an infusion into a compartment other than central (including a zero-order input into the oral depot) or a bolus into a compartment other than 1. |
-| `W_DERIVED_CMT_RESET_ANALYTICAL` | warning | A `[derived]` expression reads `compartments[i]` on an analytical (non-`[odes]`) model where some subject has an `EVID=3/4` reset. |
+| `W_DERIVED_CMT_RESET_ANALYTICAL` | warning | A `[derived]` expression reads `compartments[i]` on an analytical (non-`[odes]`) model where some subject has an `EVID=3/4` reset after its first record. |
 | `W_DERIVED_CMT_TV_ANALYTICAL` | warning | The model has no `[odes]` block, a `[derived]` expression references `compartments[i]`, and at least one subject carries time-varying covariates, or an individual parameter reads `TIME` (#1855). |
 | `W_DERIVED_CMT_TV_ODE` | warning | The model has an `[odes]` block, a `[derived]` expression references `compartments[i]`, and at least one subject carries time-varying covariates, or an individual parameter reads `TIME` (#1855). |
 | `W_DERIVED_CMT_TWIN_ANALYTICAL` | warning | A `[derived]` expression references `compartments[i]` on a closed-form transit or inverse-Gaussian model (`one_cpt_transit`, `two_cpt_transit`, `one_cpt_ig`, `two_cpt_ig`), and at least one subject is served by the model's ODE equivalent: for example one with a steady-state or infusion dose, a `TIME`-reading individual parameter, or parameters in the flip-flop regime (#1580). |
@@ -873,6 +881,8 @@ Stable identifiers from the model file parser and the pre-fit checks: `E_*` stop
 | `W_IOV_OCC_MISSING` | warning | Some rows in the IOV occasion column had missing or unparseable values; those rows were assigned occasion=0. |
 | `W_KAPPA_WEIGHT_VARIES_WITHIN_OCCASION` | warning | A weighted kappa's weight expression evaluates to different values (relative difference above `1e-9`) at two observation records of the same occasion, or of the same group of the kappa's level when nested levels are declared. κ is drawn once per occasion or group, so its effective variance Ω_IOV/W is ambiguous; each record is scaled by its own weight. |
 | `W_LEVEL_SUMMARY` | info | Informational, not a finding, so reported with severity `info` and not counted as a warning (#2387): one row per level of a model with nested levels, outermost first, e.g. ``level `ARM`: 7 groups in 3 `STUDY` groups (per `STUDY` group: min 1, median 2, max 4); 1 of 3 `STUDY` groups holds a single `ARM` group; 1 kappa at `ARM` (K_ARM). |
+| `W_LOWER_OPTIMUM_FOUND` | warning | A converged single-start FOCE-family fit ended with an estimated Ω correlation at `\|ρ\| ≥ 0.99`, and one refit from its own θ and σ with the initial Ω reached an OFV more than 0.5 lower. |
+| `W_LOWER_OPTIMUM_NOT_FOUND` | warning | The same probe ran and its refit landed no more than 0.5 below the reported OFV (or failed): no lower optimum was found from the initial Ω. |
 | `W_MCEM_MSTEP_FAILED` | warning | NLopt failed at least one IMP / IMPMAP weighted M-step, for a reason other than roundoff, so the fit is demoted to `converged: false`. |
 | `W_MCEM_MSTEP_FROZEN` | warning | A θ or σ owned by the IMP / IMPMAP weighted M-step never left its starting value over the whole run although a step along it still lowers −2 log L by more than 3.84, so that value is not an estimate and the fit is demoted to `converged: false`. |
 | `W_MCEM_NOT_SETTLED` | warning | An IMP / IMPMAP run stopped at its iteration limit with its objective's floor still falling, or well above the final marginal, or with too few finite iterations to read, so the fit is demoted to `converged: false`. |
@@ -908,7 +918,7 @@ Stable identifiers from the model file parser and the pre-fit checks: `E_*` stop
 | `W_RESIDUAL_CORRELATION_PARTLY_CONFOUNDED_KAPPA` | warning | The same comparison holds in some subjects but not all, e.g. `cs by STUDY` next to a kappa at `ARM` where some studies have one arm. |
 | `W_RTTE_DEGENERATE` | warning | While simulating a repeated-event (RTTE) stream, a subject's expected number of events before the horizon is non-finite or exceeds 1,000,000, so the stream is skipped; or a stream that passed that check produced more than 1,000,000 events, so it is truncated. |
 | `W_SDE_LAGTIME` | warning | An absorption lag time on an SDE (`[diffusion]`) model is not honoured by the filter. |
-| `W_SDE_RESET` | warning | EVID=3/4 resets under an SDE `[diffusion]` model are not honoured. |
+| `W_SDE_RESET` | warning | EVID=3/4 resets under an SDE `[diffusion]` model are not honoured. A reset on a subject's first record changes nothing and does not raise it. |
 | `W_SIMULATED_FLIP_FLOP` | warning | On a transit or inverse-Gaussian absorption closed form with no ODE twin, some simulated individuals with a positive dose before their last observation were evaluated at a sampled η inside the flip-flop regime (or the 2-cpt confluent-eigenvalue corner). |
 | `W_STALLED_AT_INIT` | warning | The estimates never left the initial values. The test is the optimizer's own escape test when the result carries one (no packed coordinate moved by 1% of its scaled range), otherwise a comparison of the free θ, Ω and σ against their initial values at 1% relative. |
 | `W_STEADY_STATE_ABSOLUTE_TIME` | warning | An `SS=1` dose (`II > 0`) on a model whose `[odes]` right-hand side reads an **absolute** clock — `TAFD`, `T`/`t`, or the bare `TIME` built-in. |
@@ -926,7 +936,7 @@ Stable identifiers from the model file parser and the pre-fit checks: `E_*` stop
 | `W_VPC_KMMC_TIME_VARYING_COVARIATE` | warning | In `vpc_kmmc()`, the covariate changes over time within some subjects. The curve uses each subject's first value, not its value at the risk time. |
 | `W_VPC_RTTE_ENDS_ON_EVENT` | warning | In `vpc_rtte()`, some subjects' last record on the repeated-events endpoint is an event, so their follow-up ends at that event. |
 | `W_ZERO_DV_MAGNITUDE_ONLY` | warning | Observations with `DV = 0` are scored by a residual error model whose variance is zero at a zero prediction: `proportional`, a `power(...)` magnitude, or a `combined` model whose additive SD starts at 0. |
-| `W_ZERO_FIX_ETA_DROPPED` | warning | A placeholder stays when anything but `[individual_parameters]`, `[odes]`, `[scaling]` or `[derived]` mentions it (`iiv_on_ruv`, a `[mixture]` override, an endpoint block, `frem_predictions`, a second `[parameters]` line), and none is removed when that would leave no η (#3150). |
+| `W_ZERO_FIX_ETA_DROPPED` | warning | A placeholder stays when anything but `[individual_parameters]`, `[odes]`, `[scaling]`, `[derived]` or an endpoint block mentions it (`iiv_on_ruv`, a `[mixture]` override, `frem_predictions`, `[eta_shape]`, a second `[parameters]` line, a `prior(...)` on its declaration, which is then refused as `E_PRIOR_UNRESOLVED`); no η is removed when that would leave no η, and no κ when that would leave no κ (#3150, #3201). |
 
 ## Fit object slots
 
@@ -965,7 +975,7 @@ Elements of the list `ferx_fit()` returns, for a fit of the warfarin example. So
 | `estimate_near_boundary` | TRUE when a theta is pinned to a declared bound - the predicate ferx_bootstrap applies as skip_estimate_near_boundary. |
 | `estimates` | Tidy data frame of all estimated parameters (theta, omega diagonal, sigma, - for IOV models - kappa diagonal, and - for a [mixture] model with omega(k) / sigma(k) overrides - one row per override), with columns param, transform, estimate, fixed, se, rse_pct, lower_95, upper_95, estimate_natural, lower_95_natural, upper_95_natural, init_as_sd, weight, scale, level, class. |
 | `eta_linked_theta` | Character vector parallel to eta_names: the typical-value theta each ETA is attached to, or "" when there is none or its statements disagree. |
-| `eta_log_transformed` | Logical vector of length n_eta; TRUE when the eta is lognormally parameterised (THETA * exp(ETA)), FALSE for additive or unknown parameterisations. |
+| `eta_log_transformed` | Logical vector of length n_eta; TRUE only when the eta is a single-theta log mu-reference (THETA * exp(ETA)). |
 | `eta_names` | Character vector of ETA parameter names as declared in the model file (e.g. "ETA_CL", "ETA_V"). |
 | `eta_normality` | Data frame with Shapiro-Wilk normality test for each ETA: columns eta, W, p_val, flag. |
 | `eta_param_types` | Character vector parallel to eta_names: the scale each ETA enters its parameter on, "log_normal", "additive", "logit", "logit_probability" or "custom". |
@@ -1052,6 +1062,7 @@ Elements of the list `ferx_fit()` returns, for a fit of the warfarin example. So
 | `sigma_fixed` | Logical FIX flags, one per theta, per eta (the omega diagonal; every eta of a fixed block is TRUE) and per sigma. |
 | `sigma_init` | Numeric vector of initial sigma values, parallel to sigma and sigma_names. |
 | `sigma_init_as_sd` | Logical vector, one entry per sigma component. Same semantics as omega_init_as_sd for residual-error parameters. |
+| `sigma_log_scale` | Logical, parallel to sigma: TRUE for an SD on the log scale under log-transform-both-sides (an additive sigma, or the proportional sigma of log_combined), whose CV% is sqrt(exp(sigma^2) - 1) * 100. |
 | `sigma_names` | Names of the sigma parameters as declared in the [parameters] block of the .ferx file. |
 | `sigma_types` | Per-component error type label, parallel to sigma: "proportional" or "additive". |
 | `sir_seed_used` | Numeric scalar giving the seed SIR resampled with: sir_seed, or the built-in default 12345 when sir_seed was unset. |
@@ -1068,6 +1079,7 @@ Elements of the list `ferx_fit()` returns, for a fit of the warfarin example. So
 | `theta_fixed` | Logical FIX flags, one per theta, per eta (the omega diagonal; every eta of a fixed block is TRUE) and per sigma. |
 | `theta_init` | Numeric vector of initial theta values as supplied to the optimizer, parallel to theta and theta_names. |
 | `theta_levels` | Data frame with one row per level of each theta NAME[COL, ...] level block, as the block was bound to the fitted data (after [data_selection] and ignore), with columns block, index (1-based level position within the block), label (COL=value,...), group (contrast group, 0-based), contrast (the resolved convention: "sum_to_zero", "sum_to_zero_within", "ref" or "none"), profiled (TRUE on every level of a block declared profile: its levels were solved for at every outer step rather than searched by the optimizer, see profiled_blocks), theta_name (the level's name in theta, NA for a level the contrast derives from the others) and value (the level's fitted value, derived levels included: minus the sum of its group's free levels under sum_to_zero / sum_to_zero_within, 0 for a ref reference level. |
+| `theta_lower` | Each theta's declared lower bound, parallel to theta; -Inf when unbounded, empty when unknown. |
 | `theta_transforms` |  |
 | `total_ebe_fallbacks` | Total Nelder-Mead fallback invocations across all subjects and iterations. |
 | `uses_ode_solver` | Logical; TRUE when the model has an [odes] block, FALSE for an analytical model. |
