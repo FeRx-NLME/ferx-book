@@ -66,7 +66,30 @@ A `.fitrx` file is a zip archive of JSON and CSV files, readable from any langua
 unzip(file.path(run_dir, "run1_with_data.fitrx"), list = TRUE)[, c("Name", "Length")]
 ```
 
-It contains the model source (`model.ferx`), the estimates and run information (`fit.json`), per-subject random effects, per-observation predictions, the covariate table, the warnings, and with `include_data = TRUE` the dataset. The ferx-core [.fitrx format](https://ferx-nlme.org/ferx-core/file-formats/fitrx.html) page documents the schema.
+It contains the model source (`model.ferx`), the estimates and run information (`fit.json`), per-subject random effects, per-observation predictions, the covariate table, the warnings, and with `include_data = TRUE` the dataset. The ferx-core [.fitrx format](https://ferx-nlme.org/ferx-core/file-formats/fitrx.html) page documents the schema. `manifest.json` names the format version, and the covariate table echoes every input row with a `USED` column: `1` for a record the fit used, `0` for one that `[data_selection]`, `ignore` or `accept` removed:
+
+```{r}
+#| label: bundle-manifest
+bundle_dir <- file.path(run_dir, "run1_unzipped")
+unzip(file.path(run_dir, "run1_with_data.fitrx"), exdir = bundle_dir)
+jsonlite::fromJSON(file.path(bundle_dir, "manifest.json"))$format_version
+covtab <- read.csv(file.path(bundle_dir, "covtab.csv"))
+head(covtab, 3)
+table(covtab$USED)
+```
+
+```{r}
+#| label: check-bundle-manifest
+#| include: false
+# The paragraph above: the covtab echoes every input row, with USED = 1 here (no selection).
+cov_rows <- read.csv(cov$data, na.strings = ".")
+stopifnot("USED" %in% names(covtab), nrow(covtab) == nrow(cov_rows), all(covtab$USED == 1))
+```
+
+::: {.callout-note}
+## Changed after ferx-r {{< var ferx_r_release >}}
+Bundles are format version 3 at the pinned build, and `ferx_load_fit()` refuses a bundle saved by an earlier ferx, ferx-r {{< var ferx_r_release >}} included, with a version error: refit the model. The `USED` column is new in version 3, and `USED` is now a reserved `[covariates]` name.
+:::
 
 ## Reading the result: loading a fit
 
