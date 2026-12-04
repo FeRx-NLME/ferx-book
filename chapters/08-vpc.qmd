@@ -103,7 +103,8 @@ bloq_rows <- read.csv(bloq$data, na.strings = ".")
 # argument vpc::vpc() receives, since vpc 1.2.4 then blanks those rows in vpcdb), vpc counts them
 # as censored, and a pcVPC with a limit is refused with vpc older than 1.2.9.
 vpc_obs <- new.env()
-trace("vpc", tracer = bquote(assign("obs", list(...)$obs, envir = .(vpc_obs))),
+trace("vpc", tracer = bquote(assign("obs", if (exists("obs", inherits = FALSE)) obs else list(...)$obs,
+                                    envir = .(vpc_obs))),
       where = asNamespace("vpc"), print = FALSE)
 invisible(ferx_vpc(fit_bloq, n_sim = 5, seed = 1, vpcdb = TRUE))
 untrace("vpc", where = asNamespace("vpc"))
@@ -123,34 +124,39 @@ A pcVPC with a limit is refused with vpc older than 1.2.9, which fails on it, an
 
 ### Time after dose
 
-Against `TIME`, a multiple-dose study puts each dosing interval at its own place on the axis, and a few subjects per interval leave every bin thin. `idv = "TAD"` puts the time after the most recent dose on the x axis, so the intervals overlap. Any numeric column of `fit$sdtab` can serve; each simulated row takes the value of the observation it is matched to. `warfarin_addl` gives a dose every 24 hours for seven days:
+Against `TIME`, a multiple-dose study puts each dosing interval at its own place on the axis, and a few subjects per interval leave every bin thin. `idv = "TAD"` puts the time after the most recent dose on the x axis, so the intervals overlap. Any numeric column of `fit$sdtab` other than `ID`, `DV`, `PRED` and a `stratify` column can serve; each simulated row takes the value of the observation it is matched to. `warfarin_addl` gives a dose every 24 hours for seven days, sampled after the first dose and at steady state:
 
 ```{r}
 #| label: fig-vpc-tad
-#| fig-cap: "VPC of warfarin_addl against time after dose."
+#| fig-cap: "Prediction-corrected VPC of warfarin_addl against time after dose."
 addl <- ferx_example("warfarin_addl")
 fit_addl <- ferx_fit(addl$model, addl$data, verbose = FALSE)
-tad_data <- ferx_vpc(fit_addl, n_sim = 500, seed = 1, idv = "TAD", vpcdb = TRUE)
-range(tad_data$obs$idv)
-ferx_vpc(fit_addl, n_sim = 500, seed = 1, idv = "TAD", xlab = "Time after dose (h)")
+addl_sdtab <- fit_addl$sdtab
+table(TAD_zero_at_TIME = addl_sdtab$TIME[addl_sdtab$TAD == 0])
+ferx_vpc(fit_addl, n_sim = 500, seed = 1, idv = "TAD", pred_corr = TRUE, xlab = "Time after dose (h)")
 ```
+
+A trough drawn just before a dose reads `TAD` 0: `fit$sdtab` counts a dose at the observation's own time as the most recent one. The troughs before the doses at 24, 72, 120 and 144 hours therefore sit at the left edge with the first samples after a dose, and only the last one, at 168 hours, sits at 24. The bins also pool the first dose with steady state. For doses that differ like that, `?ferx_vpc` advises `pred_corr = TRUE`, used here, or `stratify` for one panel per occasion.
 
 ```{r}
 #| label: check-vpc-tad
 #| include: false
-# The prose: seven doses 24 h apart; the x axis is the sdtab TAD of each observation, so it runs
-# within one dosing interval; every observation is kept and matched by each replicate.
+# The prose: seven doses 24 h apart; every observation at a dose time reads TAD 0, the one at
+# 168 h reads 24; the x axis is the sdtab TAD, and every observation is matched by each replicate.
 addl_rows <- read.csv(addl$data, na.strings = ".")
-addl_obs <- fit_addl$sdtab
+tad_data <- ferx_vpc(fit_addl, n_sim = 50, seed = 1, idv = "TAD", pred_corr = TRUE, vpcdb = TRUE)
 stopifnot(all(addl_rows$ADDL[addl_rows$EVID == 1] == 6), all(addl_rows$II[addl_rows$EVID == 1] == 24),
-          nrow(tad_data$obs) == nrow(addl_obs), isTRUE(all.equal(sort(tad_data$obs$idv), sort(addl_obs$TAD))),
-          max(tad_data$obs$idv) <= 24, nrow(tad_data$sim) == 500 * nrow(tad_data$obs))
+          all(addl_sdtab$TAD[addl_sdtab$TIME %in% c(24, 72, 120, 144)] == 0),
+          setequal(addl_sdtab$TIME[addl_sdtab$TAD == 0], c(24, 72, 120, 144)),
+          all(addl_sdtab$TAD[addl_sdtab$TIME == 168] == 24),
+          nrow(tad_data$obs) == nrow(addl_sdtab), isTRUE(all.equal(sort(tad_data$obs$idv), sort(addl_sdtab$TAD))),
+          nrow(tad_data$sim) == 50 * nrow(tad_data$obs))
 # The paragraph below: every subject is dosed at time 0, so no observation is dropped.
 tad_dropped <- FALSE
 withCallingHandlers(ferx_vpc(fit_addl, n_sim = 5, seed = 1, idv = "TAD", vpcdb = TRUE),
                     ferx_vpc_idv_dropped = function(w) { tad_dropped <<- TRUE; invokeRestart("muffleWarning") })
 stopifnot(all(tapply(addl_rows$TIME[addl_rows$EVID == 1], addl_rows$ID[addl_rows$EVID == 1], min) == 0),
-          !tad_dropped, !anyNA(addl_obs$TAD))
+          !tad_dropped, !anyNA(addl_sdtab$TAD))
 ```
 
 `?ferx_vpc` says that an observation with no value in the `idv` column, such as one before the first dose on `TAD`, is left out with a `ferx_vpc_idv_dropped` warning. `warfarin_addl` doses at time 0, so none is.

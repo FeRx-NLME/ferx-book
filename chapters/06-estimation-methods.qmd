@@ -625,6 +625,8 @@ probe_found <- startsWith(probe$message, "W_LOWER_OPTIMUM_FOUND")
 stopifnot(isTRUE(fit_sparse$converged), nrow(fit_sparse$starts) == 0, max(abs(sparse_rho)) >= 0.99,
           nrow(probe) == 1, probe_found || startsWith(probe$message, "W_LOWER_OPTIMUM_NOT_FOUND"),
           probe$severity == if (probe_found) "critical" else "info",
+          # the NOT_FOUND sentence says the refit landed within 0.5 (it is also raised when the refit fails)
+          probe_found || grepl("not more than 0.5 lower", probe$message, fixed = TRUE),
           !probe_found || fit_sparse$status == "converged_with_issues")
 ```
 

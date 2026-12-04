@@ -227,6 +227,7 @@ The message gives the way out: put the time dependence in an individual paramete
 time_parameter <- file.path(scaling_dir, "time_in_parameter.ferx")
 tp_lines <- sub("^  obs_scale = V$", "  obs_scale = S", readLines(w_ode$model))
 tp_lines <- append(tp_lines, "  S  = V * (1 + 0.01 * TIME)", after = grep("^  KA = ", tp_lines))
+stopifnot(sum(grepl("^  S  = V", tp_lines)) == 1, sum(grepl("^  obs_scale = S$", tp_lines)) == 1)
 writeLines(tp_lines, time_parameter)
 parameter_pred <- ferx_predict(time_parameter, w_ode$data)
 all.equal(parameter_pred$PRED, ferx_predict(w_ode$model, w_ode$data)$PRED / (1 + 0.01 * parameter_pred$TIME))
@@ -237,8 +238,7 @@ all.equal(parameter_pred$PRED, ferx_predict(w_ode$model, w_ode$data)$PRED / (1 +
 #| include: false
 # The paragraph above: an obs_scale that reads a TIME-dependent parameter divides each
 # observation by that parameter at the observation's own time.
-stopifnot(sum(grepl("^  S  = V", tp_lines)) == 1, sum(grepl("^  obs_scale = S$", tp_lines)) == 1,
-          isTRUE(all.equal(parameter_pred$PRED,
+stopifnot(isTRUE(all.equal(parameter_pred$PRED,
                            ferx_predict(w_ode$model, w_ode$data)$PRED / (1 + 0.01 * parameter_pred$TIME))))
 ```
 

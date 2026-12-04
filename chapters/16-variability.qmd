@@ -696,6 +696,7 @@ A `[mixture]` block assigns each subject probabilistically to one of several sub
   mixed_block <- file.path(variability_dir, "warfarin_mixed_block.ferx")
   mixed_lines <- sub("^  omega ETA_CL .*", "  block_omega (ETA_CL, ETA_F) = [0.07, 0.01, 0.10]",
                      readLines(logit_f$model))
+  stopifnot(sum(grepl("block_omega (ETA_CL, ETA_F)", mixed_lines, fixed = TRUE)) == 1)
   writeLines(mixed_lines[!grepl("^  omega ETA_F ", mixed_lines)], mixed_block)
   fit_mixed_block <- ferx_fit(mixed_block, logit_f$data, verbose = FALSE)
   warnings_mixed <- ferx_get_warnings(fit_mixed_block, as_df = TRUE)
@@ -705,9 +706,8 @@ A `[mixture]` block assigns each subject probabilistically to one of several sub
   ```{r}
   #| label: check-omega-structure
   #| include: false
-  # The paragraph above: the block landed, and the pair warns as logit-normal x log-normal.
-  stopifnot(sum(grepl("block_omega (ETA_CL, ETA_F)", mixed_lines, fixed = TRUE)) == 1,
-            any(warnings_mixed$category == "omega_structure" &
+  # The paragraph above: the pair warns as logit-normal x log-normal.
+  stopifnot(any(warnings_mixed$category == "omega_structure" &
                   grepl("ETA_F is logit_probability, ETA_CL is log_normal", warnings_mixed$message, fixed = TRUE)))
   ```
 
