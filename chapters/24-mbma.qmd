@@ -1228,7 +1228,7 @@ stopifnot(fit_rsr$covariance_status == "computed", fit_s$covariance_status == "f
 
 ::: {.callout-important}
 ## The data are CC BY-NC 4.0, not MIT
-The `mbma_naproxen` data are the article's supplementary file, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). They are the one bundled dataset that the MIT license of the ferx package does not cover (@sec-licenses). ferx ships them by the authors' written permission (2026-12-04), which allows distribution with the ferx R package but does not relicense the data: **commercial use of the data is not granted**. Cite the article when you use them. The book loads them from the installed package and keeps no copy. Section 3 of `system.file("COPYRIGHTS", package = "ferx")` and `system.file("examples", "mbma_naproxen", "README.md", package = "ferx")` give the provenance, the modifications made to the original file and its checksums.
+The `mbma_naproxen` data are derived from the article's supplementary file `PSP4-7-288-s007.csv` (columns renamed, `DV` divided by `WPSE`), licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). They are the one bundled dataset that the MIT license of the ferx package does not cover (@sec-licenses). ferx ships them by the authors' written permission (2026-12-04), which allows distribution with the ferx R package but does not relicense the data: **commercial use of the data is not granted**. Cite the article when you use them. The book loads them from the installed package and keeps no copy. Section 3 of `system.file("COPYRIGHTS", package = "ferx")` and `system.file("examples", "mbma_naproxen", "README.md", package = "ferx")` give the provenance, the modifications made to the original file and its checksums.
 :::
 
 ```{r}
@@ -1239,7 +1239,7 @@ head(nap_data, 4)
 c(studies = n_distinct(nap_data$ID), arms = nrow(distinct(nap_data, ID, ARM)), rows = nrow(nap_data))
 ```
 
-The layout is the one of `mbma_placebo`, with other column names: `ID` is the study, `ARM` the arm (0 placebo, 1 naproxen, also read as the covariate `TRT`), `FLARE` marks a flare-design trial, `WPSE` is the reported standard error of the arm mean and `NIND` the arm size. `DV` is not the arm mean, as the next section explains.
+The layout is the one of `mbma_placebo`, with other column names: `ID` is the study, `ARM` the arm (0 placebo, 1 naproxen) and `TRT` a copy of it that the model reads as a covariate, `TIME` is weeks since randomisation, `FLARE` marks a flare-design trial, `WPSE` is the reported standard error of the arm mean, `NIND` the arm size, and `MDV` is 0 throughout. `DV` is not the arm mean, as the next section explains.
 
 ### Weighting by hand: `DV / SE`
 
@@ -1285,6 +1285,7 @@ naproxen_table <- data.frame(
            nap_theta[["TVET50"]], nap_theta[["TVET50"]] * exp(nap_theta[["B_LET50_TRT"]]),
            sqrt(fit_nap$omega["ETA_E0", "ETA_E0"]), sqrt(fit_nap$omega["ETA_EMAX", "ETA_EMAX"]))
 )
+nap_unrounded <- naproxen_table$ferx
 naproxen_table$ferx <- round(naproxen_table$ferx, 3)
 naproxen_table
 ```
@@ -1293,7 +1294,7 @@ naproxen_table
 #| label: check-naproxen-table2
 #| include: false
 # The prose: every estimate rounds to the published value at its two decimals.
-stopifnot(all(abs(round(naproxen_table$ferx, 2) - naproxen_table$published) < 1e-9))
+stopifnot(all(abs(round(nap_unrounded, 2) - naproxen_table$published) < 1e-9))
 ```
 
 Every estimate rounds to the published value at the two decimals the paper prints. The headline estimate is the naproxen effect on Emax, `B_EMAX_TRT`. The paper's three fitting methods give it standard errors from 0.06 to 0.09, and the fit's standard error lies in that range:
@@ -1332,7 +1333,7 @@ ggplot(arm_type(nap_data), aes(TIME, DV * WPSE, colour = arm)) +
   labs(x = "Week", y = "Mean WOMAC pain", colour = NULL)
 ```
 
-The fit raises `dw_autocorrelation` with a Durbin-Watson statistic of `r round(fit_nap$dw_statistic, 2)`, below 2: positive autocorrelation, as the visits of one arm share what the model leaves out. The published model has no between-arm variability, so the bundled one has none either. `ARM` is in the data as the occasion for a between-arm kappa like `KAPPA_ARM` above, should you want to add one.
+The fit raises `dw_autocorrelation` with a Durbin-Watson statistic of `r round(fit_nap$dw_statistic, 2)`, below 2: positive autocorrelation, which is what visits of one arm sharing what the model leaves out would produce. The published model has no between-arm variability, so the bundled one has none either. `ARM` is in the data as the occasion for a between-arm kappa like `KAPPA_ARM` above, should you want to add one.
 
 ```{r}
 #| label: check-naproxen-dw
