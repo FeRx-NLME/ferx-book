@@ -53,7 +53,7 @@ dir.create(estimation_dir, showWarnings = FALSE)
 | `"imp"` | Importance-sampling Monte Carlo EM | With `imp_eval_only = TRUE` it only evaluates −2 log L and must be the last chain stage; no IOV in a `[mixture]` model |
 | `"impmap"` | Importance sampling assisted by the mode a posteriori | Requires mu-referencing; no IOV in a `[mixture]` model |
 | `"bayes"` | Full MCMC | Posterior summaries in `fit$bayes` instead of a covariance step |
-| `vi` (model file only) | Variational inference | Set in `[fit_options]`; not accepted by the `method` argument (see below) |
+| `"vi"` | Variational inference | The bound and the posterior summaries are in `fit$vi` (see below) |
 
 ::: {.callout-note}
 ## Changed after ferx-r {{< var ferx_r_release >}}
@@ -1004,14 +1004,26 @@ With ferx-r {{< var ferx_r_release >}}, the default run and the four times longe
 
 ### Variational inference
 
-Variational inference fits an approximate posterior of each subject's random effects jointly with the population parameters, by maximizing a lower bound on the likelihood (the ELBO). `ferx_fit()`'s `method` argument does not accept it:
+Variational inference fits an approximate posterior of each subject's random effects jointly with the population parameters, by maximizing a lower bound on the likelihood (the ELBO). `ferx_fit()`'s `method` argument accepts it. The base model's `[fit_options]` sets `method = focei`, so ferx warns that the argument overrides it:
 
 ```{r}
 #| label: vi-argument
-try(ferx_fit(base$model, base$data, method = "vi", verbose = FALSE))
+fit_vi_arg <- ferx_fit(base$model, base$data, method = "vi", verbose = FALSE)
+fit_vi_arg$method
 ```
 
-It runs when the model file sets it. A copy of the base model with `method = vi` in `[fit_options]`:
+```{r}
+#| label: check-vi-argument
+#| include: false
+# The prose: the method argument runs VI, and warns that it overrides the model file.
+first_warning <- tryCatch(ferx_fit(base$model, base$data, method = "vi", verbose = FALSE),
+                          warning = function(w) conditionMessage(w))
+stopifnot(identical(fit_vi_arg$method, "VI"), !is.null(fit_vi_arg$vi), is.character(first_warning),
+          grepl("sets `method = focei` but ferx_fit() argument overrides it with `vi`", first_warning,
+                fixed = TRUE))
+```
+
+The model file can set it instead, which needs no override. A copy of the base model with `method = vi` in `[fit_options]`:
 
 ```{r}
 #| label: vi-fit
@@ -1033,11 +1045,6 @@ rbind(vi = c(ofv = fit_vi_laplace$ofv, fit_vi_laplace$theta), focei = c(ofv = fi
 ```
 
 The estimates are close to FOCEI. The VI result itself is in `fit$vi`: −2·ELBO (`neg_two_elbo`), with its data and KL terms on the −ELBO scale (twice their sum is `neg_two_elbo`), whether the bound converged, its trace over the iterations, and each subject's posterior mean (`eta_means`) and covariance (`eta_covs`):
-
-::: {.callout-important}
-## Needs ferx-r newer than {{< var ferx_r_release >}}
-`fit$vi` is not in ferx-r {{< var ferx_r_release >}}: a fit with `method = vi` there returns no `vi` element.
-:::
 
 ```{r}
 #| label: vi-result
@@ -1063,9 +1070,14 @@ stopifnot(is.nan(fit_vi$ofv), is.na(fit_vi$aic), is.na(fit_vi$bic),
           any(grepl("VARIATIONAL INFERENCE", capture.output(print(fit_vi)), fixed = TRUE)))
 ```
 
+::: {.callout-important}
+## Needs ferx-r newer than {{< var ferx_r_release >}}
+`fit$vi` is not in ferx-r {{< var ferx_r_release >}}: a VI fit there returns no `vi` element.
+:::
+
 ::: {.callout-note}
 ## Changed after ferx-r {{< var ferx_r_release >}}
-ferx-r {{< var ferx_r_release >}} has no `fit$vi`, prints no VI block, and reports `NaN` rather than `NA` for a VI fit's `aic` and `bic`.
+In ferx-r {{< var ferx_r_release >}}, the `method` argument rejects `"vi"`; set `method = vi` in the model's `[fit_options]` there. A VI fit prints no VI block, and its `aic` and `bic` are `NaN` rather than `NA`.
 :::
 
 ```{r}

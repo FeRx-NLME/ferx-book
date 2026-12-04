@@ -127,7 +127,7 @@ track engine main, ahead of the pin.
 
 | Available (pinned ferx-r) | Not available from R: mention + pointer |
 |---|---|
-| methods foce, focei, laplace (+`n_agq`), saem, gn, gn_hybrid, imp, impmap, bayes; chains | `vi`: the `method` argument rejects it, **but `method = vi` in `[fit_options]` runs from R** (corrected in Step 5: two_cpt_oral_base, 19 s, estimates ≈ FOCEI; `ofv` NaN unless `vi_final_ofv = laplace`). Covered in ch06; `vi_*` rows re-homed to ch06 |
+| methods foce, focei, laplace (+`n_agq`), saem, gn, gn_hybrid, imp, impmap, bayes; chains | `vi`: (at the pin b08d24a, `method = "vi"` runs too, ferx-r #653; #54) the `method` argument rejects it, **but `method = vi` in `[fit_options]` runs from R** (corrected in Step 5: two_cpt_oral_base, 19 s, estimates ≈ FOCEI; `ofv` NaN unless `vi_final_ofv = laplace`). Covered in ch06; `vi_*` rows re-homed to ch06 |
 | covsearch, modelsearch, ruvsearch, iivsearch, iovsearch, amd, search config/space/coverage/results | globalsearch (ferx-core CLI) |
 | covariance step, SIR, bootstrap (**verified seed-deterministic**; only `seconds`/timing and the printed directory differ), bayes posterior, `ferx_simulate_with_uncertainty` | — |
 | `ferx_simulate_adaptive` + `[adaptive_dosing]` | MAP-Bayesian dose individualisation (doesn't exist) |
@@ -263,7 +263,7 @@ installed pinned package, plus ferx-core at the locked SHA via `git show <ferx_c
 | dsl_block | pinned `BLOCK_REGISTRY` | 22 | `[block]` mentioned |
 | data_column | pinned `DATA_BLOCK_ROLES` | 14 | column named |
 | warning_code | pinned `WarningCode::as_str()` (`src/types.rs`) | 34 | `` `token` `` in home chapter's "Warnings you may see here" |
-| fit_slot | `names()` of a real warfarin fit, unioned with a VI fit of `two_cpt_oral_base` (#54) | 108 | named in home chapter (ch 25 generated table) |
+| fit_slot | `names()` of a real warfarin fit, unioned with a VI fit of `two_cpt_oral_base` (#54) | 150 at b08d24a (108 at v2 start) | named in home chapter (ch 26 generated table) |
 | unavailable | §3 right column | ~10 | ch 25 table + pointer at point of need |
 
 **Validation and parse diagnostics** (`E_*` / `W_*` codes from `ferx_model_validate()`,
@@ -769,7 +769,7 @@ Per-chapter loop:
   - ~~**Regularised DCM:** `settings = list(nn_l2 = 0.01)` did not finish within 10 min with bobyqa, or within about 25 min with lbfgs. The book documents `nn_l2`/`nn_smooth` without running them.~~ At `5c9cc7a` it finishes in about 10 s (the unregularized DCM fit takes 0.3 s on the analytic gradient), so ch24 runs it (`dcm-regularized`). It exposes the next item.
   - **`warfarin_sde`:** the diffusion variance collapses (RSE 113%), with OFV −279.27 vs −280.32 without `[diffusion]` (FOCE).
   - **Bundled model comments:** the `warfarin_dcm` comment names other software, so ch24 prints its blocks without comments.
-- ferx-r (found in Step 5): `ferx_fit(method = "vi")` is rejected by `match.arg`, although `method = vi` in the model file runs. The VI ELBO (`vi.neg_two_elbo`, `vi.elbo_trace`, `vi.n_fd_subjects`) is not on the R fit object. `[markov_model]` is rejected at parse time (`E_BLOCK_FEATURE_DISABLED`, since ferx-r does not build the `markov` feature).
+- ferx-r (found in Step 5): `ferx_fit(method = "vi")` is rejected by `match.arg`, although `method = vi` in the model file runs. The VI ELBO (`vi.neg_two_elbo`, `vi.elbo_trace`, `vi.n_fd_subjects`) is not on the R fit object. **Fixed by b08d24a:** `method = "vi"` (ferx-r #653) and `fit$vi` (ferx-r #604) are in; ch06 shows both (#54). `[markov_model]` is rejected at parse time (`E_BLOCK_FEATURE_DISABLED`, since ferx-r does not build the `markov` feature).
 - ferx-r doc typos (found in Step 5):
   - the `?ferx_fit` value entry for `cov_matrix` reads "matrix (params ? params)", a lost ×; `tools/make-reference.R` corrects it;
   - the `?ferx_get_columns` and `?ferx_runlog` titles name other software; the generator drops that word.

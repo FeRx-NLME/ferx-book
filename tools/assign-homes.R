@@ -70,7 +70,7 @@ setting_home <- function(k) {
   if (grepl("^nn_", k)) return(25)
   if (k %in% c("ignore", "accept", "ignore_subjects")) return(3)
   if (k %in% c("inits_from_nca")) return(5)
-  if (grepl("^vi_", k)) return(26)  # vi method is not accepted by ferx_fit() (PLAN §3)
+  if (grepl("^vi_", k)) return(6)
   6  # run control, optimizers, inner loop, multistart, SAEM, IMP/IMPMAP, Bayes, AGQ, GN
 }
 
@@ -123,7 +123,7 @@ warning_home <- c(
   data_quality = 3, ode_solver = 14, flip_flop = 15, absorption_twin_declined = 15,
   omega_structure = 16, bloq_method = 19, simulation = 22, experimental = 25,
   uncertainty_draws_skipped = 11,
-  vi_bad_basin = 26  # vi is not accepted by ferx_fit() (PLAN §3)
+  vi_bad_basin = 26
 )
 # Fit slots default to the reference; these have a chapter that shows them.
 fit_slot_home <- c(vi = 6, eta_cov = 7)
