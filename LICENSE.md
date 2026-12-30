@@ -4,7 +4,7 @@ This book is under two licenses: one for its text, one for its code.
 
 | Part | License | Full text |
 |---|---|---|
-| Text: the prose of `index.qmd` and `chapters/*.qmd`, and the figures, tables and printed output the chapters render; `PLAN.md`, `PLAN-v1-archive.md`, `CLAUDE.md` | Creative Commons Attribution 4.0 International (CC BY 4.0) | `LICENSE-CC-BY-4.0.txt`, <https://creativecommons.org/licenses/by/4.0/legalcode> |
+| Text: the prose of `index.qmd` and `chapters/*.qmd`, and the figures, tables and printed output the chapters render, except the third-party data in them (see below); the plan files (`PLAN*.md`), `CLAUDE.md` | Creative Commons Attribution 4.0 International (CC BY 4.0) | `LICENSE-CC-BY-4.0.txt`, <https://creativecommons.org/licenses/by/4.0/legalcode> |
 | Code: the code chunks and inline code of `index.qmd` and `chapters/*.qmd`, `chapters/_common.R`, `tools/`, `.github/`, the Quarto configuration (`_quarto.yml`, `_variables.yml`); the logos, styles and brand files in `assets/` and `_brand.yml`; and everything else in the repository not named in the row above, except the license texts themselves, which keep their own terms | MIT | below |
 
 Copyright (c) 2026 the FeRx core developer team.
@@ -16,13 +16,28 @@ notice and the notice of the license and its disclaimer of warranties, link the 
 Copying the code requires keeping the MIT copyright and permission notice below with
 it.
 
+## Not covered: third-party data
+
+Published datasets that a chapter fits belong to others and have their own licenses. An
+example is the data of `ferx_example("mbma_naproxen")` in the MBMA chapter (Boucher and
+Bennetts 2018, doi:10.1002/psp4.12299), which are CC BY-NC 4.0: no commercial use. The
+book loads such data from the installed ferx package and this repository holds no copy
+of them. Where the book prints or plots such data, the data keep their own license, and
+neither license above applies to them. The chapter names the source and the license next
+to the data.
+
+## Not covered: ferx itself
+
 These licenses cover the book only. The ferx R package and ferx-core that the book's
 code runs carry their own licenses: see ferx-r's `LICENSE` and `DESCRIPTION`, the
-`COPYRIGHTS` file that newer ferx-r builds install, and
+`COPYRIGHTS` file installed with the package
+(`system.file("COPYRIGHTS", package = "ferx")`), and
 <https://ferx-nlme.org/ferx-core/license.html>.
 
+## Logos and name
+
 The logos are released under this repository's MIT license, as ferx-core's copies are
-under its blanket MIT license. Neither license grants any right to use the ferx name or
+under its MIT license. Neither license grants any right to use the ferx name or
 logo as a trademark.
 
 ---
