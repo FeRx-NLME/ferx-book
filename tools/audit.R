@@ -95,7 +95,14 @@ if (!is.null(pin$ferx_r_tag)) {
 }
 if (requireNamespace("ferx", quietly = TRUE)) {
   remote <- utils::packageDescription("ferx")$RemoteSha
-  if (!is.null(remote) && !startsWith(pin$ferx_r_sha, remote) && !startsWith(remote, pin$ferx_r_sha)) {
+  if (is.null(remote)) {
+    # A build with no RemoteSha cannot be told from the pin, and the generators read its help
+    # pages: a newer build once put six rows of text the pin does not have into the reference
+    # while this check stayed silent (book #97).
+    note("pin", sprintf(paste0("installed ferx has no RemoteSha, so it cannot be checked against the pin %s; ",
+                               "install the pin with RemoteSha in its DESCRIPTION (CLAUDE.md, \"Bumping the pin\")"),
+                        pin$ferx_r_sha))
+  } else if (!startsWith(pin$ferx_r_sha, remote) && !startsWith(remote, pin$ferx_r_sha)) {
     note("pin", sprintf("installed ferx RemoteSha %s != pinned %s", remote, pin$ferx_r_sha))
   }
 }

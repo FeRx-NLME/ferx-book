@@ -116,7 +116,9 @@ fit_rd <- db[["ferx_fit.Rd"]]
 walk_value(fit_rd[[which(vapply(fit_rd, rd_tag, "") == "\\value")]])
 
 md_table <- function(df) {
-  # Cells hold raw text: escape pipes here, once, rather than at each call site.
+  # Cells hold raw text: escape pipes here, once, rather than at each call site. A pipe inside
+  # a code span stays as it is: pandoc does not split a cell there, and an escaped one would
+  # show its backslash (`\\|ρ\\| ≥ 0.99`).
   # A placeholder such as `model <name>` would be read as an HTML tag and vanish
   # from the page. Escape it outside code spans; real tags (<sub>) are kept.
   placeholders <- function(x) {
@@ -126,18 +128,20 @@ md_table <- function(df) {
     # follows a space and its closer is followed by a space or punctuation (`$10^{-3}$`,
     # `$\\omega^2$.`). A formula written against a word on both sides (`$a$b`) would lose
     # its closer; no source has one.
-    pattern <- "`[^`]*`|(?<=[A-Za-z0-9_.)\\]])\\$(?=[A-Za-z0-9_])|<(?!/?(sub|sup|br)>)[A-Za-z_][A-Za-z0-9_-]*>"
+    pattern <- "`[^`]*`|(?<=[A-Za-z0-9_.)\\]])\\$(?=[A-Za-z0-9_])|\\||<(?!/?(sub|sup|br)>)[A-Za-z_][A-Za-z0-9_-]*>"
     m <- gregexpr(pattern, x, perl = TRUE)
     regmatches(x, m) <- lapply(regmatches(x, m), function(hit) {
       dollar <- hit == "$"
-      tag <- !startsWith(hit, "`") & !dollar
+      pipe <- hit == "|"
+      tag <- !startsWith(hit, "`") & !dollar & !pipe
       hit[tag] <- paste0("\\<", substr(hit[tag], 2, nchar(hit[tag]) - 1), "\\>")
       hit[dollar] <- "\\$"
+      hit[pipe] <- "\\|"
       hit
     })
     x
   }
-  esc <- function(x) placeholders(gsub("\\|", "\\\\|", gsub("\n", " ", as.character(x))))
+  esc <- function(x) placeholders(gsub("\n", " ", as.character(x)))
   cells <- vapply(df, esc, character(nrow(df)))
   dim(cells) <- dim(df)
   if (nrow(df)) cells[, 1] <- breakable_name(as.character(df[[1]]), cells[, 1])
