@@ -21,16 +21,16 @@ it.
 Published datasets that a chapter fits belong to others and have their own licenses. An
 example is the data of `ferx_example("mbma_naproxen")` in the MBMA chapter (Boucher and
 Bennetts 2018, doi:10.1002/psp4.12299), which are CC BY-NC 4.0: no commercial use. The
-book loads such data from the installed ferx package and this repository holds no copy
-of them. Where the book prints or plots such data, the data keep their own license, and
-neither license above applies to them. The chapter names the source and the license next
-to the data.
+book loads such data from the installed ferx package, and the book's sources hold no
+copy of the data files. Where the book prints or plots such data, the data keep their
+own license, and neither license above applies to them. The chapter names the source and
+the license next to the data.
 
 ## Not covered: ferx itself
 
 These licenses cover the book only. The ferx R package and ferx-core that the book's
 code runs carry their own licenses: see ferx-r's `LICENSE` and `DESCRIPTION`, the
-`COPYRIGHTS` file installed with the package
+`COPYRIGHTS` file installed with the package in builds newer than ferx-r 0.4.0
 (`system.file("COPYRIGHTS", package = "ferx")`), and
 <https://ferx-nlme.org/ferx-core/license.html>.
 

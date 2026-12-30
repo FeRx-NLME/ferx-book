@@ -105,9 +105,8 @@ MIT, no trademark grant.
 
 For the chapters at the new pin: ferx-core 0.5.0 makes ferx-search
 LGPL-3.0-or-later, and the package links NLopt (LGPL-2.1-or-later). The installed
-package now ships `system.file("COPYRIGHTS", package = "ferx")`. Once #74 is merged, the
-preface's "builds newer than the pinned build" sentence becomes "the pinned build", and
-ch01 states the split. ch09 gets one sentence that the search tools are the LGPL part.
+package now ships `system.file("COPYRIGHTS", package = "ferx")`. ch01
+states the split, and the preface (#74) links to its `#sec-licenses`. ch09 gets one sentence that the search tools are the LGPL part.
 
 ## 2. Steps
 
@@ -145,7 +144,7 @@ confirm.
     `REP`/`ARM`, `round_to`, `dose_knowledge`, `decision_covariates`.
 12. **ch25:** `[eta_shape]` (experimental; inline `boxcox()` on a temp copy of a bundled
     model); re-test the line 504 callout.
-13. **ch01/ch09/index:** license facts at the new pin (done on branch `content/pin-1881dec-licenses`: ch01 `#sec-licenses` with `check-licenses` and a "Changed after" callout; one ch09 sentence; the preface switches on its own once #74 merges).
+13. **ch01/ch09/index:** license facts at the new pin (done on branch `content/pin-1881dec-licenses`: ch01 `#sec-licenses` with `check-licenses` and a "Changed after" callout; one ch09 sentence; the preface links to `#sec-licenses` once #74 merges).
 14. **Close:** version callouts for all 82 rows, `audit.R --strict` green, full render,
     PLAN.md pin-bump entry and Step 7 updates, merge the integration branch into `main`.
 
