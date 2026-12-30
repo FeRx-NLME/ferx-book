@@ -33,6 +33,21 @@ note <- function(check, msg) fail <<- c(fail, sprintf("[%s] %s", check, msg))
 
 files <- c("index.qmd", sort(list.files("chapters", pattern = "^[^_].*\\.qmd$", full.names = TRUE)))
 src <- setNames(lapply(files, readLines, warn = FALSE), files)
+# tools/make-reference.R writes the name in a table's first column as HTML with break
+# opportunities (`<code>ferx\_<wbr>vpc\(\)</code>`). Read it back as the code span it stands
+# for, so the checks below see `ferx_vpc()` in the reference as in any other chapter.
+plain_names <- function(lines) {
+  m <- gregexpr("<code>.*?</code>", lines, perl = TRUE)
+  regmatches(lines, m) <- lapply(regmatches(lines, m), function(hit) {
+    x <- gsub("<wbr>", "", sub("</code>$", "", sub("^<code>", "", hit)), fixed = TRUE)
+    x <- gsub("\\\\(.)", "\\1", x)
+    x <- gsub("&gt;", ">", gsub("&lt;", "<", x, fixed = TRUE), fixed = TRUE)
+    paste0("`", gsub("&amp;", "&", x, fixed = TRUE), "`")
+  })
+  lines
+}
+is_reference <- grepl("-reference\\.qmd$", names(src))
+src[is_reference] <- lapply(src[is_reference], plain_names)
 
 features <- read.csv("tools/features.csv", stringsAsFactors = FALSE)
 exports <- features$name[features$kind == "export"]
@@ -80,7 +95,14 @@ if (!is.null(pin$ferx_r_tag)) {
 }
 if (requireNamespace("ferx", quietly = TRUE)) {
   remote <- utils::packageDescription("ferx")$RemoteSha
-  if (!is.null(remote) && !startsWith(pin$ferx_r_sha, remote) && !startsWith(remote, pin$ferx_r_sha)) {
+  if (is.null(remote)) {
+    # A build with no RemoteSha cannot be told from the pin, and the generators read its help
+    # pages: a newer build once put six rows of text the pin does not have into the reference
+    # while this check stayed silent (book #97).
+    note("pin", sprintf(paste0("installed ferx has no RemoteSha, so it cannot be checked against the pin %s; ",
+                               "install the pin with RemoteSha in its DESCRIPTION (CLAUDE.md, \"Bumping the pin\")"),
+                        pin$ferx_r_sha))
+  } else if (!startsWith(pin$ferx_r_sha, remote) && !startsWith(remote, pin$ferx_r_sha)) {
     note("pin", sprintf("installed ferx RemoteSha %s != pinned %s", remote, pin$ferx_r_sha))
   }
 }

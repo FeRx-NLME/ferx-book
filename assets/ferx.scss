@@ -462,3 +462,25 @@ h2 { letter-spacing: -0.02em; }
   .stage.active { color: #FFFFFF; background: $slate-teal; font-weight: 700; }
   .sep { color: rgba($slate-soft, 0.7); }
 }
+
+// ── Reference tables ──────────────────────────────
+// The tables of the reference chapter (tools/make-reference.R wraps each in `.ref-table`)
+// must stay inside the body column: wider, they run under the page's table of contents.
+// - Pandoc gives the columns of a long table equal percentage widths. A name that cannot
+//   break then sets the width of the whole table: a 280px name in a 20% column makes it
+//   1400px. Drop those widths and let the browser size the columns by their content.
+// - The first column holds the name. The generator gives it a break opportunity after each
+//   underscore, so it needs no rule to wrap; 30% keeps it from being squeezed to one word
+//   per line by the long text beside it.
+// - Quarto keeps a cross-reference on one line; let it wrap. A long code span in a
+//   description may break anywhere. Ordinary words are never broken.
+// - Whatever is still too wide (a narrow window, a long word) scrolls inside the wrapper
+//   and never leaves the body column.
+// No other table in the book is touched.
+.ref-table { overflow-x: auto; }
+.ref-table > table {
+  col { width: auto !important; }
+  td:first-child { width: 30%; }
+  .quarto-xref { white-space: normal; }
+  td:not(:first-child) code { overflow-wrap: anywhere; }
+}

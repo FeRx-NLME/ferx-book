@@ -48,6 +48,16 @@ banned <- "\\b(NONMEM|Monolix|nlmixr2?|PsN|Pumas|Pharmpy|pyDarwin|Phoenix|NLMIXE
 db <- tools::Rd_db("ferx")
 rd_text <- function(x) paste(unlist(lapply(x, function(e) if (is.list(e)) rd_text(e) else as.character(e))), collapse = "")
 rd_tag <- function(x) attr(x, "Rd_tag") %||% ""
+# TRUE when a Markdown code span is left open: a run of n backticks opens a span that only the
+# next run of exactly n backticks closes.
+open_code_span <- function(x) {
+  runs <- nchar(regmatches(x, gregexpr("`+", x))[[1]])
+  open <- 0L
+  for (n in runs) {
+    if (open == 0L) open <- n else if (n == open) open <- 0L
+  }
+  open > 0L
+}
 first_sentence <- function(x) {
   x <- gsub("\\s+", " ", trimws(x))
   x <- gsub("\\s*\\([^()]*\\b(NONMEM|Monolix|nlmixr2?|Pharmpy|Xpose4?)\\b[^()]*\\)", "", x, ignore.case = TRUE)
@@ -66,10 +76,17 @@ first_sentence <- function(x) {
   sentences <- gsub("<DOT>", ".", unlist(strsplit(protected, "(?<=[.!?])\\s+(?=[A-Z`(*])", perl = TRUE)))
   sentences <- sentences[!grepl(banned, sentences, ignore.case = TRUE)]
   if (!length(sentences)) return("")
-  out <- sentences[1]
+  out <- sentences[1]; used <- 1L
   # A short opener ("Infusion rate.", "Integer.") carries no information on its own:
   # take the next sentence too, which is where the convention or the range lives.
-  if (nchar(out) < 80 && length(sentences) > 1) out <- paste(out, sentences[2])
+  if (nchar(out) < 80 && length(sentences) > 1) { out <- paste(out, sentences[2]); used <- 2L }
+  # A sentence end inside a code span is not one: a cell cut there leaves the span open, and
+  # the open span swallows the rest of the table. Take sentences until every span is closed.
+  while (open_code_span(out) && used < length(sentences)) {
+    used <- used + 1L
+    out <- paste(out, sentences[used])
+  }
+  if (open_code_span(out)) stop("first_sentence(): unclosed code span in '", substr(out, 1, 80), "'", call. = FALSE)
   # ferx-r's roxygen for cov_matrix has "params ? params" (a lost multiplication sign).
   out <- sub("(params) \\? (params)", "\\1 × \\2", out)
   out
@@ -99,23 +116,59 @@ fit_rd <- db[["ferx_fit.Rd"]]
 walk_value(fit_rd[[which(vapply(fit_rd, rd_tag, "") == "\\value")]])
 
 md_table <- function(df) {
-  # Cells hold raw text: escape pipes here, once, rather than at each call site.
+  # Cells hold raw text: escape pipes here, once, rather than at each call site. A pipe inside
+  # a code span stays as it is: pandoc does not split a cell there, and an escaped one would
+  # show its backslash (`\\|ρ\\| ≥ 0.99`).
   # A placeholder such as `model <name>` would be read as an HTML tag and vanish
   # from the page. Escape it outside code spans; real tags (<sub>) are kept.
   placeholders <- function(x) {
-    pattern <- "`[^`]*`|<(?!/?(sub|sup|br)>)[A-Za-z_][A-Za-z0-9_-]*>"
+    # A `$` between a name and a letter or digit (`saem_objective$kind`, `US$10`) is escaped
+    # outside a code span too: two of them in one cell are read as the ends of a formula,
+    # which is set on one unbreakable line. A real formula keeps its dollars: its opener
+    # follows a space and its closer is followed by a space or punctuation (`$10^{-3}$`,
+    # `$\\omega^2$.`). A formula written against a word on both sides (`$a$b`) would lose
+    # its closer; no source has one.
+    pattern <- "`[^`]*`|(?<=[A-Za-z0-9_.)\\]])\\$(?=[A-Za-z0-9_])|\\||<(?!/?(sub|sup|br)>)[A-Za-z_][A-Za-z0-9_-]*>"
     m <- gregexpr(pattern, x, perl = TRUE)
     regmatches(x, m) <- lapply(regmatches(x, m), function(hit) {
-      tag <- !startsWith(hit, "`")
+      dollar <- hit == "$"
+      pipe <- hit == "|"
+      tag <- !startsWith(hit, "`") & !dollar & !pipe
       hit[tag] <- paste0("\\<", substr(hit[tag], 2, nchar(hit[tag]) - 1), "\\>")
+      hit[dollar] <- "\\$"
+      hit[pipe] <- "\\|"
       hit
     })
     x
   }
-  esc <- function(x) placeholders(gsub("\\|", "\\\\|", gsub("\n", " ", as.character(x))))
-  c(paste0("| ", paste(names(df), collapse = " | "), " |"),
+  esc <- function(x) placeholders(gsub("\n", " ", as.character(x)))
+  cells <- vapply(df, esc, character(nrow(df)))
+  dim(cells) <- dim(df)
+  if (nrow(df)) cells[, 1] <- breakable_name(as.character(df[[1]]), cells[, 1])
+  # The div is what assets/ferx.scss styles (`.ref-table`): the rule must not reach the
+  # tables of other chapters.
+  c("::: {.ref-table}", "",
+    paste0("| ", paste(names(df), collapse = " | "), " |"),
     paste0("|", paste(rep("---", ncol(df)), collapse = "|"), "|"),
-    apply(df, 1, function(r) paste0("| ", paste(esc(r), collapse = " | "), " |")), "")
+    apply(cells, 1, function(r) paste0("| ", paste(r, collapse = " | "), " |")), "",
+    ":::", "")
+}
+# The name in a table's first column, when the cell is one code span: written as HTML with a
+# break opportunity after each underscore. A name such as
+# W_RESIDUAL_CORRELATION_PARTLY_CONFOUNDED_KAPPA is wider than the column can be; it then
+# breaks between its words and nowhere else. Every other cell is returned as `escaped`.
+breakable_name <- function(raw, escaped) {
+  is_name <- grepl("^`[^`]+`$", raw)
+  name <- substr(raw[is_name], 2L, nchar(raw[is_name]) - 1L)
+  name <- gsub("&", "&amp;", name, fixed = TRUE)
+  name <- gsub("<", "&lt;", name, fixed = TRUE)
+  name <- gsub(">", "&gt;", name, fixed = TRUE)
+  # Between the tags the text is still Markdown: escape what Markdown would read. `&` and `;`
+  # stay, for the entities above.
+  name <- gsub("([][!\"#$%'()*+,./:<=>?@\\\\^_`{|}~-])", "\\\\\\1", name)
+  name <- gsub("\\_", "\\_<wbr>", name, fixed = TRUE)
+  escaped[is_name] <- paste0("<code>", name, "</code>")
+  escaped
 }
 code <- function(x) paste0("`", x, "`")
 
