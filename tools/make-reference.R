@@ -48,6 +48,16 @@ banned <- "\\b(NONMEM|Monolix|nlmixr2?|PsN|Pumas|Pharmpy|pyDarwin|Phoenix|NLMIXE
 db <- tools::Rd_db("ferx")
 rd_text <- function(x) paste(unlist(lapply(x, function(e) if (is.list(e)) rd_text(e) else as.character(e))), collapse = "")
 rd_tag <- function(x) attr(x, "Rd_tag") %||% ""
+# TRUE when a Markdown code span is left open: a run of n backticks opens a span that only the
+# next run of exactly n backticks closes.
+open_code_span <- function(x) {
+  runs <- nchar(regmatches(x, gregexpr("`+", x))[[1]])
+  open <- 0L
+  for (n in runs) {
+    if (open == 0L) open <- n else if (n == open) open <- 0L
+  }
+  open > 0L
+}
 first_sentence <- function(x) {
   x <- gsub("\\s+", " ", trimws(x))
   x <- gsub("\\s*\\([^()]*\\b(NONMEM|Monolix|nlmixr2?|Pharmpy|Xpose4?)\\b[^()]*\\)", "", x, ignore.case = TRUE)
@@ -66,10 +76,17 @@ first_sentence <- function(x) {
   sentences <- gsub("<DOT>", ".", unlist(strsplit(protected, "(?<=[.!?])\\s+(?=[A-Z`(*])", perl = TRUE)))
   sentences <- sentences[!grepl(banned, sentences, ignore.case = TRUE)]
   if (!length(sentences)) return("")
-  out <- sentences[1]
+  out <- sentences[1]; used <- 1L
   # A short opener ("Infusion rate.", "Integer.") carries no information on its own:
   # take the next sentence too, which is where the convention or the range lives.
-  if (nchar(out) < 80 && length(sentences) > 1) out <- paste(out, sentences[2])
+  if (nchar(out) < 80 && length(sentences) > 1) { out <- paste(out, sentences[2]); used <- 2L }
+  # A sentence end inside a code span is not one: a cell cut there leaves the span open, and
+  # the open span swallows the rest of the table. Take sentences until every span is closed.
+  while (open_code_span(out) && used < length(sentences)) {
+    used <- used + 1L
+    out <- paste(out, sentences[used])
+  }
+  if (open_code_span(out)) stop("first_sentence(): unclosed code span in '", substr(out, 1, 80), "'", call. = FALSE)
   # ferx-r's roxygen for cov_matrix has "params ? params" (a lost multiplication sign).
   out <- sub("(params) \\? (params)", "\\1 × \\2", out)
   out
@@ -103,11 +120,16 @@ md_table <- function(df) {
   # A placeholder such as `model <name>` would be read as an HTML tag and vanish
   # from the page. Escape it outside code spans; real tags (<sub>) are kept.
   placeholders <- function(x) {
-    pattern <- "`[^`]*`|<(?!/?(sub|sup|br)>)[A-Za-z_][A-Za-z0-9_-]*>"
+    # R's `$` between two names (`saem_objective$kind`) is escaped outside a code span too:
+    # two of them in one cell are read as the ends of a formula, which is set on one
+    # unbreakable line. A real formula (`$10^{-3}$`) has no name on both sides and is kept.
+    pattern <- "`[^`]*`|(?<=[A-Za-z0-9_.)\\]])\\$(?=[A-Za-z_.])|<(?!/?(sub|sup|br)>)[A-Za-z_][A-Za-z0-9_-]*>"
     m <- gregexpr(pattern, x, perl = TRUE)
     regmatches(x, m) <- lapply(regmatches(x, m), function(hit) {
-      tag <- !startsWith(hit, "`")
+      dollar <- hit == "$"
+      tag <- !startsWith(hit, "`") & !dollar
       hit[tag] <- paste0("\\<", substr(hit[tag], 2, nchar(hit[tag]) - 1), "\\>")
+      hit[dollar] <- "\\$"
       hit
     })
     x

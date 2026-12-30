@@ -462,3 +462,24 @@ h2 { letter-spacing: -0.02em; }
   .stage.active { color: #FFFFFF; background: $slate-teal; font-weight: 700; }
   .sep { color: rgba($slate-soft, 0.7); }
 }
+
+// ── Tables in the body column ─────────────────────
+// A table written in the text (the reference chapter is made of them) must stay inside the
+// body column: wider, it runs under the page's table of contents.
+// - Pandoc gives the columns of a long table equal percentage widths. A name that cannot
+//   break then sets the width of the whole table: a 280px name in a 20% column makes it
+//   1400px. Drop those widths and let the browser size the columns by their content.
+// - Quarto keeps a cross-reference on one line and a long word cannot break, so let cell
+//   text wrap anywhere when there is no room. The name in the first column stays whole on
+//   a wide window; on a narrower one the longest names alone are wider than the column
+//   allows, so they may break too.
+// Tables printed by a code chunk are left alone: they scroll in their own box, and their
+// numbers must not break.
+main.content section > table {
+  col { width: auto !important; }
+  .quarto-xref { white-space: normal; }
+  td, td code { overflow-wrap: anywhere; }
+  @media (min-width: 1200px) {
+    td:first-child code { overflow-wrap: normal; }
+  }
+}
