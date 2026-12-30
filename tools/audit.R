@@ -33,6 +33,21 @@ note <- function(check, msg) fail <<- c(fail, sprintf("[%s] %s", check, msg))
 
 files <- c("index.qmd", sort(list.files("chapters", pattern = "^[^_].*\\.qmd$", full.names = TRUE)))
 src <- setNames(lapply(files, readLines, warn = FALSE), files)
+# tools/make-reference.R writes the name in a table's first column as HTML with break
+# opportunities (`<code>ferx\_<wbr>vpc\(\)</code>`). Read it back as the code span it stands
+# for, so the checks below see `ferx_vpc()` in the reference as in any other chapter.
+plain_names <- function(lines) {
+  m <- gregexpr("<code>.*?</code>", lines, perl = TRUE)
+  regmatches(lines, m) <- lapply(regmatches(lines, m), function(hit) {
+    x <- gsub("<wbr>", "", sub("</code>$", "", sub("^<code>", "", hit)), fixed = TRUE)
+    x <- gsub("\\\\(.)", "\\1", x)
+    x <- gsub("&gt;", ">", gsub("&lt;", "<", x, fixed = TRUE), fixed = TRUE)
+    paste0("`", gsub("&amp;", "&", x, fixed = TRUE), "`")
+  })
+  lines
+}
+is_reference <- grepl("-reference\\.qmd$", names(src))
+src[is_reference] <- lapply(src[is_reference], plain_names)
 
 features <- read.csv("tools/features.csv", stringsAsFactors = FALSE)
 exports <- features$name[features$kind == "export"]

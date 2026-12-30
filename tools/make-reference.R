@@ -120,10 +120,13 @@ md_table <- function(df) {
   # A placeholder such as `model <name>` would be read as an HTML tag and vanish
   # from the page. Escape it outside code spans; real tags (<sub>) are kept.
   placeholders <- function(x) {
-    # R's `$` between two names (`saem_objective$kind`) is escaped outside a code span too:
-    # two of them in one cell are read as the ends of a formula, which is set on one
-    # unbreakable line. A real formula (`$10^{-3}$`) has no name on both sides and is kept.
-    pattern <- "`[^`]*`|(?<=[A-Za-z0-9_.)\\]])\\$(?=[A-Za-z_.])|<(?!/?(sub|sup|br)>)[A-Za-z_][A-Za-z0-9_-]*>"
+    # A `$` between a name and a letter or digit (`saem_objective$kind`, `US$10`) is escaped
+    # outside a code span too: two of them in one cell are read as the ends of a formula,
+    # which is set on one unbreakable line. A real formula keeps its dollars: its opener
+    # follows a space and its closer is followed by a space or punctuation (`$10^{-3}$`,
+    # `$\\omega^2$.`). A formula written against a word on both sides (`$a$b`) would lose
+    # its closer; no source has one.
+    pattern <- "`[^`]*`|(?<=[A-Za-z0-9_.)\\]])\\$(?=[A-Za-z0-9_])|<(?!/?(sub|sup|br)>)[A-Za-z_][A-Za-z0-9_-]*>"
     m <- gregexpr(pattern, x, perl = TRUE)
     regmatches(x, m) <- lapply(regmatches(x, m), function(hit) {
       dollar <- hit == "$"
@@ -135,9 +138,33 @@ md_table <- function(df) {
     x
   }
   esc <- function(x) placeholders(gsub("\\|", "\\\\|", gsub("\n", " ", as.character(x))))
-  c(paste0("| ", paste(names(df), collapse = " | "), " |"),
+  cells <- vapply(df, esc, character(nrow(df)))
+  dim(cells) <- dim(df)
+  if (nrow(df)) cells[, 1] <- breakable_name(as.character(df[[1]]), cells[, 1])
+  # The div is what assets/ferx.scss styles (`.ref-table`): the rule must not reach the
+  # tables of other chapters.
+  c("::: {.ref-table}", "",
+    paste0("| ", paste(names(df), collapse = " | "), " |"),
     paste0("|", paste(rep("---", ncol(df)), collapse = "|"), "|"),
-    apply(df, 1, function(r) paste0("| ", paste(esc(r), collapse = " | "), " |")), "")
+    apply(cells, 1, function(r) paste0("| ", paste(r, collapse = " | "), " |")), "",
+    ":::", "")
+}
+# The name in a table's first column, when the cell is one code span: written as HTML with a
+# break opportunity after each underscore. A name such as
+# W_RESIDUAL_CORRELATION_PARTLY_CONFOUNDED_KAPPA is wider than the column can be; it then
+# breaks between its words and nowhere else. Every other cell is returned as `escaped`.
+breakable_name <- function(raw, escaped) {
+  is_name <- grepl("^`[^`]+`$", raw)
+  name <- substr(raw[is_name], 2L, nchar(raw[is_name]) - 1L)
+  name <- gsub("&", "&amp;", name, fixed = TRUE)
+  name <- gsub("<", "&lt;", name, fixed = TRUE)
+  name <- gsub(">", "&gt;", name, fixed = TRUE)
+  # Between the tags the text is still Markdown: escape what Markdown would read. `&` and `;`
+  # stay, for the entities above.
+  name <- gsub("([][!\"#$%'()*+,./:<=>?@\\\\^_`{|}~-])", "\\\\\\1", name)
+  name <- gsub("\\_", "\\_<wbr>", name, fixed = TRUE)
+  escaped[is_name] <- paste0("<code>", name, "</code>")
+  escaped
 }
 code <- function(x) paste0("`", x, "`")
 
