@@ -14,8 +14,10 @@
 #   ferx-only  no mentions of other NLME software outside URLs
 #   version    tools/features-release.csv is the inventory of the release tag named in
 #              tools/features-release-pin.yml; every features.csv row missing from it is
-#              named in a "Needs ferx-r newer than" callout in its home chapter, and no
-#              chapter keeps such a callout without one
+#              named in a "Needs ferx-r newer than" callout in its home chapter; so is
+#              every newer export, fit slot or example another chapter's visible code
+#              uses; and no chapter
+#              keeps such a callout without one
 # Coverage (report; hard only with --strict):
 #   every row of tools/features.csv has a home chapter in tools/homes.csv and
 #   its name occurs in that chapter's source.
@@ -195,6 +197,10 @@ cov <- merge(features, homes, by = c("kind", "name", "parent"), all.x = TRUE)
 cov$home[is.na(cov$home)] <- ""
 
 esc <- function(x) gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", x)
+# A word boundary only where the name starts or ends with a word character: `\b$<-\b` can never
+# match, so the S3 replacement methods ($<-, [<-, [[<-) were uncoverable.
+wb <- function(x) paste0(if (grepl("^\\w", x, perl = TRUE)) "\\b" else "", esc(x),
+                         if (grepl("\\w$", x, perl = TRUE)) "\\b" else "")
 covered <- function(kind, name, parent, detail, home) {
   if (!nzchar(home)) return(NA)
   hf <- if (home == "index") "index.qmd" else file.path("chapters", paste0(home, ".qmd"))
@@ -206,7 +212,7 @@ covered <- function(kind, name, parent, detail, home) {
     export      = has(paste0("\\b", esc(name), "\\(")),
     # arguments and settings must be named explicitly: `name` or name = value
     argument    = has(paste0("\\b", esc(parent), "\\b")) && has(paste0("(`", esc(name), "`|\\b", esc(name), "\\s*=)")),
-    s3method    = has(paste0("\\b", esc(parent), "\\b")) && has(paste0("\\b", esc(detail), "\\b")),
+    s3method    = has(wb(parent)) && has(wb(detail)),
     example     = has(paste0('ferx_example\\("', esc(name), '"\\)')),
     searchfile  = has(paste0('ferx_example\\("', esc(name), '"\\)')) && has("\\$search\\b"),
     # settings: `key`, key = value, or "key" (book_settings_table(c("key", ...)))
@@ -214,6 +220,9 @@ covered <- function(kind, name, parent, detail, home) {
     dsl_block   = has(paste0("\\[", esc(name), "( [A-Za-z_]+)?\\]")),
     data_column = has(paste0("\\b", esc(name), "\\b")),
     warning_code = has(paste0("`", esc(name), "`")),
+    # fit slots: `fit$name`, `$name` or `name` in backticks, not the bare word, so a slot named like an
+    # English word ("starts", "status") is not covered by prose that uses the word (#83)
+    fit_slot    = has(paste0("(\\$", esc(name), "\\b|`", esc(name), "`)")),
     has(paste0("\\b", esc(name), "\\b"))
   )
 }
@@ -276,9 +285,27 @@ if (!file.exists(release_pin_path) || !file.exists("tools/features-release.csv")
       if (any(grepl("^\\s*## Needs ferx-r newer than ", body))) paste(body, collapse = "\n") else NULL
     }))
   }
+  visible_code <- function(lines) {
+    # The code lines of chunks a reader sees: inside a fence, in a chunk without a
+    # `#| include: false` option, and not a `#|` option or a comment line. `echo: false`
+    # chunks and non-R fences count, which errs toward asking for a callout.
+    fence <- grepl("^\\s*```", lines)
+    inside <- cumsum(fence) %% 2 == 1 & !fence
+    chunk <- cumsum(fence & cumsum(fence) %% 2 == 1)
+    hidden <- unique(chunk[inside & grepl("^\\s*#\\|\\s*include:\\s*false", lines)])
+    lines[inside & !chunk %in% hidden & !grepl("^\\s*#", lines)]
+  }
   for (f in grep("^chapters/", names(src), value = TRUE)) {
     home <- sub("^chapters/(.*)\\.qmd$", "\\1", f)
-    rows <- newer[newer$home == home, ]
+    # A chapter that runs a newer export, reads a newer fit slot or loads a newer example it
+    # is not the home of still tells a release reader so: the row is named in a callout there.
+    code <- visible_code(src[[f]])
+    used <- newer[newer$kind %in% c("export", "fit_slot", "example") & newer$home != home, ]
+    use_pattern <- ifelse(used$kind == "export", paste0("\\b", esc(used$name), "\\("),
+                   ifelse(used$kind == "fit_slot", paste0("\\$", esc(used$name), "\\b"),
+                          paste0("ferx_example\\(\"", esc(used$name), "\"\\)")))
+    used <- used[vapply(use_pattern, function(p) any(grepl(p, code, perl = TRUE)), logical(1)), ]
+    rows <- rbind(newer[newer$home == home, ], used)
     callout_txt <- paste(version_callouts(src[[f]]), collapse = "\n")
     if (!nrow(rows)) {
       if (nzchar(callout_txt)) note("version", sprintf("%s: has a \"Needs ferx-r newer than\" callout but covers nothing newer than %s - remove it",

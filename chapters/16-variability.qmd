@@ -234,22 +234,43 @@ c(all_three = fit_w$ofv, ka_fixed = fit_no_iiv_ka$ofv)
 
 Fixing the `KA` variance saves one parameter and costs `r round(fit_no_iiv_ka$ofv - fit_w$ofv, 1)` OFV on these data, so that random effect is clearly worth keeping. The variability it carried does not vanish, it moves: the `CL` variance goes from `r round(fit_w$estimates["ETA_CL", "estimate"], 3)` to `r round(fit_no_iiv_ka$estimates["ETA_CL", "estimate"], 2)`, and the residual error grows `r round(fit_no_iiv_ka$estimates["PROP_ERR", "estimate"] / fit_w$estimates["PROP_ERR", "estimate"])`-fold, from `r signif(fit_w$estimates["PROP_ERR", "estimate"], 3)` to `r signif(fit_no_iiv_ka$estimates["PROP_ERR", "estimate"], 3)`. Absorption variability the model can no longer express has to come out somewhere.
 
-A fixed parameter still has a row in `fit$estimates`. It carries the value the engine stores for a declared zero, has no standard error (`se` is `NA`), and no longer counts towards `n_parameters`:
+A variance fixed at zero is taken out of the model, as if `ETA_KA` had never been declared. It has no row in `fit$estimates` and no column in the EBEs, and the fit says so with a `W_ZERO_FIX_ETA_DROPPED` warning:
+
+```{r}
+#| label: zero-fix-dropped
+fit_no_iiv_ka$eta_names
+"ETA_KA" %in% rownames(fit_no_iiv_ka$estimates)
+zero_fix <- ferx_get_warnings(fit_no_iiv_ka, as_df = TRUE)
+zero_fix$message[startsWith(zero_fix$message, "W_ZERO_FIX_ETA_DROPPED")]
+```
+
+A parameter fixed at any other value stays in the model and keeps its row in `fit$estimates`. It has no standard error (`se` is `NA`) and no longer counts towards `n_parameters`. Holding the `KA` variance at its initial 0.40 shows this:
 
 ```{r}
 #| label: fixed-row
-fit_no_iiv_ka$estimates[c("ETA_CL", "ETA_KA"), c("estimate", "fixed", "se", "rse_pct")]
+ka_held <- file.path(variability_dir, "warfarin_ka_variance_held.ferx")
+writeLines(sub("  omega ETA_KA ~ 0.40", "  omega ETA_KA ~ 0.40 FIX",
+               readLines(w$model), fixed = TRUE), ka_held)
+fit_ka_held <- ferx_fit(ka_held, w$data, verbose = FALSE)
+fit_ka_held$estimates[c("ETA_CL", "ETA_KA"), c("estimate", "fixed", "se", "rse_pct")]
+fit_ka_held$n_parameters
 ```
 
 ```{r}
 #| label: check-fixed-row
 #| include: false
-stopifnot(isTRUE(fit_no_iiv_ka$estimates["ETA_KA", "fixed"]), is.na(fit_no_iiv_ka$estimates["ETA_KA", "se"]))
+stopifnot(!"ETA_KA" %in% rownames(fit_no_iiv_ka$estimates),
+          !"ETA_KA" %in% fit_no_iiv_ka$eta_names,
+          !"ETA_KA" %in% names(fit_no_iiv_ka$ebe_etas),
+          any(startsWith(zero_fix$message, "W_ZERO_FIX_ETA_DROPPED")),
+          isTRUE(fit_ka_held$estimates["ETA_KA", "fixed"]),
+          is.na(fit_ka_held$estimates["ETA_KA", "se"]),
+          fit_ka_held$n_parameters == fit_w$n_parameters - 1)
 ```
 
 ::: {.callout-note}
 ## Changed after ferx-r {{< var ferx_r_release >}}
-In ferx-r {{< var ferx_r_release >}} a fixed parameter's `se` is 0 rather than `NA`, `fit$estimates` has no `fixed` column, and ferx-r warns that the correlation matrix of the estimates has non-positive diagonal elements. With the pinned build, find fixed parameters with the `fixed` column rather than by testing `se == 0`.
+In ferx-r {{< var ferx_r_release >}} an `omega ... ~ 0 FIX` random effect stays in the model at a tiny variance and keeps its row in `fit$estimates`; there is no `W_ZERO_FIX_ETA_DROPPED` warning. A fixed parameter's `se` is 0 rather than `NA`, `fit$estimates` has no `fixed` column, and ferx-r warns that the correlation matrix of the estimates has non-positive diagonal elements. With the pinned build, find fixed parameters with the `fixed` column rather than by testing `se == 0`.
 :::
 
 Leaving the same zero **free** is refused rather than fitted: the optimizer would start on its lower rail and could not move off it (@sec-dosing shows the message).
@@ -464,7 +485,12 @@ stopifnot(identical(ruv_held$parameter, "ETA_RUV"), identical(ruv_held$reason, "
           "parameter_at_runaway_guard" %in% ferx_get_warnings(fit_ruv, as_df = TRUE)$category)
 ```
 
-With 10 subjects the variance collapses to the lower guard: these data do not show subjects with different residual error. `fit$held_at_bound` lists it with reason `"collapsed_at_guard"`, so it has no standard error, and the covariance step holds it as a `FIX` parameter (@sec-diagnostics; newer than ferx-r {{< var ferx_r_release >}}, which gives it one). The ferx-core [error model](https://ferx-nlme.org/ferx-core/model-file/error-model.html#iiv-on-residual-error-iiv_on_ruv) page suggests Monte-Carlo methods (`imp`, `impmap`, `saem`) when the estimate collapses.
+With 10 subjects the variance collapses to the lower guard: these data do not show subjects with different residual error. `fit$held_at_bound` lists it with reason `"collapsed_at_guard"`, so it has no standard error, and the covariance step holds it as a `FIX` parameter (@sec-diagnostics). The ferx-core [error model](https://ferx-nlme.org/ferx-core/model-file/error-model.html#iiv-on-residual-error-iiv_on_ruv) page suggests Monte-Carlo methods (`imp`, `impmap`, `saem`) when the estimate collapses.
+
+::: {.callout-important}
+## Needs ferx-r newer than {{< var ferx_r_release >}}
+`fit$held_at_bound` is not in ferx-r {{< var ferx_r_release >}}, which gives the collapsed variance a standard error.
+:::
 
 The error model can do more than shown here. The ferx-core [error model](https://ferx-nlme.org/ferx-core/model-file/error-model.html) page documents:
 
@@ -667,18 +693,46 @@ A `[mixture]` block assigns each subject probabilistically to one of several sub
 
 ### Warnings you may see here
 
-- `omega_structure` (warning): a `block_omega` combines a log-normal and an additive random effect. The parameter-level correlation then falls back to the correlation of the random effects themselves. Here `ETA_CL` (log-normal) and `ETA_TLAG` (additive) share a block:
+- `omega_structure` (warning): a `block_omega` pairs random effects whose types have no formula for the parameter-level correlation, such as a logit-normal and a log-normal one. The reported correlation then falls back to the correlation of the random effects themselves. Here `ETA_CL` (log-normal) and the logit-normal `ETA_F` of `warfarin_logit_f` share a block:
 
   ```{r}
   #| label: omega-structure
+  logit_f <- ferx_example("warfarin_logit_f")
   mixed_block <- file.path(variability_dir, "warfarin_mixed_block.ferx")
-  mixed_lines <- sub("^  omega ETA_CL   ~ 0.07.*", "  block_omega (ETA_CL, ETA_TLAG) = [0.07, 0.01, 0.04]",
-                     readLines(additive$model))
-  writeLines(mixed_lines[!grepl("^  omega ETA_TLAG", mixed_lines)], mixed_block)
-  fit_mixed_block <- ferx_fit(mixed_block, additive$data, verbose = FALSE)
+  mixed_lines <- sub("^  omega ETA_CL .*", "  block_omega (ETA_CL, ETA_F) = [0.07, 0.01, 0.10]",
+                     readLines(logit_f$model))
+  stopifnot(sum(grepl("block_omega (ETA_CL, ETA_F)", mixed_lines, fixed = TRUE)) == 1)
+  writeLines(mixed_lines[!grepl("^  omega ETA_F ", mixed_lines)], mixed_block)
+  fit_mixed_block <- ferx_fit(mixed_block, logit_f$data, verbose = FALSE)
   warnings_mixed <- ferx_get_warnings(fit_mixed_block, as_df = TRUE)
   warnings_mixed[warnings_mixed$category == "omega_structure", c("severity", "message")]
   ```
+
+  ```{r}
+  #| label: check-omega-structure
+  #| include: false
+  # The paragraph above: the pair warns as logit-normal x log-normal. The callout below: the
+  # log-normal x additive block of earlier builds (ETA_CL with the additive ETA_TLAG) no longer
+  # warns, and reports the formula omega_ij / sqrt(omega_jj (exp(omega_ii) - 1)).
+  old_block <- file.path(variability_dir, "warfarin_lognormal_additive_block.ferx")
+  old_lines <- sub("^  omega ETA_CL   ~ 0.07.*", "  block_omega (ETA_CL, ETA_TLAG) = [0.07, 0.01, 0.04]",
+                   readLines(additive$model))
+  writeLines(old_lines[!grepl("^  omega ETA_TLAG", old_lines)], old_block)
+  fit_old_block <- ferx_fit(old_block, additive$data, verbose = FALSE)
+  old_omega <- fit_old_block$omega
+  stopifnot(sum(grepl("block_omega (ETA_CL, ETA_TLAG)", old_lines, fixed = TRUE)) == 1,
+            !any(ferx_get_warnings(fit_old_block, as_df = TRUE)$category == "omega_structure"),
+            abs(fit_old_block$omega_param_corr["ETA_CL", "ETA_TLAG"] -
+                  old_omega["ETA_CL", "ETA_TLAG"] /
+                  sqrt(old_omega["ETA_TLAG", "ETA_TLAG"] * (exp(old_omega["ETA_CL", "ETA_CL"]) - 1))) < 1e-8)
+  stopifnot(any(warnings_mixed$category == "omega_structure" &
+                  grepl("ETA_F is logit_probability, ETA_CL is log_normal", warnings_mixed$message, fixed = TRUE)))
+  ```
+
+  ::: {.callout-note}
+  ## Changed after ferx-r {{< var ferx_r_release >}}
+  In ferx-r {{< var ferx_r_release >}}, a log-normal and an additive random effect in one block also take this fallback with the warning. At the pinned build that pair has a formula, `ω_ij / √(ω_jj (exp(ω_ii) − 1))`, and no warning (ferx-core [#3256](https://github.com/FeRx-NLME/ferx-core/issues/3256)).
+  :::
 
   The warning concerns the reported parameter correlation (`fit$omega_param_corr`), not the fit itself. See the ferx-core section on [parameter-level correlation](https://ferx-nlme.org/ferx-core/model-file/parameters.html#parameter-level-correlation-in-output).
 

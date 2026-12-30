@@ -223,7 +223,7 @@ if (nrow(newer)) {
                   data_column = "data column", warning_code = "warning category", searchfile = "search file")
   out <- c(out, sprintf("## Newer than ferx-r %s {#sec-reference-newer}", release), "",
     sprintf(paste("ferx-r %s is the last release. The pinned build is newer, and these %d entries are not in %s",
-                  "(for a fit slot: not on the result of %s's `ferx_fit()`). Each chapter that uses one says so in a",
+                  "(for a fit slot: not on %s's result for the fits listed under *Fit object slots*). Each chapter that uses one says so in a",
                   "callout. Behaviour that changed after %s without a new name is marked where the book relies on it."),
             release, nrow(newer), release, release, release), "",
     md_table(data.frame(Kind = unname(kind_label[newer$kind]), Name = label,
@@ -291,7 +291,8 @@ block_pages <- c(
   markov_model = "model-file/markov-model", adaptive_dosing = "model-file/adaptive-dosing",
   data = "model-file/data", data_selection = "model-file/data-selection",
   simulation = "model-file/simulation", initial_conditions = "model-file/initial-conditions",
-  mixture = "estimation/mixture", priors = "estimation/priors")
+  mixture = "estimation/mixture", priors = "estimation/priors",
+  count_model = "model-file/count", eta_shape = "model-file/eta-shape")
 core_files <- system2("git", c("-C", core_dir, "ls-tree", "-r", "--name-only", pin$ferx_core_sha, "docs"),
                       stdout = TRUE, stderr = TRUE)
 if (!is.null(attr(core_files, "status"))) {
@@ -349,6 +350,9 @@ sf <- inv[inv$kind == "searchfile", ]
 out <- c(out, "## Bundled examples", "",
   "Every example is available with `ferx_example()` and its name, which returns the paths of its model and data (and `$search` for a search configuration).", "",
   md_table(data.frame(Example = code(eg$name), Chapter = chapter_link(eg$home), check.names = FALSE)),
+  # The one bundled dataset outside the package's MIT license (ferx-r inst/COPYRIGHTS section 3).
+  if ("mbma_naproxen" %in% eg$name) c(
+    "The data of `mbma_naproxen` are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), not MIT: they are derived from the supplementary file of Boucher and Bennetts 2018 ([doi:10.1002/psp4.12299](https://doi.org/10.1002/psp4.12299)), and ferx ships them by the authors' permission, which grants no commercial use (@sec-licenses, @sec-mbma-naproxen).", ""),
   "### Search configurations", "",
   md_table(data.frame(`Example with $search` = code(sf$name), Chapter = chapter_link(sf$home), check.names = FALSE)))
 
@@ -387,35 +391,29 @@ out <- c(out, "## Check report codes", "",
 fs <- inv[inv$kind == "fit_slot", ]
 fs <- fs[order(tolower(fs$name)), ]
 out <- c(out, "## Fit object slots", "",
-  "Elements of the list `ferx_fit()` returns, for a fit of the warfarin example. Some slots are `NULL` unless the corresponding step or model feature is used. Descriptions are the first sentence of the entry in `?ferx_fit`, where it has one.", "",
+  "Elements of the list `ferx_fit()` returns, taken from a fit of the warfarin example, a variational-inference fit of the `two_cpt_oral_base` example, and `ferx_sir()` with kept resamples on a fit of the `warfarin_iov` example. Some slots are `NULL` unless the corresponding step or model feature is used. Descriptions are the first sentence of the entry in `?ferx_fit`, where it has one.", "",
   md_table(data.frame(Slot = code(fs$name),
                       Description = vapply(fs$name, function(n) if (is.null(value_items[[n]])) "" else first_sentence(value_items[[n]]), ""),
                       check.names = FALSE)))
 
 # Not available from R
 na_tab <- data.frame(
-  Feature = c("Variational inference as `ferx_fit(method = \"vi\")`",
-              "`[markov_model]` (continuous-time Markov endpoints)",
+  Feature = c("`[markov_model]` (continuous-time Markov endpoints)",
               "`[simulation]` block",
               "`[dynamics_nn]` (neural-network ODE terms)",
               "Hand-written `[covariate_model]` relations, repeated time-to-event, fixed-rate infusions into the central compartment",
-              "`[mixture]` models, modelled infusion rate or duration (`RATE = -1`, `-2`)",
-              "VI's ELBO and per-subject posterior summaries"),
+              "`[mixture]` models, modelled infusion rate or duration (`RATE = -1`, `-2`)"),
   `Status at the pinned build` = c(
-    "The `method` argument rejects it; `method = vi` in `[fit_options]` runs",
     "Rejected at parse time: ferx-r does not build the engine's `markov` feature",
     "Read by the ferx-core command line only; ferx-r's simulation functions need a dataset",
     "Not implemented (design only)",
     "Fit from R, but no bundled ferx-r example",
-    "No bundled example",
-    "Not on the R fit object"),
-  `Where to look` = c("@sec-estimation-methods",
-                      "[Markov models](https://ferx-nlme.org/ferx-core/model-file/markov-model.html)",
+    "No bundled example"),
+  `Where to look` = c("[Markov models](https://ferx-nlme.org/ferx-core/model-file/markov-model.html)",
                       "@sec-simulation",
                       "[Neural networks](https://ferx-nlme.org/ferx-core/model-file/neural-networks.html)",
                       "@sec-covariates, @sec-time-to-event, @sec-dosing",
-                      "@sec-variability, [data format](https://ferx-nlme.org/ferx-core/data-format.html)",
-                      "[Variational inference](https://ferx-nlme.org/ferx-core/estimation/vi.html)"),
+                      "@sec-variability, [data format](https://ferx-nlme.org/ferx-core/data-format.html)"),
   check.names = FALSE)
 out <- c(out, "## Not available from R", "",
   "Features documented for ferx-core that the pinned ferx-r build cannot run, or runs only partly:", "",

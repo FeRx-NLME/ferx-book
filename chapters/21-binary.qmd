@@ -1,4 +1,4 @@
-# Binary endpoints {#sec-binary}
+# Binary, count and Markov endpoints {#sec-binary}
 
 ```{r}
 #| label: setup
@@ -9,11 +9,16 @@ source(if (file.exists("_common.R")) "_common.R" else "chapters/_common.R")
 
 ## Where you are
 
-Some endpoints are yes/no outcomes: a response, an adverse event, a seizure-free day. ferx models them with a `[binary_model]` block: the log-odds of the outcome is an expression of parameters, random effects, covariates and time, and the likelihood is Bernoulli. This chapter fits the bundled logistic example, checks it against ordinary logistic regression in R, adds a random effect, and checks the model by simulation.
+Some endpoints are yes/no outcomes: a response, an adverse event, a seizure-free day. ferx models them with a `[binary_model]` block: the log-odds of the outcome is an expression of parameters, random effects, covariates and time, and the likelihood is Bernoulli. This chapter fits the bundled logistic example, checks it against ordinary logistic regression in R, adds a random effect, and checks the model by simulation. Two other discrete endpoints follow: counts (`[count_model]`, Poisson or negative binomial) and transitions between observed states (`[markov_model]`, in continuous or discrete time).
 
 ::: {.callout-note}
 ## Maturity
-Binary endpoints are the first of ferx-core's categorical endpoints. Ordinal and count endpoints are planned, not available. See the ferx-core [categorical endpoints](https://ferx-nlme.org/ferx-core/model-file/categorical.html) page.
+Binary endpoints are the first of ferx-core's categorical endpoints; an ordinal (proportional-odds) endpoint is planned, not available. See the ferx-core [categorical endpoints](https://ferx-nlme.org/ferx-core/model-file/categorical.html) page. Poisson and negative-binomial counts have their own block, `[count_model]` ([count endpoints](https://ferx-nlme.org/ferx-core/model-file/count.html)), which fits from R at the pinned build.
+:::
+
+::: {.callout-important}
+## Needs ferx-r newer than {{< var ferx_r_release >}}
+Count endpoints (the `count_model` block), fitting a `[markov_model]` from R (ferx-r {{< var ferx_r_release >}} refuses it with `E_BLOCK_FEATURE_DISABLED`), the bundled examples `count_poisson`, `count_negbin`, `ctmm_2state` and `dtmm_2state`, and `ferx_vpc()` (@sec-vpc) need the pinned build.
 :::
 
 ## The data
@@ -116,6 +121,32 @@ nrow(ferx_predict(binary$model, binary$data, fit = fit_binary))
 #| include: false
 stopifnot(nrow(ferx_predict(binary$model, binary$data, fit = fit_binary)) == 0)
 ```
+
+`print()` names the endpoint in place of a structural model, prints no residual error model, and counts each scored outcome as an observation, as `fit$n_obs` does:
+
+```{r}
+#| label: binary-print
+binary_print <- capture.output(print(fit_binary))
+grep("Obs:|Structural:|Residual:", binary_print, value = TRUE)
+fit_binary$n_obs
+```
+
+```{r}
+#| label: check-binary-print
+#| include: false
+# The paragraph above: an endpoint, not a structure; no Residual line or SIGMA section; Obs and
+# n_obs count the 180 scored outcomes.
+stopifnot(any(grepl("Structural:  none (binary_model)", binary_print, fixed = TRUE)),
+          !any(grepl("Residual:", binary_print, fixed = TRUE)),
+          !any(grepl("^SIGMA", binary_print)),
+          any(grepl("Obs: 180", binary_print, fixed = TRUE)),
+          fit_binary$n_obs == sum(binary_data$EVID == 0), fit_binary$n_obs == 180)
+```
+
+::: {.callout-note}
+## Changed after ferx-r {{< var ferx_r_release >}}
+In ferx-r {{< var ferx_r_release >}}, `print()` of a binary fit shows `Structural: 1-cpt IV`, `Residual: per-CMT ()`, an empty SIGMA section and `Obs: 0`, and `fit$n_obs` is 0. Read the estimates from `fit$estimates` there.
+:::
 
 ## Options that matter
 
@@ -242,9 +273,208 @@ ggplot(simulated_fraction, aes(TIME)) +
   labs(x = "Time", y = "Fraction with DV = 1")
 ```
 
+`ferx_vpc()` (@sec-vpc, newer than ferx-r {{< var ferx_r_release >}}) draws continuous observations only. On a binary fit it stops and points to the categorical VPC of the [vpc](https://CRAN.R-project.org/package=vpc) package (`install.packages("vpc")`):
+
+```{r}
+#| label: binary-ferx-vpc
+binary_vpc_error <- tryCatch(ferx_vpc(fit_binary, n_sim = 5), error = function(e) e)
+conditionMessage(binary_vpc_error)
+```
+
+```{r}
+#| label: check-binary-ferx-vpc
+#| include: false
+stopifnot(inherits(binary_vpc_error, "error"),
+          grepl("vpc::vpc_cat()", conditionMessage(binary_vpc_error), fixed = TRUE))
+```
+
+`vpc::vpc_cat()` takes the same simulation. For each outcome category it draws the observed fraction of records in that category per time bin, against the median and a 90% interval of the same fraction across the replicates. `obs_cols` and `sim_cols` name the subject, outcome and time columns, and the replicate column of the simulation:
+
+```{r}
+#| label: fig-binary-vpc-cat
+#| fig-cap: "Categorical VPC from vpc::vpc_cat(): observed fraction of each outcome (solid line), median of 500 simulated fractions (dashed line) and their 90% interval (band), by time."
+vpc::vpc_cat(sim = simulated, obs = binary_data,
+             obs_cols = list(id = "ID", dv = "DV", idv = "TIME"),
+             sim_cols = list(id = "ID", dv = "DV_SIM", idv = "TIME", sim = "SIM"),
+             xlab = "Time", ylab = "Fraction of outcomes",
+             labeller = labeller(strat = c("0" = "DV = 0", "1" = "DV = 1")))
+```
+
+```{r}
+#| label: check-fig-binary-vpc-cat
+#| include: false
+# The caption and the paragraph below: one bin per time; observed fraction of each outcome (solid),
+# median of the 500 simulated fractions (dashed) and their 90% interval (band), recomputed from
+# vpc's data; every observed fraction inside its interval; vpc_cat() has no stratify argument.
+binary_vpc_data <- vpc::vpc_cat(sim = simulated, obs = binary_data,
+                                obs_cols = list(id = "ID", dv = "DV", idv = "TIME"),
+                                sim_cols = list(id = "ID", dv = "DV_SIM", idv = "TIME", sim = "SIM"),
+                                vpcdb = TRUE)
+binary_vpc_sim <- binary_vpc_data$sim |>
+  group_by(sim, bin) |>
+  summarise(fraction_1 = mean(dv == 1), .groups = "drop") |>
+  group_by(bin) |>
+  summarise(med = median(fraction_1), lo = quantile(fraction_1, 0.05, names = FALSE), hi = quantile(fraction_1, 0.95, names = FALSE)) |>
+  inner_join(filter(binary_vpc_data$vpc_dat, strat == "1"), by = "bin")
+binary_vpc_band <- inner_join(binary_vpc_data$aggr_obs, binary_vpc_data$vpc_dat, by = c("strat", "bin"))
+binary_vpc_obs <- binary_data |> group_by(TIME) |> summarise(fraction_1 = mean(DV))
+binary_vpc_show <- get("show_default", asNamespace("vpc"))$categorical
+binary_vpc_theme <- vpc::new_vpc_theme()
+stopifnot(length(unique(binary_vpc_data$sim$sim)) == 500,
+          nrow(binary_vpc_band) == 6, setequal(binary_vpc_band$bin_mid.x, c(0, 1, 2)),
+          isTRUE(all.equal(arrange(filter(binary_vpc_band, strat == "1"), bin)$obs50, binary_vpc_obs$fraction_1)),
+          isTRUE(all.equal(binary_vpc_sim$med, unname(binary_vpc_sim$q50.med))),
+          isTRUE(all.equal(binary_vpc_sim$lo, unname(binary_vpc_sim$q50.low))),
+          isTRUE(all.equal(binary_vpc_sim$hi, unname(binary_vpc_sim$q50.up))),
+          all(binary_vpc_band$obs50 >= binary_vpc_band$q50.low & binary_vpc_band$obs50 <= binary_vpc_band$q50.up),
+          binary_vpc_show$obs_median, binary_vpc_show$sim_median, binary_vpc_show$sim_median_ci,
+          !binary_vpc_show$pi, !binary_vpc_show$obs_ci,
+          binary_vpc_theme$obs_median_linetype == "solid", binary_vpc_theme$sim_median_linetype == "dashed",
+          !"stratify" %in% names(formals(vpc::vpc_cat)))
+```
+
+With three sampling times, each time is its own bin. The two panels mirror each other, as the fractions of zeros and ones add up to one, and at every time the observed fraction lies inside the simulated interval. `vpc_cat()` has no `stratify` argument, so the split by `X` above stays hand-built.
+
 ### Binary endpoints with a PK model
 
-`logit` can use individual parameters from `[individual_parameters]`, so a binary endpoint can be combined with other model parts. No bundled example links a binary outcome to a PK model; see the ferx-core [categorical endpoints](https://ferx-nlme.org/ferx-core/model-file/categorical.html) page for the namespace `logit` can read. The related `[markov_model]` block for transitions between states is listed in @sec-reference.
+`logit` can use individual parameters from `[individual_parameters]`, so a binary endpoint can be combined with other model parts. No bundled example links a binary outcome to a PK model; see the ferx-core [categorical endpoints](https://ferx-nlme.org/ferx-core/model-file/categorical.html) page for the namespace `logit` can read. The related `[markov_model]` block models transitions between observed states (below).
+
+## Count endpoints
+
+A count, such as seizures per week or lesions per scan, is a non-negative integer. `[count_model]` scores it with a Poisson or negative-binomial distribution whose mean `λ` is any expression of parameters, random effects and covariates, written on the log scale as `log_lambda`. `count_poisson` has 60 subjects with six weekly counts each; `WT` varies between subjects, and `TRT` is 0 on a subject's first three records and 1 on the last three. The data were simulated with `BASE` = 4, `BETA` = 0.8, `GAM` = −0.5 and a random-intercept variance of 0.25 (the generating script is in the examples folder, `count/simulate_dataset.R`):
+
+```{r}
+#| label: count-model
+counts <- ferx_example("count_poisson")
+invisible(ferx_model_get_section(counts$model, "count_model"))
+count_data <- read.csv(counts$data, na.strings = ".")
+count_data |> group_by(TRT) |> summarise(records = n(), mean = mean(DV), variance = var(DV))
+fit_pois <- ferx_fit(counts$model, counts$data, verbose = FALSE)
+c(converged = fit_pois$converged, covariance = fit_pois$covariance_status)
+fit_pois$estimates[, c("estimate", "se", "rse_pct")]
+c(rate_ratio_treated = exp(fit_pois$theta[["GAM"]]))
+```
+
+```{r}
+#| label: check-count-model
+#| include: false
+# The prose: the fit converges with a covariance step; every estimate is within two standard errors
+# of the simulation value; treatment lowers the rate.
+count_truth <- c(BASE = 4, BETA = 0.8, GAM = -0.5, ETA_C = 0.25)
+stopifnot(isTRUE(fit_pois$converged), identical(fit_pois$covariance_status, "computed"),
+          all(abs(fit_pois$estimates[names(count_truth), "estimate"] - count_truth) <
+                2 * fit_pois$estimates[names(count_truth), "se"]),
+          fit_pois$theta[["GAM"]] < 0, exp(fit_pois$theta[["GAM"]]) < 1)
+```
+
+The variance of the counts is above their mean, as the random intercept adds between-subject variability to the Poisson's. Every estimate is within two standard errors of the value the data were simulated with, and treated records have `r round(100 * (1 - exp(fit_pois$theta[["GAM"]])))`% fewer events. The model file fits with `method = laplace`. `ferx_simulate()` draws integer counts from the fitted means:
+
+```{r}
+#| label: count-simulate
+count_sim <- ferx_simulate(counts$model, counts$data, n_sim = 2, seed = 1, fit = fit_pois)
+head(count_sim, 3)
+all(count_sim$DV_SIM == round(count_sim$DV_SIM))
+```
+
+`count_negbin` is the same design simulated with extra-Poisson variability. The negative binomial adds a dispersion parameter `r`, the `R` theta here, and has variance `λ + λ²/r`. The Poisson model fitted to the same overdispersed data has a much higher OFV for one parameter fewer:
+
+```{r}
+#| label: count-negbin
+negbin <- ferx_example("count_negbin")
+invisible(ferx_model_get_section(negbin$model, "count_model"))
+fit_nb <- ferx_fit(negbin$model, negbin$data, verbose = FALSE)
+fit_nb$estimates[, c("estimate", "se", "rse_pct")]
+fit_pois_on_nb <- ferx_fit(counts$model, negbin$data, verbose = FALSE)
+c(poisson = fit_pois_on_nb$ofv, negative_binomial = fit_nb$ofv)
+```
+
+```{r}
+#| label: check-count-negbin
+#| include: false
+# The prose: the Poisson OFV on the overdispersed data is much higher (more than 50 units) for one
+# parameter fewer; BETA is poorly determined (RSE above 50%).
+stopifnot(isTRUE(fit_nb$converged), fit_pois_on_nb$ofv - fit_nb$ofv > 50,
+          fit_nb$n_parameters == fit_pois_on_nb$n_parameters + 1,
+          fit_nb$estimates["BETA", "rse_pct"] > 50, isTRUE(fit_pois_on_nb$converged),
+          abs(fit_nb$theta[["BETA"]] - 0.8) / fit_nb$se_theta[["BETA"]] > 1.5,
+          abs(fit_nb$theta[["BETA"]] - 0.8) / fit_nb$se_theta[["BETA"]] < 2.5)
+```
+
+The OFVs differ by `r round(fit_pois_on_nb$ofv - fit_nb$ofv)` units. One dataset of 60 subjects determines the weight effect `BETA` poorly under the negative binomial, with a relative standard error of `r round(fit_nb$estimates["BETA", "rse_pct"])`%: that the estimate sits about two standard errors from the simulated 0.8 says no more than that. See the ferx-core [count endpoints](https://ferx-nlme.org/ferx-core/model-file/count.html) page for the block.
+
+## Markov models of state transitions
+
+A `[markov_model]` endpoint is an observed state, such as awake or asleep, that moves between a fixed set of states. Each `transition` line gives the rate (continuous time, `type = ctmm`) or the one-step probability (discrete time, `type = dtmm`) of moving from one state to another; ferx fills in the rest.
+
+`ctmm_2state` observes 60 subjects in state `awake` (0) or `asleep` (1) at irregular times, simulated with intensities of 0.5 per hour from awake to asleep and 0.3 back. The model estimates the two intensities on the log scale and scores each pair of consecutive observations with the transition probabilities over the time between them:
+
+```{r}
+#| label: ctmm
+ctmm <- ferx_example("ctmm_2state")
+invisible(ferx_model_get_section(ctmm$model, "markov_model"))
+fit_ctmm <- ferx_fit(ctmm$model, ctmm$data, verbose = FALSE)
+c(converged = fit_ctmm$converged, covariance = fit_ctmm$covariance_status)
+fit_ctmm$estimates[, c("estimate", "se")]
+q <- exp(fit_ctmm$theta)
+c(q_awake_to_asleep = q[["LQ01"]], q_asleep_to_awake = q[["LQ10"]],
+  mean_hours_awake = 1 / q[["LQ01"]], mean_hours_asleep = 1 / q[["LQ10"]],
+  share_asleep = q[["LQ01"]] / (q[["LQ01"]] + q[["LQ10"]]))
+```
+
+```{r}
+#| label: check-ctmm
+#| include: false
+# The prose: converges with a covariance step; both log intensities within two SE of the simulation values.
+stopifnot(isTRUE(fit_ctmm$converged), identical(fit_ctmm$covariance_status, "computed"),
+          all(abs(fit_ctmm$theta[c("LQ01", "LQ10")] - log(c(0.5, 0.3))) < 2 * fit_ctmm$se_theta[c("LQ01", "LQ10")]))
+```
+
+Both log intensities are within two standard errors of the simulation values. With two states, each has a single exit, so the reciprocal of its intensity is the mean time spent in it before leaving, and `q01 / (q01 + q10)` is the long-run share of time asleep.
+
+`dtmm_2state` has the same two states, recorded at fixed steps: each record's state depends on the state at the subject's previous record, whatever the time between them. A `DOSE` column (0, 1 or 2) shifts the log-odds of falling asleep, and each transition has a random effect. The data were simulated with `A_AS` = −1.0, `B_DOSE` = 0.6 and `A_SA` = −0.7:
+
+```{r}
+#| label: dtmm
+dtmm <- ferx_example("dtmm_2state")
+invisible(ferx_model_get_section(dtmm$model, "markov_model"))
+fit_dtmm <- ferx_fit(dtmm$model, dtmm$data, verbose = FALSE)
+fit_dtmm$estimates[, c("estimate", "se", "rse_pct")]
+fit_dtmm$shrinkage_eta
+data.frame(DOSE = 0:2,
+           p_fall_asleep = plogis(fit_dtmm$theta[["A_AS"]] + fit_dtmm$theta[["B_DOSE"]] * 0:2),
+           p_wake = plogis(fit_dtmm$theta[["A_SA"]]))
+```
+
+```{r}
+#| label: check-dtmm
+#| include: false
+# The prose: converged; the dose effect is positive by more than two SE; both ETA shrinkages above 50%.
+stopifnot(isTRUE(fit_dtmm$converged),
+          fit_dtmm$theta[["B_DOSE"]] - 2 * fit_dtmm$se_theta[["B_DOSE"]] > 0,
+          all(fit_dtmm$shrinkage_eta > 0.5))
+```
+
+The dose effect is positive and well determined: each dose step raises the probability of falling asleep at the next record. The two random-effect variances are not: both shrinkages are above 50%, so 12 to 16 observed states per subject say little about each subject's own transition probabilities. See the ferx-core [Markov models](https://ferx-nlme.org/ferx-core/model-file/markov-model.html) page for both types, including drug-driven intensities.
+
+::: {.callout-warning}
+## At this build: no simulation and no `sdtab` rows
+Neither Markov type can be simulated or predicted yet: `ferx_simulate()` and `ferx_predict()` stop with `E_CTMM_UNSUPPORTED`, and `fit$sdtab` has no rows for a Markov endpoint (continuous time: [ferx-core #820](https://github.com/FeRx-NLME/ferx-core/issues/820), simulation, prediction and `sdtab` rows; discrete time: [ferx-core #3319](https://github.com/FeRx-NLME/ferx-core/issues/3319) for simulation and prediction and [#3230](https://github.com/FeRx-NLME/ferx-core/issues/3230) for its per-record diagnostics), so there is no simulation-based check of these models from R:
+
+```{r}
+#| label: markov-at-this-build
+markov_sim <- tryCatch(ferx_simulate(ctmm$model, ctmm$data, n_sim = 1, seed = 1, fit = fit_ctmm),
+                       error = function(e) e)
+regmatches(conditionMessage(markov_sim), regexpr("E_[A-Z_]+", conditionMessage(markov_sim)))
+c(ctmm_sdtab_rows = nrow(fit_ctmm$sdtab), dtmm_sdtab_rows = nrow(fit_dtmm$sdtab))
+```
+:::
+
+```{r}
+#| label: check-markov-at-this-build
+#| include: false
+stopifnot(inherits(markov_sim, "error"), grepl("E_CTMM_UNSUPPORTED", conditionMessage(markov_sim), fixed = TRUE),
+          nrow(fit_ctmm$sdtab) == 0, nrow(fit_dtmm$sdtab) == 0)
+```
 
 ## Pitfalls
 
@@ -267,19 +497,20 @@ ggplot(simulated_fraction, aes(TIME)) +
 
 - **Few outcomes per subject carry little information on random effects.** Check shrinkage and the OFV change before keeping a random effect.
 - **Use `sdtab` or simulations for probabilities,** not `ferx_predict()`.
-- **`print()` on a binary fit** summarises the model with labels meant for concentration models. Read the estimates from `fit$estimates`.
 
 ## Summary
 
 - Declare a binary endpoint with `[binary_model]`: `cmt` and a `logit` expression.
+- Counts take `[count_model]` (`poisson` or `negbin`, `log_lambda`); compare a Poisson and a negative-binomial fit by OFV to check for overdispersion.
+- Observed state sequences take `[markov_model]`, continuous (`ctmm`, intensities) or discrete in time (`dtmm`, one-step probabilities). At this build they can be fitted but not simulated.
 - Without random effects the fit equals logistic regression; the OFV is the deviance.
 - Add random effects to the log-odds for a mixed-effects model, and check whether the data support them.
-- `sdtab` holds probabilities and Pearson residuals; simulations give 0/1 outcomes for predictive checks.
+- `sdtab` holds probabilities and Pearson residuals; simulations give 0/1 outcomes for predictive checks, and `vpc::vpc_cat()` draws a categorical VPC from them.
 
 Next: @sec-time-to-event models times to events.
 
 ::: {.callout-tip}
 ## Reference
-- R help: `?ferx_fit`, `?ferx_simulate`
-- ferx-core: [categorical endpoints](https://ferx-nlme.org/ferx-core/model-file/categorical.html), [categorical estimation](https://ferx-nlme.org/ferx-core/estimation/categorical.html)
+- R help: `?ferx_fit`, `?ferx_simulate`, `?ferx_vpc`, `?vpc::vpc_cat`
+- ferx-core: [categorical endpoints](https://ferx-nlme.org/ferx-core/model-file/categorical.html), [categorical estimation](https://ferx-nlme.org/ferx-core/estimation/categorical.html), [count endpoints](https://ferx-nlme.org/ferx-core/model-file/count.html), [Markov models](https://ferx-nlme.org/ferx-core/model-file/markov-model.html)
 :::

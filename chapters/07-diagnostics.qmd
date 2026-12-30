@@ -374,6 +374,42 @@ summary(fit$sdtab[, c("NPDE", "NPD")])
 book_settings_table(c("npde_nsim", "npde_seed"))
 ```
 
+#### Matched NPDE for adaptively dosed data
+
+The reference distribution draws each subject's random effects independently of the design. In therapeutic drug monitoring the design depends on the random effects: a subject with high clearance gets a higher dose. `?ferx_calc_npde` warns that NPDE against an independent reference then show misspecification the model does not have. `match` (in `ferx_calc_npde()`, or the `npde_match` setting at fit time) pairs each replicate's drawn random effects with the subjects by propensity-score matching to the subjects' own estimates, with the same choices as `ferx_simulate(match = )`: `"optimal"`, `"nearest"` or `"rank"`.
+
+This study's doses do not depend on the random effects, and here matching narrows the NPDE instead:
+
+```{r}
+#| label: npde-match
+fit_matched <- ferx_calc_npde(fit, nsim = 1000, seed = 1, match = "optimal")
+sapply(list(unmatched = fit$sdtab$NPDE, matched = fit_matched$sdtab$NPDE),
+       function(x) c(mean = mean(x, na.rm = TRUE), sd = sd(x, na.rm = TRUE)))
+```
+
+```{r}
+#| label: check-npde-match
+#| include: false
+# The paragraph above: matched NPDE are narrower than unmatched ones (SD measured 0.83 against
+# 1.04 on macOS).
+npde_sd <- c(sd(fit$sdtab$NPDE, na.rm = TRUE), sd(fit_matched$sdtab$NPDE, na.rm = TRUE))
+stopifnot(npde_sd[2] < npde_sd[1] - 0.1)
+```
+
+Matching ties the reference to each subject's own estimates, so use it only when dosing followed the measurements. @sec-adaptive-dosing simulates such protocols.
+
+```{r}
+#| label: tbl-settings-npde-match
+#| echo: false
+#| tbl-cap: "NPDE matching setting."
+book_settings_table("npde_match")
+```
+
+::: {.callout-important}
+## Needs ferx-r newer than {{< var ferx_r_release >}}
+The `match` argument of `ferx_calc_npde()` and the `npde_match` setting are not in ferx-r {{< var ferx_r_release >}}.
+:::
+
 ## Options that matter
 
 | Function | Argument | Meaning |
@@ -382,6 +418,7 @@ book_settings_table(c("npde_nsim", "npde_seed"))
 | | `nsim` | Monte Carlo replicates per subject (default 1000) |
 | | `seed` | Random seed (default: the engine's) |
 | | `model`, `data` | Override the model and data paths stored in the fit |
+| | `match` | Propensity-score matching of the reference distribution (default `FALSE`) |
 | `ferx_xpose()` | `fit` | Fit to convert |
 | | `backend` | `"xpose"` (default) or `"xpose4"` |
 | | `continuous`, `categorical` | Override which covariates are treated as continuous or categorical |

@@ -421,16 +421,33 @@ peaks
 
 The peak is `r round(peaks[["two_dose_rows"]] / peaks[["one_dose_row"]], 2)` times higher. That is ordinary dose superposition, not something the fractions do: they normalise within each dose event and never across records, so a duplicated record doubles a single-route model just the same. Genuine repeated dosing is of course fine -- one record per dose, and the profiles superpose.
 
-When two routes into one compartment start at different times, keep the single record and give one route a `lag=`, as `per_route_lag_absorption` does above. That combination is refused under steady-state dosing, where the engine asks for the run-in to be written out instead (@sec-dosing):
+When two routes into one compartment start at different times, keep the single record and give one route a `lag=`, as `per_route_lag_absorption` does above. The combination also works under steady-state dosing (@sec-dosing). Marking subject 1's dose `SS = 1` with a 24-hour interval puts the profile at steady state, so every concentration sits above the single-dose one by what earlier doses left behind:
 
 ```{r}
 #| label: per-route-lag-ss
-ss_data <- mutate(filter(parallel_data, ID == 1), SS = ifelse(EVID == 1, 1, 0), II = ifelse(EVID == 1, 24, 0))
+ss_data <- mutate(subject1, SS = ifelse(EVID == 1, 1, 0), II = ifelse(EVID == 1, 24, 0))
 ss_file <- file.path(comparison_dir, "per_route_lag_ss.csv")
 write.csv(ss_data, ss_file, row.names = FALSE, na = ".")
-lag_ss <- try(ferx_fit(shared$per_route_lag_absorption$model, ss_file, verbose = FALSE), silent = TRUE)
-sub("\\. .*", ".", conditionMessage(attr(lag_ss, "condition")))
+lag_profile <- function(data) {
+  ferx_simulate(shared$per_route_lag_absorption$model, data, n_sim = 1, seed = 1)
+}
+single_dose <- lag_profile(one_dose)
+steady_state <- lag_profile(ss_file)
+data.frame(TIME = single_dose$TIME, single_dose = single_dose$IPRED,
+           steady_state = steady_state$IPRED)[c(1, 6, 12), ]
 ```
+
+```{r}
+#| label: check-per-route-lag-ss
+#| include: false
+stopifnot(identical(single_dose$TIME, steady_state$TIME),
+          all(steady_state$IPRED > single_dose$IPRED))
+```
+
+::: {.callout-note}
+## Changed after ferx-r {{< var ferx_r_release >}}
+ferx-r {{< var ferx_r_release >}} refuses steady-state dosing into a built-in absorption input that carries a lag (a compartment `lagtime` or a per-route `lag=`) or a `zero_order()` input, with `E_ABSORPTION_SS_LAG` or `E_ABSORPTION_SS_ZERO_ORDER`. Write the run-in doses out instead there.
+:::
 
 ### Bioavailability
 
